@@ -251,7 +251,7 @@ func cmdQuizDump() error {
 		_ = pageURL
 		_, _, body, err := c.Follow(pageURL, browserHeaders)
 		if err != nil {
-			logf("抓取失败 %s: %v", truncate(r.Title, 20), err)
+			logf("抓取失败 %s：%v", truncate(r.Title, 20), err)
 			continue
 		}
 		html := string(body)
@@ -474,7 +474,7 @@ func cmdQuizSubmit(only int) error {
 		})
 		msg := strings.TrimSpace(string(body))
 		if err != nil {
-			logf("[%d] 提交失败: %v", q.Index, err)
+			logErr("[%d] 提交失败：%v", q.Index, err)
 			failCount++
 			continue
 		}
@@ -487,7 +487,7 @@ func cmdQuizSubmit(only int) error {
 			if regexp.MustCompile(`查看作业|已提交|已批阅`).MatchString(msg) {
 				reason = "作业已提交过，不能重复提交"
 			}
-			logErr("[%d] 提交失败: %s", q.Index, reason)
+			logErr("[%d] 提交失败：%s", q.Index, reason)
 			continue
 		}
 		ok := strings.Contains(msg, `"status":true`) || strings.Contains(msg, "success")
@@ -496,12 +496,12 @@ func cmdQuizSubmit(only int) error {
 			logOK("[%d] %d/%d 题  已提交", q.Index, filled, len(q.Questions))
 		} else {
 			failCount++
-			logErr("[%d] 提交失败: %s", q.Index, submitReason(msg))
+			logErr("[%d] 提交失败：%s", q.Index, submitReason(msg))
 		}
 		sleepSec(0.3)
 	}
 	if okCount+skipCount+failCount == 0 {
-		logf("没有可提交的测验（state/quizzes.json 里没有未完成的）")
+		logf("没有可提交的测验，quizzes.json 中无未完成项")
 		return nil
 	}
 	logf("提交完成：成功 %d，跳过 %d，失败 %d", okCount, skipCount, failCount)

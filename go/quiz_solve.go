@@ -21,7 +21,7 @@ func cmdQuizSolve(args []string) error {
 		return err
 	}
 	if created {
-		fmt.Printf("已生成默认配置 %s\n", configPath())
+		outf("已生成默认配置 %s", configPath())
 	}
 
 	for _, a := range args {
@@ -101,14 +101,14 @@ func cmdQuizSolve(args []string) error {
 			ans, err := solveOne(cfg, qq, kind)
 			if err != nil {
 				failed++
-				logf("  %s %v", qq.QID, err)
+				logErr("  %s 失败：%v", dim(qq.QID), err)
 				continue
 			}
 			storeAnswer(bank, qq, kind, ans)
 			raw, _ := jsonMarshal(ans)
 			answers[key][qq.QID] = Answer(raw)
 			ok++
-			logf("  %s %s -> %v", qq.QID, kind, ans)
+			logf("  %s %s -> %s", dim(qq.QID), kindColor(kind), bold(fmtAns(ans)))
 			sleepSec(float64(cfg.Quiz.DelayMs) / 1000.0)
 		}
 	}
@@ -119,10 +119,10 @@ func cmdQuizSolve(args []string) error {
 	if err := saveBank(bank); err != nil {
 		return err
 	}
-	logf("作答 %d 题，成功 %d（题库命中 %d），失败 %d，已写 state/answers.json", total, ok, hits, failed)
+	logf("作答 %d 题，成功 %d（题库命中 %d），失败 %d，答案已写入 state/quiz/answers.json", total, ok, hits, failed)
 
 	if cfg.Quiz.AutoSubmit && only < 0 {
-		logf("开始交卷…")
+		logf("开始交卷")
 		return cmdQuizSubmit(-1)
 	}
 	if ok > 0 {

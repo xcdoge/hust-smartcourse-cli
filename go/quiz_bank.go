@@ -154,25 +154,25 @@ func cmdQuizBank(args []string) error {
 		if err := saveBank(Bank{}); err != nil {
 			return err
 		}
-		fmt.Println("题库缓存已清空")
+		outln("题库缓存已清空")
 		return nil
 	}
 
 	b := loadBank()
 	if len(b) == 0 {
-		fmt.Println("题库为空，跑 hsc quiz solve 会自动积累")
+		outln("题库为空，执行 hsc quiz solve 会自动积累")
 		return nil
 	}
 	count := map[string]int{}
 	for _, e := range b {
 		count[e.Kind]++
 	}
-	fmt.Printf("题库共 %d 题  %s\n", len(b), bankPath())
+	outf("题库共 %d 题  %s", len(b), bankPath())
 	for _, k := range []string{"choice", "multi", "judge", "fill", "essay"} {
 		if n := count[k]; n > 0 {
 			fmt.Printf("  %-7s %d\n", k, n)
 		}
 	}
-	fmt.Println("\n清空: hsc quiz bank --clear    跳过缓存作答: hsc quiz solve --no-cache")
+	fmt.Println("清空: hsc quiz bank --clear    跳过缓存作答: hsc quiz solve --no-cache")
 	return nil
 }

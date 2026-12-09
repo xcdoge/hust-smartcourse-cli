@@ -127,12 +127,12 @@ async function peek(idx) {
   const { status, text } = await getText(workUrl(w, kt, ut), `${SMART_ORIGIN}/ananas/modules/work/index.html?v=1`);
   const f = stateFile('quiz-page-' + idx + '.html');
   fs.writeFileSync(f, text);
-  console.log('HTTP', status, '写入', f, text.length, '字节 |', w.title);
+  logln('HTTP', status, '写入', f, text.length, '字节 |', w.title);
 }
 
 async function dump() {
   const ut = await utEnc();
-  console.log('utEnc =', ut ? ut.slice(0, 8) + '…' : '(未拿到)');
+  logln('utEnc =', ut ? ut.slice(0, 8) + '…' : '未拿到');
   const works = getCourse().works || [];
   const out = [];
   for (let i = 0; i < works.length; i++) {
@@ -141,12 +141,12 @@ async function dump() {
     const pageUrl = workUrl(w, kt, ut);
     const { status, text } = await getText(pageUrl, `${SMART_ORIGIN}/ananas/modules/work/index.html?v=1`);
     if (status !== 200) {
-      console.log(`${i + 1}/${works.length} HTTP${status} ${w.title}`);
+      logln(`${i + 1}/${works.length} HTTP${status} ${w.title}`);
       continue;
     }
     const title = (text.match(/<title>([^<]*)<\/title>/) || [])[1] || '';
     if (/已批阅|查看作业/.test(title)) {
-      console.log(`${i + 1}/${works.length} 已提交，跳过 ${w.title.slice(0, 20)}`);
+      logln(`${i + 1}/${works.length} 已提交，跳过 ${w.title.slice(0, 20)}`);
       continue;
     }
     const questions = parseQuiz(text);
@@ -160,10 +160,10 @@ async function dump() {
     }
     out.push({ index: out.length, work: w, action, pageUrl, hidden, questions });
     if (title.trim() === '500' || text.length < 3000) {
-      console.log(`${i + 1}/${works.length} 平台返回错误页（标题 ${title.trim() || '空'}，${text.length} 字节），跳过 ${w.title.slice(0, 20)}`);
+      logln(`${i + 1}/${works.length} 平台返回错误页（标题 ${title.trim() || '空'}，${text.length} 字节），跳过 ${w.title.slice(0, 20)}`);
       continue;
     }
-    console.log(`${i + 1}/${works.length} ${questions.length}题 ${w.title.slice(0, 24)}`);
+    logln(`${i + 1}/${works.length} ${questions.length} 题 ${w.title.slice(0, 24)}`);
     await sleep(200);
   }
   fs.writeFileSync(stateFile('quizzes.json'), JSON.stringify(out, null, 2));
@@ -177,8 +177,8 @@ async function dump() {
     }
   }
   fs.writeFileSync(stateFile('quiz-readable.txt'), lines.join('\n'));
-  console.log(`\n共 ${out.length} 份未完成测验，题目总数 ${out.reduce((a, q) => a + q.questions.length, 0)}`);
-  console.log('已写 state/quizzes.json / state/quiz-readable.txt');
+  logln(`共 ${out.length} 份未完成测验，题目总数 ${out.reduce((a, q) => a + q.questions.length, 0)}`);
+  console.log('已写 state/quiz/quizzes.json / state/quiz/quiz-readable.txt');
 }
 
 // ---------------- submit ----------------
@@ -186,7 +186,7 @@ async function submit() {
   const quizzes = JSON.parse(fs.readFileSync(stateFile('quizzes.json'), 'utf8'));
   const answersFile = stateFile('answers.json');
   if (!fs.existsSync(answersFile)) {
-    console.log('缺 state/answers.json（格式：{"<index>": {"<qid>": "A"}}）');
+    logln('缺少 state/quiz/answers.json，格式：{"<index>": {"<qid>": "A"}}');
     return;
   }
   const answers = JSON.parse(fs.readFileSync(answersFile, 'utf8'));
@@ -196,7 +196,7 @@ async function submit() {
   for (const q of targets) {
     const ans = answers[q.index] || answers[String(q.index)];
     if (!ans || Object.keys(ans).length === 0) {
-      console.log(`[${q.index}] 没有可作答题，跳过 ${q.work.title}`);
+      logln(`[${q.index}] 没有可作答题，跳过 ${q.work.title}`);
       results.push({ index: q.index, ok: false, reason: '无答案' });
       continue;
     }
@@ -212,7 +212,7 @@ async function submit() {
       const vt = await vr.text();
       let vj = null;
       try { vj = JSON.parse(vt); } catch {}
-      if (vj && vj.status === 1) { console.log(`[${q.index}] 账号异常，跳过`); continue; }
+      if (vj && vj.status === 1) { logln(`[${q.index}] 账号异常，跳过`); continue; }
       vEnc = Array.isArray(vj) ? String(vj[0] ?? '') : '';
     } catch {}
 
@@ -288,7 +288,7 @@ async function submit() {
     await sleep(1500);
   }
   fs.writeFileSync(stateFile('quiz-submit-result.json'), JSON.stringify(results, null, 2));
-  console.log(`\n提交 ${results.filter((r) => r.ok).length}/${results.length} 成功`);
+  logln(`提交 ${results.filter((r) => r.ok).length}/${results.length} 成功`);
 }
 
 import path from 'node:path';
@@ -302,16 +302,16 @@ if (isMain) {
     const { loadBank, saveBank, BANK_FILE_PATH } = await import('./lib/bank.mjs');
     if (argv.clear !== undefined || process.argv.includes('--clear') || process.argv.includes('-c')) {
       saveBank({});
-      console.log('题库缓存已清空');
+      logln('题库缓存已清空');
     } else {
       const b = loadBank();
       const n = Object.keys(b).length;
       if (!n) {
-        console.log('题库为空，跑 node src/quiz.mjs solve 会自动积累');
+        logln('题库为空，执行 node src/quiz.mjs solve 会自动积累');
       } else {
         const count = {};
         for (const e of Object.values(b)) count[e.kind] = (count[e.kind] || 0) + 1;
-        console.log(`题库共 ${n} 题  ${BANK_FILE_PATH}`);
+        logln(`题库共 ${n} 题  ${BANK_FILE_PATH}`);
         for (const k of ['choice', 'multi', 'judge', 'fill', 'essay']) {
           if (count[k]) console.log(`  ${k.padEnd(7)} ${count[k]}`);
         }
