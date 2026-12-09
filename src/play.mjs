@@ -1,6 +1,6 @@
 // 视频任务点播放 CLI
-//   node src/play.mjs --objectid=123456 --jobid=789 [--speed=1.5] [--tick=15] [--dry]
-//   node src/play.mjs --all [--speed=1.5]
+//   node src/play.mjs --objectid=123456 --jobid=789 [--speed=10] [--tick=15] [--dry]
+//   node src/play.mjs --all [--speed=10]
 import fs from 'node:fs';
 import { CookieJar } from './lib/http.mjs';
 import { COOKIES, STATE, CLAZZ_ID, requireTarget, stateFile} from './lib/const.mjs';
@@ -79,14 +79,15 @@ if (argv.all === 'true') {
   points = [{ ...meta, objectid: argv.objectid, jobid: argv.jobid || meta.jobid }];
 }
 if (points.length === 0) {
-  console.log('用法: node src/play.mjs --objectid=xxx [--jobid=yyy] [--speed=1.5] [--dry] | --all');
+  console.log('用法: node src/play.mjs --objectid=xxx [--jobid=yyy] [--speed=10] [--dry] | --all');
   process.exit(1);
 }
 
 const opts = {
   base: process.env.CX_BASE || DEFAULT_BASE,
   clazzId: CLAZZ_ID,
-  speed: Number(argv.speed || 1.5),
+  // 未指定按默认最高倍速；限速任务点在 player 里自动降到 1
+  speed: Number(argv.speed || 10),
   tickSec: Number(argv.tick || 15),
   dry: argv.dry === 'true',
   jump: argv.jump === 'true',

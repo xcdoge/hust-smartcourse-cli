@@ -46,6 +46,13 @@ func videoMeta(c *Client, v VideoPoint) (*videoStatus, error) {
 	return &st, nil
 }
 
+// 播放倍速：未指定 --speed 时按 defaultPlaySpeed 推进，
+// 服务端对 rt_d 的课不校验真实流逝时间，实测 10 倍稳定。
+const (
+	defaultPlaySpeed = 10.0
+	maxPlaySpeed     = 50.0
+)
+
 // courseRT 从 otherInfo 里读限速标记：rt_d → 0.9，rt_1 → 1
 // speedSummary 课程级摘要，如「全部支持倍速」「13 个限 1 倍速」
 func speedSummary(limited, total int) string {
@@ -296,7 +303,8 @@ type playOpts struct {
 }
 
 func cmdPlay(args []string) error {
-	opts := playOpts{All: true, Speed: 1, Tick: 10, Limit: 0}
+	// Speed 为 0 表示未指定：支持倍速的任务点按默认最高倍速推进
+	opts := playOpts{All: true, Speed: 0, Tick: 10, Limit: 0}
 	for _, a := range args {
 		switch {
 		case a == "--all":
@@ -309,7 +317,7 @@ func cmdPlay(args []string) error {
 		case strings.HasPrefix(a, "--id="):
 			opts.ID = atoiOr(strings.TrimPrefix(a, "--id="), 0)
 		case strings.HasPrefix(a, "--speed="):
-			opts.Speed = atofOr(strings.TrimPrefix(a, "--speed="), 1)
+			opts.Speed = atofOr(strings.TrimPrefix(a, "--speed="), 0)
 		case strings.HasPrefix(a, "--tick="):
 			opts.Tick = atofOr(strings.TrimPrefix(a, "--tick="), 10)
 		case strings.HasPrefix(a, "--limit="):
@@ -317,6 +325,15 @@ func cmdPlay(args []string) error {
 		case strings.HasPrefix(a, "--objectid="):
 			opts.ObjectID = strings.TrimPrefix(a, "--objectid=")
 		}
+	}
+
+	// 未指定就用默认最高倍速；超过上限按上限处理
+	if opts.Speed <= 0 {
+		opts.Speed = defaultPlaySpeed
+	}
+	if opts.Speed > maxPlaySpeed {
+		logWarn("倍速 %g 超过上限，按 %g 处理", opts.Speed, maxPlaySpeed)
+		opts.Speed = maxPlaySpeed
 	}
 
 	var snap CourseSnapshot
@@ -363,7 +380,7 @@ func cmdPlay(args []string) error {
 	}
 	logf("待处理 %d 个，合计 %.2f 小时", len(todo), float64(totalMin)/3600)
 	if limitedTodo == 0 {
-		logOK("倍速：这些任务点都支持")
+		logOK("倍速：按 %g 倍推进", opts.Speed)
 	} else if limitedTodo == len(todo) {
 		logWarn("倍速：全部限 1 倍速，--speed 不生效")
 	} else {
