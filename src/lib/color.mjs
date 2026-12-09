@@ -8,6 +8,8 @@ export const green = wrap(32);
 export const yellow = wrap(33);
 export const cyan = wrap(36);
 export const brightCyan = wrap('1;96');
+export const brightYellow = wrap(93);
+export const heading = wrap('1;96');
 export const magenta = wrap(35);
 export const bold = wrap(1);
 export const dim = wrap(2);
@@ -36,4 +38,29 @@ export function stamp() {
 // logln 带时间戳的行输出；表格、帮助文本仍用 console.log
 export function logln(...args) {
   console.log(stamp() + ' ' + args.join(' '));
+}
+
+// 帮助文本按结构着色，与 Go 版 renderHelp 一致：
+// 用法行亮青加粗，小节标题加粗，参数名亮黄，说明暗灰。
+const HELP_SECTIONS = ['选项', '示例', '参数', '子命令', '配置项', '题库缓存', '说明'];
+
+function isHelpSection(line) {
+  if (!line || line.startsWith(' ')) return false;
+  if (!line.endsWith(':')) return false;
+  const head = line.slice(0, -1);
+  return HELP_SECTIONS.some((k) => head.startsWith(k));
+}
+
+export function renderHelp(text) {
+  return text
+    .replace(/\n+$/, '')
+    .split('\n')
+    .map((line) => {
+      if (line.startsWith('用法:')) return heading(line);
+      if (isHelpSection(line)) return bold(line);
+      const m = line.match(/^(  -\S+?)(\s{2,})(.*)$/);
+      if (m) return brightYellow(m[1]) + dim(m[2] + m[3]);
+      return line;
+    })
+    .join('\n');
 }

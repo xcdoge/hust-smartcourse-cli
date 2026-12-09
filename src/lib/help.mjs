@@ -1,3 +1,5 @@
+import { renderHelp } from './color.mjs';
+
 // 各脚本的 --help 文本。node src/xxx.mjs --help 打印对应内容。
 // 结构与 Go 版一致：用法 / 说明 / 选项（或子命令、参数）/ 示例。
 export const HELP = {
@@ -231,7 +233,7 @@ export function maybeHelp(name) {
   if (!argv.includes('-h') && !argv.includes('--help')) return;
   const text = HELP[name];
   if (text) {
-    console.log(text);
+    console.log(renderHelp(text));
     process.exit(0);
   }
 }
