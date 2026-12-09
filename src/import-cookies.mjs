@@ -6,6 +6,7 @@ import path from 'node:path';
 import { CookieJar } from './lib/http.mjs';
 import { verify } from './lib/verify.mjs';
 import { stateFile } from './lib/const.mjs';
+import { logln } from './lib/color.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const STATE = path.join(ROOT, 'state');
@@ -82,17 +83,17 @@ if (process.argv.includes('--check')) {
   const jar = new CookieJar();
   jar.load(JSON.parse(fs.readFileSync(DEST, 'utf8')));
   const r = await verify(jar);
-  console.log(r.ok ? 'SESSION_OK' : 'SESSION_EXPIRED ' + r.status + ' ' + r.url.slice(0, 120));
+  logln(r.ok ? 'SESSION_OK' : 'SESSION_EXPIRED ' + r.status + ' ' + r.url.slice(0, 120));
 } else {
   const obj = parse(fs.readFileSync(SRC, 'utf8'));
   const jar = new CookieJar();
   jar.load(obj);
   const names = Object.values(obj).flatMap((m) => Object.keys(m));
-  console.log('来源:', SRC);
-  console.log('导入 cookie:', names.length, '个 ->', names.join(', '));
+  logln('来源:', SRC);
+  logln('导入 cookie:', names.length, '个 ->', names.join(', '));
   fs.writeFileSync(DEST, JSON.stringify(jar.toJSON(), null, 2));
   const r = await verify(jar);
-  console.log(
+  logln(
     r.ok
       ? `SESSION_OK 已写入 state/cookies.json（课程页 ${r.len} 字节）`
       : `SESSION_EXPIRED status=${r.status} url=${r.url.slice(0, 160)}`

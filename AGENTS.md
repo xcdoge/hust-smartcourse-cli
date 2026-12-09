@@ -92,7 +92,8 @@ export GOTMPDIR=$GOPATH/tmp
 - 颜色没有开关：是终端就上色，管道/重定向自动退化成纯文本
 - 不做 `NO_COLOR` / `HSC_COLOR` 之类的配置项，用户不该为了看见颜色去设环境变量
 - 写日志文件时必须去色
-- Go 用 `logOK/logWarn/logErr/logDim`，Node 用 `lib/color.mjs`，不要手写转义序列
+- Go 用 `logOK/logWarn/logErr/logDim`，Node 用 `lib/color.mjs` 的 `logln`，
+  不要手写转义序列；Node 的表格输出仍用 `console.log`
 
 改文案时两个版本一起改，否则会出现"exe 是新的、Node 还是老文案"。
 

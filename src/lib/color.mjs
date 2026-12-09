@@ -25,3 +25,15 @@ export function progressBar(cur, total, width = 24) {
     dim('[') + cyan('#'.repeat(filled)) + dim(' '.repeat(w - filled)) + dim('] ') + (p >= 1 ? green(pct) : pct)
   );
 }
+
+// stamp 运行时输出的时间前缀 [HH:MM:SS]（绿色，与 Go 版一致）
+const pad = (n) => String(n).padStart(2, '0');
+export function stamp() {
+  const d = new Date();
+  return green(`[${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}]`);
+}
+
+// logln 带时间戳的行输出；表格、帮助文本仍用 console.log
+export function logln(...args) {
+  console.log(stamp() + ' ' + args.join(' '));
+}

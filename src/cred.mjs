@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import { saveCreds, loadEncrypted, loadPlaintext, loadCreds, hasCreds, forget, migratePlaintext, CRED_FILES } from './lib/secret.mjs';
 
 import { maybeHelp } from './lib/help.mjs';
+import { logln } from './lib/color.mjs';
 maybeHelp('cred');
 // 没给子命令时显示帮助，别默认成某个动作
 if (process.argv.length <= 2) {
@@ -36,17 +37,17 @@ switch (cmd) {
     if (args.length >= 2) {
       const [u, p] = args;
       const f = saveCreds(u, p);
-      console.log('已加密保存到', f);
+      logln('已加密保存到', f);
       console.log('  账号:', u, '| 密码:', '*'.repeat(Math.min(p.length, 12)), `(${p.length} 位)`);
       break;
     }
     // 无参数：把明文迁移成加密
     const migrated = migratePlaintext();
     if (migrated) {
-      console.log('已把 state/cred.txt 迁移为加密文件，并删除明文');
+      logln('已把 state/cred.txt 迁移为加密文件，并删除明文');
       status();
     } else {
-      console.log('没有可迁移的明文 cred.txt');
+      logln('无可迁移的明文 cred.txt');
       console.log('  用法: node src/cred.mjs save <学号> <密码>');
     }
     break;
@@ -54,7 +55,7 @@ switch (cmd) {
   case 'show': {
     const c = loadEncrypted() || loadPlaintext();
     if (!c) {
-      console.log('没有保存的凭据');
+      logln('未保存凭据');
       break;
     }
     console.log(`来源: ${c.source === 'enc' ? '加密文件' : '明文 cred.txt'}`);

@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { CookieJar, follow } from './http.mjs';
 import { STATE, COOKIES, SMART_ORIGIN, stateFile} from './const.mjs';
+import { logln } from './lib/color.mjs';
 
 const LIST_FILE = stateFile('courses.json');
 const TARGET_FILE = stateFile('target.json');
@@ -75,7 +76,7 @@ export async function switchCourse(id) {
 
   const target = { name: item.name, courseId: item.courseId, clazzId: item.clazzId, cpi: item.cpi, enc: '' };
   fs.writeFileSync(TARGET_FILE, JSON.stringify(target, null, 2));
-  console.log(`已切换到 [${item.index}] ${item.name || item.courseId}`);
+  logln(`已切换到 [${item.index}] ${item.name || item.courseId}`);
 
   const snapFile = stateFile('course.json');
   if (fs.existsSync(snapFile)) {

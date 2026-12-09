@@ -10,20 +10,21 @@ import { CookieJar, follow } from './lib/http.mjs';
 import { STATE, COOKIES, SMART_ORIGIN, COURSE_ID, CLAZZ_ID, stateFile} from './lib/const.mjs';
 
 import { maybeHelp } from './lib/help.mjs';
+import { logln } from './lib/color.mjs';
 maybeHelp('login-qr');
 
 const CAS = 'https://pass.hust.edu.cn/cas';
 const SERVICE = 'http://smartcourse.hust.edu.cn/fyportal-smartcourse/sso/hust';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const log = (...a) => console.log(...a);
+const log = (...a) => logln(...a);
 
 const uuid = crypto.randomBytes(16).toString('hex');
 const qrContent = `${CAS}/qyQrLogin?uuid=${uuid}&service=`;
 const qrPath = stateFile('login-qr.png');
 await QRCode.toFile(qrPath, qrContent, { width: 320, margin: 1 });
-log('二维码已生成:', qrPath);
-log('内容:', qrContent);
+log('二维码已生成：', qrPath);
+log('内容：', qrContent);
 log('请用「企业微信 / 华中大微校园」扫码…（最多等 3 分钟）');
 
 const jar = new CookieJar();
@@ -65,7 +66,7 @@ for (let i = 1; i <= 60; i++) {
 }
 
 if (!redirectUrl) {
-  log('3 分钟内没等到扫码结果');
+  log('扫码等待超过 3 分钟，请重新执行');
   process.exit(1);
 }
 

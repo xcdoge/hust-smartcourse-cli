@@ -41,7 +41,7 @@ const log = (...a) => {
 };
 
 if (!fs.existsSync(COOKIES)) {
-  console.log('没有 state/cookies.json，先跑 node src/import-cookies.mjs');
+  log('未登录，请执行 node src/login.mjs（或 node src/import-cookies.mjs 导入 cookie）');
   process.exit(1);
 }
 const jar = new CookieJar();
@@ -51,20 +51,20 @@ let points = [];
 if (argv.all === 'true') {
   const f = stateFile('course.json');
   if (!fs.existsSync(f)) {
-    console.log('没有 state/course.json，先跑 node src/course.mjs');
+    log('缺少课程快照，请先执行 node src/course.mjs');
     process.exit(1);
   }
   const c = JSON.parse(fs.readFileSync(f, 'utf8'));
   points = (c.points || []).filter((p) => (argv.force === 'true' ? true : !p.isPassed));
   if (points.length === 0) {
-    console.log('没有待处理的任务点（全部已通过？加 --force 重刷）');
+    log('没有待处理的任务点，全部已通过时加 --force 重刷');
     process.exit(0);
   }
   if (argv.limit) points = points.slice(0, Number(argv.limit));
   const total = points.reduce((a, p) => a + (p.attDuration || 0), 0);
   log(`待处理 ${points.length} 个，合计 ${(total / 3600).toFixed(2)} 小时`);
   const limitedTodo = points.filter((p) => /rt_1(-|$)/.test(p.otherInfo || '')).length;
-  if (limitedTodo === 0) log('倍速：这些任务点都支持');
+  if (limitedTodo === 0) log(`倍速：按 ${opts.speed} 倍推进`);
   else if (limitedTodo === points.length) log('倍速：全部限 1 倍速，--speed 不生效');
   else log(`倍速：${limitedTodo} 个限 1 倍速（按 1 倍播），${points.length - limitedTodo} 个支持`);
 } else if (argv.objectid) {

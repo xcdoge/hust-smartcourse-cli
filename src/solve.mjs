@@ -6,10 +6,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadConfig, maskKey, CONFIG_PATH } from './lib/config.mjs';
-import { bold, cyan, dim, green, magenta, yellow } from './lib/color.mjs';
+import {bold, cyan, dim, green, magenta, yellow, logln} from './lib/color.mjs';
 
-const kindColor = (k) =>
-  ({ choice: cyan, multi: magenta, judge: yellow, fill: green }[k] || dim)(k);
 import { loadBank, saveBank, answerFromBank, storeAnswer } from './lib/bank.mjs';
 import { stateFile } from './lib/const.mjs';
 
@@ -164,7 +162,7 @@ async function solveOne(cfg, q, kind) {
       // 输出被 max_tokens 截断时自动放宽，后续题目也沿用
       if (String(e.message || '').includes('finish_reason=length') && cfg.llm.max_tokens < 8192) {
         cfg.llm.max_tokens *= 2;
-        console.log(`  输出被截断，max_tokens 调到 ${cfg.llm.max_tokens} 重试`);
+        logln(`输出被截断，max_tokens 调到 ${cfg.llm.max_tokens} 重试`);
       }
       await sleep(1000);
     }
@@ -184,7 +182,7 @@ export async function runSolve() {
   }
 
   const { cfg, created } = loadConfig();
-  if (created) console.log(`已生成默认配置 ${CONFIG_PATH}`);
+  if (created) logln(`已生成默认配置 ${CONFIG_PATH}`);
   if (!cfg.llm.enabled) throw new Error(`[llm] enabled = false，改 ${CONFIG_PATH} 后重试`);
   if (!cfg.llm.api_key) throw new Error(`[llm] api_key 为空，填在 ${CONFIG_PATH} 里`);
 
@@ -206,7 +204,7 @@ export async function runSolve() {
     if (only >= 0 && q.index !== only) continue;
     const key = String(q.index);
     answers[key] = answers[key] || {};
-    console.log(`[${q.index}] ${q.title}`);
+    logln(`[${q.index}] ${q.title}`);
     for (const qq of q.questions) {
       const kind = questionKind(qq);
       if (!allowed(kind)) continue;
@@ -218,7 +216,7 @@ export async function runSolve() {
           hits++;
           answers[key][qq.qid] = cached;
           ok++;
-          console.log(`  ${dim(qq.qid)} ${kindColor(kind)} -> ${bold(Array.isArray(cached) ? JSON.stringify(cached) : cached)}（题库）`);
+          logln(`  ${dim(qq.qid)} ${kind} -> ${Array.isArray(cached) ? JSON.stringify(cached) : cached}（题库）`);
           continue;
         }
       }
@@ -228,10 +226,10 @@ export async function runSolve() {
         answers[key][qq.qid] = ans;
         storeAnswer(bank, qq, kind, ans);
         ok++;
-        console.log(`  ${dim(qq.qid)} ${kindColor(kind)} -> ${bold(Array.isArray(ans) ? JSON.stringify(ans) : ans)}`);
+        logln(`  ${dim(qq.qid)} ${kind} -> ${Array.isArray(ans) ? JSON.stringify(ans) : ans}`);
       } catch (e) {
         failed++;
-        console.log(`  ${qq.qid} ${String(e.message || e).slice(0, 80)}`);
+        logln(`  ${qq.qid} ${String(e.message || e).slice(0, 80)}`);
       }
       await sleep(cfg.quiz.delay_ms);
     }
@@ -239,8 +237,9 @@ export async function runSolve() {
 
   fs.writeFileSync(answersFile, JSON.stringify(answers, null, 2));
   saveBank(bank);
-  console.log(`\n作答 ${total} 题，成功 ${ok}（题库命中 ${hits}），失败 ${failed}，已写 state/answers.json`);
-  if (ok > 0) console.log('下一步：node src/quiz.mjs submit  （检查一下 answers.json 再交）');
+  console.log('');
+  logln(`作答 ${total} 题，成功 ${ok}（题库命中 ${hits}），失败 ${failed}，已写 state/answers.json`);
+  if (ok > 0) console.log('检查 state/quiz/answers.json 后执行: node src/quiz.mjs submit');
 }
 
 const isMain = process.argv[1] && process.argv[1].endsWith('solve.mjs');

@@ -10,6 +10,7 @@ import { braceMatch } from './lib/brace.mjs';
 
 
 import { maybeHelp } from './lib/help.mjs';
+import { logln } from './lib/color.mjs';
 maybeHelp('scan');
 
 requireTarget();
@@ -26,7 +27,7 @@ for (const m of listHtml.matchAll(/<div class="chapter_item"[^>]*id="cur(\d+)"[^
   const title = (tail.match(/title="([^"]*)"/) || [])[1] || '';
   chapters.push({ knowledgeId: m[3], title });
 }
-console.log(`章节 ${chapters.length} 个`);
+logln(`章节 ${chapters.length} 个`);
 
 function margOf(html) {
   const m = html.match(/mArg\s*=\s*\{/);
@@ -88,19 +89,19 @@ for (let i = 0; i < chapters.length; i++) {
       });
     }
   }
-  if ((i + 1) % 10 === 0) console.log(`  已扫 ${i + 1}/${chapters.length}`);
+  if ((i + 1) % 10 === 0) logln(`  已扫 ${i + 1}/${chapters.length}`);
 }
 
-console.log('\n=== 卡片页标题分布 ===');
-for (const [k, v] of Object.entries(pageTitles).sort((a, b) => b[1] - a[1])) console.log(`  ${k}: ${v}`);
+logln('\n=== 卡片页标题分布 ===');
+for (const [k, v] of Object.entries(pageTitles).sort((a, b) => b[1] - a[1])) logln(`  ${k}: ${v}`);
 
-console.log('\n=== 附件类型统计 ===');
-for (const [k, v] of Object.entries(typeCount).sort((a, b) => b[1] - a[1])) console.log(`  ${k}: ${v}`);
+logln('\n=== 附件类型统计 ===');
+for (const [k, v] of Object.entries(typeCount).sort((a, b) => b[1] - a[1])) logln(`  ${k}: ${v}`);
 
-console.log('\n=== 非视频/文档附件（重点） ===');
+logln('\n=== 非视频/文档附件（重点） ===');
 for (const r of rows.filter((x) => !/insertvideo|insertdoc/.test(x.module))) {
-  console.log(`  [${r.chapter} p${r.page} ${r.pageTitle}] ${r.module}/${r.type} ${r.worktype} ${r.title.slice(0, 40)} passed=${r.isPassed}`);
+  logln(`  [${r.chapter} p${r.page} ${r.pageTitle}] ${r.module}/${r.type} ${r.worktype} ${r.title.slice(0, 40)} passed=${r.isPassed}`);
 }
 
 fs.writeFileSync(stateFile('scan.json'), JSON.stringify({ courseId: COURSE_ID, chapters: chapters.length, typeCount, pageTitles, rows }, null, 2));
-console.log(`\n共 ${rows.length} 个附件，空页 ${emptyPages}，已写 state/scan.json`);
+logln(`\n共 ${rows.length} 个附件，空页 ${emptyPages}，已写 state/scan.json`);

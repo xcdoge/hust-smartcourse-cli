@@ -5,6 +5,7 @@ import { CookieJar, httpGet } from './lib/http.mjs';
 import { BASE, COURSE_URL, SMART_ORIGIN, COURSE_ID, CLAZZ_ID, CPI, ENC, COOKIES, STATE, stateFile} from './lib/const.mjs';
 
 import { maybeHelp } from './lib/help.mjs';
+import { logln } from './lib/color.mjs';
 maybeHelp('check');
 
 const jar = new CookieJar();

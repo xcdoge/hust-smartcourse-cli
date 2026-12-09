@@ -14,6 +14,7 @@ import { recognize } from './lib/captcha.mjs';
 import { loadCreds, saveCreds } from './lib/secret.mjs';
 
 import { maybeHelp } from './lib/help.mjs';
+import { logln } from './lib/color.mjs';
 maybeHelp('login-pw');
 
 const CAS = 'https://pass.hust.edu.cn/cas';
@@ -154,7 +155,7 @@ if (codeArg) {
 if (phoneCode) {
   const f = stateFile('login-2fa.json');
   if (!fs.existsSync(f)) {
-    console.log('没有待处理的二次验证，先跑 node src/login.mjs --pw 触发一次');
+    logln('无待处理的二次验证，请先执行 node src/login.mjs --pw');
     process.exit(2);
   }
   const pend = JSON.parse(fs.readFileSync(f, 'utf8'));
@@ -162,14 +163,14 @@ if (phoneCode) {
   jar.load(pend.jar);
   const res = await submit(jar, pend.lt, pend.execution, pend.code, phoneCode);
   if (!res.ok) {
-    console.log(`动态验证码未通过: ${res.msg}（重跑 node src/login.mjs --pw 重新发码）`);
+    logln(`动态验证码未通过：${res.msg}；请重新执行 node src/login.mjs --pw 重新获取`);
     process.exit(2);
   }
   fs.rmSync(f, { force: true });
   const sso = await exchange(jar);
   const site = await verifySite(jar);
   fs.writeFileSync(COOKIES, JSON.stringify(jar.toJSON(), null, 2));
-  console.log(`登录成功，cookie 已写入 ${COOKIES}`);
+  logln(`登录成功，cookie 已写入 ${COOKIES}`);
   process.exit(site.chapters > 0 ? 0 : 3);
 }
 
@@ -182,22 +183,22 @@ for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     const r = recognize(captcha);
     code = r.code;
     conf = r.conf;
-    console.log(`第 ${attempt} 次 | 识别 ${code || '(空)'} conf=${conf} 位数=${r.count}`);
+    logln(`第 ${attempt} 次 | 识别 ${code || '(空)'} conf=${conf} 位数=${r.count}`);
   } catch (e) {
-    console.log(`第 ${attempt} 次 | 识别失败: ${String(e).slice(0, 60)}`);
+    logln(`第 ${attempt} 次 | 识别失败：${String(e).slice(0, 60)}`);
     continue;
   }
   if (code.length !== 4 || conf < MIN_CONF) {
-    console.log('   置信度/位数不足，换一张');
+    logln('置信度或位数不足，更换验证码');
     continue;
   }
   const res = await submit(jar, lt, execution, code);
   if (!res.ok) {
-    console.log('   服务端拒绝:', res.msg);
+    logln('服务端拒绝:', res.msg);
     if (res.msg === '2FA') {
-      console.log('设备指纹变化，需要动态验证码（已发送）');
-      console.log('  node src/login.mjs --pw --phone-code=xxxxxx');
-      console.log('  或改用扫码：node src/login.mjs');
+      logln('设备指纹变化，需要动态验证码（已发送）');
+      logln('  node src/login.mjs --pw --phone-code=xxxxxx');
+      logln('  或改用扫码：node src/login.mjs');
       process.exit(2);
     }
     continue;
@@ -206,18 +207,18 @@ for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
   const site = await verifySite(jar);
   fs.writeFileSync(COOKIES, JSON.stringify(jar.toJSON(), null, 2));
   if (site.chapters > 0) {
-    console.log(`登录成功，cookie 已写入 ${COOKIES}`);
+    logln(`登录成功，cookie 已写入 ${COOKIES}`);
   } else {
-    console.log(`登录成功，cookie 已写入 ${COOKIES}`);
-    console.log('课程未配置，先执行: node src/init.mjs "<课程链接>"');
+    logln(`登录成功，cookie 已写入 ${COOKIES}`);
+    logln('课程未配置，请执行: node src/init.mjs "<课程链接>"');
   }
   if (wantSave) {
     const c = loadCreds();
     const f = saveCreds(c.username, c.password);
-    console.log(`凭据已加密保存到 ${f}`);
+    logln(`凭据已加密保存到 ${f}`);
   }
   process.exit(site.chapters > 0 ? 0 : 3);
 }
 
-console.log('多次尝试未成功');
+logln('验证码多次未通过，请重新执行 node src/login.mjs --pw');
 process.exit(1);

@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import { loadConfig, maskKey, CONFIG_PATH, DEFAULT_CONFIG_TOML } from './lib/config.mjs';
 
 import { maybeHelp } from './lib/help.mjs';
+import { logln } from './lib/color.mjs';
 maybeHelp('config');
 if (process.argv.length <= 2) {
   const { HELP } = await import('./lib/help.mjs');
@@ -16,11 +17,12 @@ const sub = process.argv[2] || 'show';
 
 if (sub === 'init' || sub === 'reset') {
   fs.writeFileSync(CONFIG_PATH, DEFAULT_CONFIG_TOML, { mode: 0o600 });
-  console.log(`已生成 ${CONFIG_PATH}`);
+  logln(`已生成 ${CONFIG_PATH}`);
 } else {
   const { cfg, created } = loadConfig();
-  if (created) console.log(`首次运行，已生成默认配置 ${CONFIG_PATH}\n`);
-  console.log(`配置文件: ${CONFIG_PATH}\n`);
+  if (created) { logln(`首次运行，已生成默认配置 ${CONFIG_PATH}`); console.log(''); }
+  logln(`配置文件：${CONFIG_PATH}`);
+  console.log('');
   console.log('[llm]');
   console.log(`  enabled     = ${cfg.llm.enabled}`);
   console.log(`  base_url    = ${cfg.llm.base_url}`);

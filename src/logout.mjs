@@ -8,6 +8,7 @@ import { stateFile } from './lib/const.mjs';
 
 // 不 import const.mjs —— 退出登录不应该依赖课程配置存在
 import { maybeHelp } from './lib/help.mjs';
+import { logln } from './lib/color.mjs';
 maybeHelp('logout');
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -33,7 +34,7 @@ try {
   jar.load(JSON.parse(fs.readFileSync(COOKIES, 'utf8')));
   if (jar.toJSON && Object.keys(jar.toJSON()).length > 0) {
     const r = await follow(`${CAS}/logout`, jar);
-    console.log(`已通知 CAS 注销（HTTP ${r.res.status}）`);
+    logln(`已通知 CAS 注销（HTTP ${r.res.status}）`);
   }
 } catch {
   // 没有 cookie 文件就跳过
@@ -59,8 +60,8 @@ if (all) {
 }
 
 if (removed.length === 0) {
-  console.log('无登录态可清除');
+  logln('无登录态可清除');
 } else {
-  console.log(`已清除: ${removed.join(', ')}`);
-  if (!all) console.log('  （加密凭据仍保留，下次直接 node src/login-pw.mjs；要一并清除用 --all）');
+  logln(`已清除：${removed.join(', ')}`);
+  if (!all) console.log('  加密凭据仍保留，清除时加 --all');
 }
