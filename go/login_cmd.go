@@ -58,8 +58,12 @@ func cmdLoginPw(args []string) error {
 	}
 
 	codeFlag := ""
+	phoneCode := ""
 	manual := false
 	for _, a := range args {
+		if strings.HasPrefix(a, "--phone-code=") {
+			phoneCode = strings.TrimPrefix(a, "--phone-code=")
+		}
 		if strings.HasPrefix(a, "--code=") {
 			codeFlag = strings.TrimPrefix(a, "--code=")
 		}
@@ -73,6 +77,27 @@ func cmdLoginPw(args []string) error {
 
 	c := newLoggedClient()
 	lt, execution, err := fetchLoginPage(c)
+
+	// 上次触发过二次验证：复用同一个挑战，避免又发一条新验证码
+	if phoneCode != "" && fileExists(statePath("login-2fa.json")) {
+		var pend map[string]string
+		if readJSON(statePath("login-2fa.json"), &pend) == nil && pend["lt"] != "" {
+			if err := c.Jar.LoadAs("login-2fa-cookies.json"); err == nil {
+				logf("复用上次的登录挑战")
+				lt, execution = pend["lt"], pend["execution"]
+				codeFlag = firstNonEmpty(pend["code"], codeFlag)
+				res, rerr := submitLogin(c, lt, execution, creds.Username, creds.Password, codeFlag, phoneCode)
+				if rerr != nil {
+					return rerr
+				}
+				if res.OK {
+					_ = os.Remove(statePath("login-2fa.json"))
+					return finishLogin(c, t)
+				}
+				return fmt.Errorf("动态验证码未通过: %s（可能会重新发一条，重跑 hsc login --pw 即可）", res.Message)
+			}
+		}
+	}
 	if err != nil {
 		return err
 	}
@@ -96,7 +121,7 @@ func cmdLoginPw(args []string) error {
 			fmt.Printf("验证码已存 state/login-captcha.%s，请运行: hsc login-pw --code=XXXX\n", ext)
 			return nil
 		}
-		res, err := submitLogin(c, lt, execution, creds.Username, creds.Password, code)
+		res, err := submitLogin(c, lt, execution, creds.Username, creds.Password, code, phoneCode)
 		if err != nil {
 			return err
 		}
@@ -128,14 +153,21 @@ func cmdLoginPw(args []string) error {
 			logf("  置信度或位数不足，换一张")
 			continue
 		}
-		out, err := submitLogin(c, lt, execution, creds.Username, creds.Password, res.Code)
+		out, err := submitLogin(c, lt, execution, creds.Username, creds.Password, res.Code, phoneCode)
 		if err != nil {
 			return err
 		}
 		if !out.OK {
 			logf("  服务端拒绝: %s", out.Message)
 			if out.Need2FA {
-				return fmt.Errorf("该账号需要企业微信二次验证，暂不支持自动处理")
+				if phoneCode != "" {
+					return fmt.Errorf("动态验证码被拒绝，可能已过期；重跑 hsc login --pw 会重新发送")
+				}
+				return fmt.Errorf("设备指纹变化，需要动态验证码\n" +
+					"  验证码已发到你的手机/企业微信，收到后运行：\n" +
+					"    hsc login --pw --phone-code=123456\n" +
+					"  或者直接用扫码登录，不受设备校验影响：\n" +
+					"    hsc login")
 			}
 			continue
 		}

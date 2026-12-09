@@ -137,7 +137,7 @@ type casLoginResult struct {
 }
 
 // submitLogin 提交账号密码 + 验证码
-func submitLogin(c *Client, lt, execution, username, password, code string) (casLoginResult, error) {
+func submitLogin(c *Client, lt, execution, username, password, code, phoneCode string) (casLoginResult, error) {
 	pub, err := fetchPublicKey(c)
 	if err != nil {
 		return casLoginResult{}, err
@@ -158,7 +158,7 @@ func submitLogin(c *Client, lt, execution, username, password, code string) (cas
 	form["ul"] = ul
 	form["pl"] = pl
 	form["code"] = code
-	form["phoneCode"] = ""
+	form["phoneCode"] = phoneCode
 	form["lt"] = lt
 	form["execution"] = execution
 	form["_eventId"] = "submit"
@@ -178,6 +178,13 @@ func submitLogin(c *Client, lt, execution, username, password, code string) (cas
 	html := string(body)
 	msg := extractHidden(html, "errormsghide")
 	need2FA := strings.Contains(html, `id="phoneCode"`)
+	if need2FA {
+		// 保存这次挑战，下一次带 --phone-code 时复用，避免重新触发一条新验证码
+		_ = writeJSON(statePath("login-2fa.json"), map[string]string{
+			"lt": lt, "execution": execution, "code": code,
+		})
+		_ = c.Jar.SaveAs(statePath("login-2fa-cookies.json"))
+	}
 	if msg == "" && need2FA {
 		msg = "需要企业微信验证码(2FA)"
 	}

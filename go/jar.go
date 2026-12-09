@@ -103,6 +103,20 @@ func (j *Jar) Save() error {
 	return writeJSON(statePath("cookies.json"), j.Snapshot())
 }
 
+// SaveAs / LoadAs 存到指定名字，用于二次验证这类临时挑战
+func (j *Jar) SaveAs(name string) error {
+	return writeJSON(statePath(name), j.Snapshot())
+}
+
+func (j *Jar) LoadAs(name string) error {
+	var data map[string]map[string]string
+	if err := readJSON(statePath(name), &data); err != nil {
+		return err
+	}
+	j.Restore(data)
+	return nil
+}
+
 func (j *Jar) Load() error {
 	var data map[string]map[string]string
 	if err := readJSON(statePath("cookies.json"), &data); err != nil {

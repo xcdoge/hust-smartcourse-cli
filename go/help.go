@@ -17,12 +17,14 @@ var commandHelp = map[string]string{
   --pw, -p        账号密码登录
   --manual        --pw 时生效：不自动识别验证码，只取图
   --code=NNNN     --pw --manual 时生效：手动指定验证码
+  --phone-code=N  设备指纹变化时需要的动态验证码
   -h, --help      显示本帮助
 
 示例:
   hsc login
   hsc login --pw
   hsc login --pw --manual --code=5x9r
+  hsc login --pw --phone-code=123456
 
 旧名 hsc login-qr / hsc login-pw 仍然可用，等价于 hsc login / hsc login --pw`,
 

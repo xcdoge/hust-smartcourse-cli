@@ -26,6 +26,7 @@ const MIN_CONF = 0.05;
 const argv = process.argv.slice(2);
 const manual = argv.includes('--manual');
 const codeArg = (argv.find((a) => a.startsWith('--code=')) || '').split('=')[1] || '';
+const phoneCode = (argv.find((a) => a.startsWith('--phone-code=')) || '').split('=')[1] || '';
 const wantSave = argv.includes('--save');
 
 function rsaEncrypt(b64Key, text) {
@@ -70,7 +71,7 @@ async function freshCaptcha() {
   return { jar, lt, execution, captcha: buf };
 }
 
-async function submit(jar, lt, execution, code) {
+async function submit(jar, lt, execution, code, phoneCode = '') {
   const { username, password } = loadCreds();
   const rk = await httpGet(`${CAS}/rsa`, jar, { method: 'POST' });
   const publicKey = JSON.parse(await rk.text()).publicKey;
@@ -82,7 +83,7 @@ async function submit(jar, lt, execution, code) {
   form.set('ul', rsaEncrypt(publicKey, username));
   form.set('pl', rsaEncrypt(publicKey, password));
   form.set('code', code);
-  form.set('phoneCode', '');
+  form.set('phoneCode', phoneCode);
   form.set('lt', lt);
   form.set('execution', execution);
   form.set('_eventId', 'submit');
@@ -104,7 +105,14 @@ async function submit(jar, lt, execution, code) {
   }
   const body = await res.text();
   const err = (body.match(/id="errormsghide">([^<]*)</) || [])[1] || '';
-  if (/id="phoneCode"/.test(body)) return { ok: false, msg: '需要企业微信验证码(2FA)' };
+  if (/id="phoneCode"/.test(body)) {
+    // 存下这次挑战，带 --phone-code 重试时复用，避免又发一条新验证码
+    fs.writeFileSync(
+      stateFile('login-2fa.json'),
+      JSON.stringify({ lt, execution, code, jar: jar.toJSON() }, null, 2),
+    );
+    return { ok: false, msg: '2FA' };
+  }
   return { ok: false, msg: err || '未知错误' };
 }
 
@@ -142,6 +150,29 @@ if (codeArg) {
   process.exit(site.chapters > 0 ? 0 : 3);
 }
 
+// ---------- 动态验证码重试 ----------
+if (phoneCode) {
+  const f = stateFile('login-2fa.json');
+  if (!fs.existsSync(f)) {
+    console.log('没有待处理的二次验证挑战，先跑 node src/login.mjs --pw 触发一次');
+    process.exit(2);
+  }
+  const pend = JSON.parse(fs.readFileSync(f, 'utf8'));
+  const jar = new CookieJar();
+  jar.load(pend.jar);
+  const res = await submit(jar, pend.lt, pend.execution, pend.code, phoneCode);
+  if (!res.ok) {
+    console.log(`动态验证码未通过: ${res.msg}（可能会重新发一条，重跑 node src/login.mjs --pw 即可）`);
+    process.exit(2);
+  }
+  fs.rmSync(f, { force: true });
+  const sso = await exchange(jar);
+  const site = await verifySite(jar);
+  fs.writeFileSync(COOKIES, JSON.stringify(jar.toJSON(), null, 2));
+  console.log(`登录成功，cookie 已写入 ${COOKIES}`);
+  process.exit(site.chapters > 0 ? 0 : 3);
+}
+
 // ---------- 全自动 ----------
 for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
   const { jar, lt, execution, captcha } = await freshCaptcha();
@@ -163,7 +194,12 @@ for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
   const res = await submit(jar, lt, execution, code);
   if (!res.ok) {
     console.log('   服务端拒绝:', res.msg);
-    if (/2FA/.test(res.msg)) break;
+    if (res.msg === '2FA') {
+      console.log('设备指纹变化，需要动态验证码');
+      console.log('  验证码已发到手机/企业微信，收到后运行：node src/login.mjs --pw --phone-code=123456');
+      console.log('  或者扫码登录，不受设备校验影响：node src/login.mjs');
+      process.exit(2);
+    }
     continue;
   }
   const sso = await exchange(jar);
