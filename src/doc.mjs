@@ -88,11 +88,15 @@ for (let i = 0; i < course.chapters.length; i++) {
       try {
         j = JSON.parse(t);
       } catch {}
-      const ok = r.status === 200 && j?.status === true;
-      if (ok) done++;
+      const msg = String(j?.msg || '');
+      const already = /已经完成|已完成/.test(msg);
+      const ok = !already && r.status === 200 && j?.status === true;
+      if (already) skipped++;
+      else if (ok) done++;
       else failed++;
-      results.push({ chapter: ch.knowledgeId, name, status: r.status, ok, msg: j?.msg || t.slice(0, 80) });
-      log(`${ok ? 'ok' : 'fail'} ${name.slice(0, 40)} -> ${j?.msg || r.status}`);
+      results.push({ chapter: ch.knowledgeId, name, status: r.status, ok, already, msg: msg || t.slice(0, 80) });
+      if (already) log(`${name.slice(0, 40)}  此前已完成`);
+      else log(`${ok ? 'ok' : 'fail'} ${name.slice(0, 40)} -> ${msg || r.status}`);
     } catch (e) {
       failed++;
       log(`fail ${name.slice(0, 40)} 异常 ${String(e).slice(0, 80)}`);

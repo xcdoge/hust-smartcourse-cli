@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 )
@@ -133,6 +134,33 @@ func scanCourse(c *Client, t Target) (*ScanResult, error) {
 	return &res, nil
 }
 
+// docStatus 归类文档任务点的返回：done 新完成、already 早已完成、fail 失败
+func docStatus(err error, body string) string {
+	if err != nil {
+		return "fail"
+	}
+	msg := docMsg(body)
+	switch {
+	case strings.Contains(msg, "已经完成"), strings.Contains(msg, "已完成"):
+		return "already"
+	case strings.Contains(msg, "成功"):
+		return "done"
+	}
+	return "fail"
+}
+
+// docMsg 从返回体里取 msg 字段，取不到就退回原文前 60 字
+func docMsg(body string) string {
+	var r struct {
+		Msg    string `json:"msg"`
+		Status any    `json:"status"`
+	}
+	if json.Unmarshal([]byte(body), &r) == nil && r.Msg != "" {
+		return r.Msg
+	}
+	return truncate(strings.TrimSpace(body), 60)
+}
+
 // isDocPoint 判断扫描行是否属于文档/图片任务点
 func isDocPoint(r ScanRow) bool {
 	return strings.Contains(r.Module, "insertdoc") || r.Type == "document"
@@ -185,13 +213,18 @@ func cmdDoc(args []string) error {
 			"Referer":          smartOrigin + "/ananas/modules/doc/index.html",
 		})
 		msg := strings.TrimSpace(string(body))
-		ok := err == nil && strings.Contains(msg, "成功") || strings.Contains(msg, "已经完成")
-		if ok {
+		st := docStatus(err, msg)
+		switch st {
+		case "done":
 			done++
-			logf("ok   %s  %s", truncate(r.Title, 40), truncate(msg, 24))
-		} else {
+			logOK("%s  已完成", truncate(r.Title, 40))
+		case "already":
+			// 平台说早就完成了，不算本次成果
+			skipped++
+			logDim("%s  此前已完成", truncate(r.Title, 40))
+		default:
 			failed++
-			logf("fail %s  %s", truncate(r.Title, 40), truncate(msg, 30))
+			logErr("%s  %s", truncate(r.Title, 40), truncate(docMsg(msg), 40))
 		}
 		sleepSec(0.25)
 	}
