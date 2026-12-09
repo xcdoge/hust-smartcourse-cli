@@ -11,7 +11,7 @@
 - 终端输出加颜色，配色参考 [zhs](https://github.com/pjm314159/zhs)：
   完成/通过=绿、错误=红、警告=黄、信息与表头=青、跳过=暗灰、时间戳=绿
 - 播放时每 10% 打一条进度条（仿 zhs：`[####    ] 99.5%`，满格转绿）
-- 新增 `NO_COLOR` / `HSC_COLOR` 环境变量控制，日志文件保持纯文本
+- 颜色默认开启，不提供环境变量开关；管道/重定向自动退化为纯文本，日志文件不带转义序列
 - Node 侧新增 `src/lib/color.mjs`，cli 提示符与用法同步上色
 - `hsc help` 重写：命令名青色右对齐、描述一行说完、补环境变量提示；
   详细参数仍走 `hsc <命令> --help`
@@ -20,7 +20,7 @@
 
 - 终端识别改用 `GetConsoleMode`，Windows Terminal / ConPTY 下也能上色
 - `SetConsoleMode` 打不开 VT 时不输出转义序列，老 conhost 不会出现乱码
-- `HSC_DEBUG_COLOR=1` 打印配色决策原因（`NO_COLOR` 环境变量常导致不上色）
+- 移除 `NO_COLOR` / `HSC_COLOR` / `HSC_DEBUG_COLOR`：这些开关反而让人以为没上色
 
 变更
 

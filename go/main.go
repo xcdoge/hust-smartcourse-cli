@@ -44,7 +44,6 @@ func usage() {
 
 	fmt.Println()
 	fmt.Println(dim("  详细用法: hsc <命令> --help   如 hsc play --help"))
-	fmt.Println(dim("  颜色开关: NO_COLOR=1 关闭，HSC_COLOR=always 强制"))
 }
 
 // runCommand 执行一条命令；返回错误，由调用方决定怎么处理

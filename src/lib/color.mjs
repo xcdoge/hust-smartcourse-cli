@@ -1,9 +1,5 @@
-// 终端着色：只在真终端启用，尊重 NO_COLOR，可用 HSC_COLOR 强制
-const mode = String(process.env.HSC_COLOR || '').toLowerCase();
-let use = false;
-if (mode === 'always' || mode === '1' || mode === 'true') use = true;
-else if (mode === 'never' || mode === '0' || mode === 'false') use = false;
-else use = !!process.stdout.isTTY && !process.env.NO_COLOR;
+// 终端着色：是终端就上色，管道/重定向自动关掉
+const use = !!process.stdout.isTTY;
 
 const wrap = (code) => (s) => (use && s ? `\x1b[${code}m${s}\x1b[0m` : String(s));
 

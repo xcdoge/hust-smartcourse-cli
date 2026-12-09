@@ -61,7 +61,6 @@ const USAGE = [
   '  ' + cyan('q'.padEnd(13)) + '退出交互模式',
   '',
   dim('  详细用法: <命令> --help   如 play --help'),
-  dim('  颜色开关: NO_COLOR=1 关闭，HSC_COLOR=always 强制'),
   '',
 ].join(String.fromCharCode(10));
 

@@ -12,5 +12,3 @@ func isTerminal() bool {
 
 // 非 Windows 终端默认支持 ANSI
 func enableVT() bool { return true }
-
-func describeStdout() string { return "n/a" }

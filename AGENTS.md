@@ -82,8 +82,8 @@ export GOTMPDIR=$GOPATH/tmp
 - 配色参考 [zhs](https://github.com/pjm314159/zhs)：完成=绿、错误=红、警告=黄、信息/表头=青、
   跳过=暗灰、时间戳=绿；进度条填充青、满格绿
 - 颜色只用于区分语义，不要在正常文本里乱涂
-- 颜色只在终端启用；`NO_COLOR` 会让它整体关闭（很多环境默认设了），`HSC_COLOR=always` 可覆盖
-- 排查不上色：`HSC_DEBUG_COLOR=1 hsc version` 会打印 `color=? reason=? NO_COLOR=? stdout=?`
+- 颜色没有开关：是终端就上色，管道/重定向自动退化成纯文本
+- 不做 `NO_COLOR` / `HSC_COLOR` 之类的配置项，用户不该为了看见颜色去设环境变量
 - 写日志文件时必须去色
 - Go 用 `logOK/logWarn/logErr/logDim`，Node 用 `lib/color.mjs`，不要手写转义序列
 
