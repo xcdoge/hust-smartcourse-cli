@@ -269,18 +269,3 @@ func printCommandHelp(cmd string) bool {
 	fmt.Println(strings.TrimRight(text, "\n"))
 	return true
 }
-
-// helpTopics 给 hsc help 用
-func helpTopics() string {
-	var b strings.Builder
-	b.WriteString("可用命令:\n")
-	for _, k := range []string{
-		"login-qr", "login-pw", "check", "logout", "cred", "config",
-		"init", "course", "scan", "play", "doc", "quiz",
-		"captcha-test", "version",
-	} {
-		b.WriteString("  " + k + "\n")
-	}
-	b.WriteString("\n查看某个命令的详细用法: hsc help <命令>  或  hsc <命令> --help\n")
-	return b.String()
-}

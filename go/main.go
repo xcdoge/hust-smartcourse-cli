@@ -10,35 +10,41 @@ import (
 const version = "1.5.4"
 
 func usage() {
-	fmt.Print(`用法: hsc <命令> [参数]
+	kw := func(w, desc string) string {
+		return "  " + cyan(fmt.Sprintf("%-13s", w)) + desc
+	}
+	fmt.Print("hsc " + version + "  智慧华中大课程平台任务点自动化\n\n")
+	fmt.Print("用法: hsc <命令> [参数]\n\n")
 
-` + bold("登录") + `
-  login                 扫码登录（默认），二维码写入 state/auth/login-qr.png
-  login --pw            账号密码登录，自动识别验证码
-  login --pw --manual --code=NNNN   手动指定验证码
-  login --pw --phone-code=xxxxxx    设备指纹变化时的动态验证码
-  check                 检查当前会话是否有效
-  logout [--all]        清除登录态；--all 同时删除已存凭据
-  cred <save|show|status|forget>
-  config [show|init]    查看或生成 state/config.toml
+	fmt.Println(bold("登录"))
+	fmt.Println(kw("login", "扫码登录（默认）"))
+	fmt.Println(kw("login --pw", "账号密码登录，自动识别验证码"))
+	fmt.Println(kw("check", "检查会话是否有效"))
+	fmt.Println(kw("logout", "退出登录（--all 连凭据一起清）"))
+	fmt.Println(kw("cred", "凭据管理 save|show|status|forget"))
+	fmt.Println(kw("config", "配置 show|init（自动答题的接口）"))
 
-` + bold("课程") + `
-  init [序号|课程链接]   列出课程并按序号选课（自动抓结构 + 扫描）
-  course                抓取课程结构：章节、视频、文档、测验
-  scan                  扫描每章全部 tab，包含练习题
+	fmt.Println()
+	fmt.Println(bold("课程"))
+	fmt.Println(kw("init", "列课程并按序号选课，自动抓结构 + 扫描"))
+	fmt.Println(kw("course", "抓课程结构：章节、视频、文档、测验"))
+	fmt.Println(kw("scan", "扫描每章全部 tab，包含练习题"))
 
-` + bold("任务点") + `
-  play [--all] [--id=N] [--speed=N] [--tick=N] [--limit=N] [--objectid=X] [--dry] [--debug]
-  doc  [--all]
-  quiz <dump|solve|submit|peek|bank> [--id=N] [--only=N]
+	fmt.Println()
+	fmt.Println(bold("任务点"))
+	fmt.Println(kw("play", "刷视频（--all --speed=N --tick=N --id=N）"))
+	fmt.Println(kw("doc", "文档与图片任务点"))
+	fmt.Println(kw("quiz", "测验 dump|solve|submit|peek|bank"))
 
-` + bold("其他") + `
-  captcha-test          用标注样本测试验证码识别准确率
-  version
-  q                     退出
+	fmt.Println()
+	fmt.Println(bold("其他"))
+	fmt.Println(kw("captcha-test", "验证码识别自测"))
+	fmt.Println(kw("version", "版本号"))
+	fmt.Println(kw("q", "退出交互模式"))
 
-每个命令都支持 --help，例如 hsc play --help
-`)
+	fmt.Println()
+	fmt.Println(dim("  详细用法: hsc <命令> --help   如 hsc play --help"))
+	fmt.Println(dim("  颜色开关: NO_COLOR=1 关闭，HSC_COLOR=always 强制"))
 }
 
 // runCommand 执行一条命令；返回错误，由调用方决定怎么处理
@@ -102,8 +108,6 @@ func runCommand(args []string) error {
 			return nil
 		}
 		usage()
-		fmt.Println()
-		fmt.Print(helpTopics())
 		return nil
 	case "-h", "--help":
 		usage()

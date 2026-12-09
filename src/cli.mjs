@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
 import { spawnSync } from 'node:child_process';
-import { bold, cyan, red } from './lib/color.mjs';
+import { bold, cyan, dim, red } from './lib/color.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const SRC = path.join(ROOT, 'src');
@@ -33,36 +33,38 @@ const COMMANDS = {
   import: 'import-cookies.mjs',
 };
 
-const USAGE = `hsc-node ${pkg.version}
+const USAGE = [
+  `hsc-node ${pkg.version}  智慧华中大课程平台任务点自动化`,
+  '',
+  '用法: node src/cli.mjs <命令> [参数]',
+  '',
+  bold('登录'),
+  '  ' + cyan('login'.padEnd(13)) + '扫码登录（默认）',
+  '  ' + cyan('login --pw'.padEnd(13)) + '账号密码登录，自动识别验证码',
+  '  ' + cyan('check'.padEnd(13)) + '检查会话是否有效',
+  '  ' + cyan('logout'.padEnd(13)) + '退出登录（--all 连凭据一起清）',
+  '  ' + cyan('cred'.padEnd(13)) + '凭据管理 save|show|status|forget',
+  '  ' + cyan('config'.padEnd(13)) + '配置 show|init（自动答题的接口）',
+  '',
+  bold('课程'),
+  '  ' + cyan('init'.padEnd(13)) + '列课程并按序号选课，自动抓结构 + 扫描',
+  '  ' + cyan('course'.padEnd(13)) + '抓课程结构：章节、视频、文档、测验',
+  '  ' + cyan('scan'.padEnd(13)) + '扫描每章全部 tab，包含练习题',
+  '',
+  bold('任务点'),
+  '  ' + cyan('play'.padEnd(13)) + '刷视频（--all --speed=N --tick=N --id=N）',
+  '  ' + cyan('doc'.padEnd(13)) + '文档与图片任务点',
+  '  ' + cyan('quiz'.padEnd(13)) + '测验 dump|solve|submit|peek|bank',
+  '',
+  bold('其他'),
+  '  ' + cyan('version'.padEnd(13)) + '版本号',
+  '  ' + cyan('q'.padEnd(13)) + '退出交互模式',
+  '',
+  dim('  详细用法: <命令> --help   如 play --help'),
+  dim('  颜色开关: NO_COLOR=1 关闭，HSC_COLOR=always 强制'),
+  '',
+].join(String.fromCharCode(10));
 
-用法: node src/cli.mjs [命令] [参数]
-
-${bold("登录")}
-  login                 扫码登录（默认），二维码写入 state/auth/login-qr.png
-  login --pw            账密登录，自动识别验证码
-  login --pw --manual --code=NNNN   手动指定验证码
-  check                 检查当前会话是否有效
-  logout [--all]        清除登录态；--all 同时删除已存凭据
-  cred <save|show|status|forget>
-  config <show|init>    查看/生成 state/config.toml
-
-${bold("课程")}
-  init [序号|课程链接]   列出课程并按序号选课（自动抓结构 + 扫描）
-  course                抓取课程结构
-  scan                  扫描每章全部 tab，包含练习题
-
-${bold("任务点")}
-  play [--all] [--id=N] [--speed=N] [--tick=N] [--only=N] [--dry]
-  doc  [--all] [--id=N]
-  quiz <dump|solve|submit|peek|bank> [--id=N] [--only=N]
-
-${bold("其他")}
-  help                  显示本帮助
-  version
-  q                     退出
-
-每个命令都支持 --help，例如 quiz --help
-`;
 
 // 和 Go 版 parseArgs 一致：支持单引号、双引号、不加引号三种写法
 export function parseArgs(line) {
