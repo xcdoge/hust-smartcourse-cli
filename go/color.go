@@ -6,19 +6,19 @@ import (
 	"strings"
 )
 
-// 终端着色。默认只在真终端（非管道）下启用，可用环境变量覆盖：
+// 终端着色。默认只在真终端启用，可用环境变量覆盖：
 //
 //	NO_COLOR=1        关闭（通用约定）
-//	HSC_COLOR=always  强制开启（CI 里想要彩色时用）
+//	HSC_COLOR=always  强制开启
 //	HSC_COLOR=never   强制关闭
 var useColor bool
 
 func initColor() {
-	switch strings.ToLower(os.Getenv("HSC_COLOR")) {
-	case "always", "1", "true":
+	switch strings.ToLower(strings.TrimSpace(os.Getenv("HSC_COLOR"))) {
+	case "always", "1", "true", "yes":
 		useColor = true
 		return
-	case "never", "0", "false":
+	case "never", "0", "false", "no":
 		useColor = false
 		return
 	}
@@ -26,14 +26,13 @@ func initColor() {
 		useColor = false
 		return
 	}
-	fi, err := os.Stdout.Stat()
-	if err != nil {
+	// 不能用 Stat 判 ModeCharDevice：ConPTY / Windows Terminal 下 stdout
+	// 可能不是字符设备，但控制台照样吃 ANSI。交给平台判断。
+	if !isTerminal() {
 		return
 	}
-	useColor = fi.Mode()&os.ModeCharDevice != 0
-	if useColor {
-		enableVT()
-	}
+	// 老 conhost 需要显式打开 VT；打不开就别输出转义序列，免得变成乱码
+	useColor = enableVT()
 }
 
 const (

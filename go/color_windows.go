@@ -19,17 +19,39 @@ const (
 	enableVirtualTerminalProcessing = 0x0004
 )
 
-// enableVT 打开控制台的 ANSI 转义支持。
-// Windows 10 以前不支持，失败就算了，退化成无色输出。
-func enableVT() {
+func stdoutHandle() uintptr {
 	h, _, _ := procGetStdHandle.Call(stdOutputHandle)
 	if h == 0 || h == ^uintptr(0) {
-		return
+		return 0
+	}
+	return h
+}
+
+// isTerminal 能取到控制台模式就说明挂着控制台（ConPTY 也算）
+func isTerminal() bool {
+	h := stdoutHandle()
+	if h == 0 {
+		return false
+	}
+	var mode uint32
+	r, _, _ := procGetConsoleMode.Call(h, uintptr(unsafe.Pointer(&mode)))
+	return r != 0
+}
+
+// enableVT 打开 ANSI 转义支持，成功返回 true
+func enableVT() bool {
+	h := stdoutHandle()
+	if h == 0 {
+		return false
 	}
 	var mode uint32
 	r, _, _ := procGetConsoleMode.Call(h, uintptr(unsafe.Pointer(&mode)))
 	if r == 0 {
-		return
+		return false
 	}
-	_, _, _ = procSetConsoleMode.Call(h, uintptr(mode|enableVirtualTerminalProcessing))
+	if mode&enableVirtualTerminalProcessing != 0 {
+		return true
+	}
+	r, _, _ = procSetConsoleMode.Call(h, uintptr(mode|enableVirtualTerminalProcessing))
+	return r != 0
 }
