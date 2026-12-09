@@ -71,6 +71,7 @@ const all = [...new Set([...localTags, ...remoteTags])].sort(cmp);
 if (all.length) {
   const last = all[all.length - 1].replace(/^v/, '').split('.').map(Number);
   console.log(`\n最新版本 ${all[all.length - 1]}，发布新版本请用 v${last[0]}.${last[1]}.${last[2] + 1}`);
+  console.log(`minor 位冻结在 ${last[0]}.${last[1]}，只递增补丁位；破坏性改动才升到 ${last[0]}.${last[1] + 1}.0。`);
   console.log('远端已发布的版本号一律不能再改指向，新改动请开新号。');
 }
 if (bad === 0) console.log('\n本地与远端一致');
