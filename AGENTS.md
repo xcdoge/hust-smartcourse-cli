@@ -78,7 +78,9 @@ export GOTMPDIR=$GOPATH/tmp
 - 报错要能直接指导下一步动作，例如
   `未登录，先执行 hsc login-qr 或 hsc login-pw`，
   而不是抛裸路径 `open D:\...\cookies.json: The system cannot find the file specified`
-- 日志前缀是 `[HH:MM:SS]`，条目之间不要加装饰性分隔符
+- 所有运行时输出都带 `[HH:MM:SS]` 前缀（`logf` / `outf` / `outln`），条目之间不加装饰性分隔符
+- 报错不带时间戳，保持 `hsc: 原因` 一行到底
+- 表格（课程列表、题目列表）和 `--help` 文本不加时间戳，避免每行一个前缀
 - 配色参考 [zhs](https://github.com/pjm314159/zhs)：完成=绿、错误=红、警告=黄、信息/表头=青、
   跳过=暗灰、时间戳=绿；进度条填充青、满格绿
 - 颜色只用于区分语义，不要在正常文本里乱涂

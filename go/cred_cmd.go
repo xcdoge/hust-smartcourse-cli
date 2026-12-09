@@ -26,7 +26,7 @@ func cmdCred(args []string) error {
 			return err
 		}
 		if ok {
-			fmt.Println("已迁移 cred.txt 为加密文件，明文已删除")
+			outln("已迁移 cred.txt 为加密文件，明文已删除")
 			return credStatus()
 		}
 		return fmt.Errorf("没有可迁移的明文；用法: hsc cred save <学号> <密码>")
@@ -46,10 +46,10 @@ func cmdCred(args []string) error {
 	case "forget":
 		removed := forgetCreds()
 		if len(removed) == 0 {
-			fmt.Println("— 本来就没有凭据文件")
+			outln("本来就没有凭据文件")
 			return nil
 		}
-		fmt.Println("已删除: " + joinStrings(removed, ", "))
+		outln("已删除: " + joinStrings(removed, ", "))
 		return nil
 	default:
 		return fmt.Errorf("未知子命令: %s（可用 save/show/status/forget）", sub)

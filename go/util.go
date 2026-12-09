@@ -35,14 +35,26 @@ func logWarn(format string, args ...any) { logWith(ansiYellow, format, args...) 
 func logErr(format string, args ...any)  { logWith(ansiRed, format, args...) }
 func logDim(format string, args ...any)  { logWith(ansiDim, format, args...) }
 
+// stamp 统一的时间前缀 [HH:MM:SS]（绿色）
+func stamp() string {
+	return green("[" + time.Now().Format("15:04:05") + "]")
+}
+
+// outf / outln 面向用户的运行时输出：时间戳 + 正文，走 stdout
+func outf(format string, args ...any) {
+	fmt.Fprintln(os.Stdout, stamp()+" "+fmt.Sprintf(format, args...))
+}
+
+func outln(s string) {
+	fmt.Fprintln(os.Stdout, stamp()+" "+s)
+}
+
 func logWith(code, format string, args ...any) {
 	ts := time.Now().Format("15:04:05")
 	msg := fmt.Sprintf(format, args...)
-	// 时间戳用绿色（对齐 zhs 的日志样式），正文按语义着色
-	stamp := green(ts)
-	line := stamp + " " + msg
+	line := stamp() + " " + msg
 	if code != "" && useColor {
-		line = stamp + " " + paint(code, msg)
+		line = stamp() + " " + paint(code, msg)
 	}
 	fmt.Fprintln(os.Stderr, line)
 	if f, err := os.OpenFile(statePath("gcli.log"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644); err == nil {

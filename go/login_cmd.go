@@ -29,11 +29,11 @@ func finishLogin(c *Client, t Target) error {
 	if err := c.Jar.Save(); err != nil {
 		return err
 	}
-	fmt.Printf("登录成功，cookie 已写入 %s (%s)\n", statePath("cookies.json"), truncate(status, 40))
+	outf("登录成功，cookie 已写入 %s (%s)", statePath("cookies.json"), truncate(status, 40))
 
 	// 没有课程配置时，登录到此为止（选课是下一步的事）
 	if t.CourseID == "" {
-		fmt.Println("\n课程未配置，先执行: hsc init \"<课程链接>\"")
+		outf("课程未配置，先执行: hsc init " + "\"<课程链接>\"")
 
 		return nil
 	}
@@ -42,7 +42,7 @@ func finishLogin(c *Client, t Target) error {
 	if err != nil {
 		return err
 	}
-	fmt.Printf("章节页 %d 字节 / %d 个章节\n", size, chapters)
+	outf("章节页 %d 字节 / %d 个章节", size, chapters)
 	if chapters == 0 {
 		return fmt.Errorf("章节页没解析到章节，可能课程参数不对")
 	}
@@ -116,9 +116,9 @@ func cmdLoginPw(args []string) error {
 		if code == "" {
 			res, rerr := recognizeCaptcha(img)
 			if rerr == nil {
-				fmt.Printf("（自动识别: %s conf=%.3f，仅供参照）\n", res.Code, res.Conf)
+				outf("（自动识别: %s conf=%.3f，仅供参照）", res.Code, res.Conf)
 			}
-			fmt.Printf("验证码已存 state/login-captcha.%s，请运行: hsc login-pw --code=XXXX\n", ext)
+			outf("验证码已存 state/login-captcha.%s，请运行: hsc login --pw --code=XXXX", ext)
 			return nil
 		}
 		res, err := submitLogin(c, lt, execution, creds.Username, creds.Password, code, phoneCode)
@@ -187,7 +187,8 @@ func cmdLoginQR(args []string) error {
 	if err := qrcode.WriteFile(content, qrcode.Medium, 320, qrPath); err != nil {
 		return fmt.Errorf("生成二维码失败: %w", err)
 	}
-	fmt.Printf("二维码已生成: %s\n请用「企业微信 / 华中大微校园」扫码…（最多等 3 分钟）\n", qrPath)
+	outf("二维码已生成: %s", qrPath)
+	outln("请用「企业微信 / 华中大微校园」扫码…（最多等 3 分钟）")
 
 	c := newLoggedClient()
 	redirect := ""
@@ -237,6 +238,6 @@ func cmdCheck() error {
 	if err != nil {
 		return err
 	}
-	fmt.Printf("会话有效，章节页 %d 字节，%d 个章节\n", size, chapters)
+	outf("会话有效，章节页 %d 字节，%d 个章节", size, chapters)
 	return nil
 }

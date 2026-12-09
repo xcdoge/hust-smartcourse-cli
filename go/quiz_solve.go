@@ -126,7 +126,7 @@ func cmdQuizSolve(args []string) error {
 		return cmdQuizSubmit(-1)
 	}
 	if ok > 0 {
-		fmt.Println("下一步：hsc quiz submit  （检查一下 answers.json 再交）")
+		outln("检查 answers.json 后执行: hsc quiz submit")
 	}
 	return nil
 }

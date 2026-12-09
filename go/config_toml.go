@@ -116,7 +116,7 @@ func cmdConfig(args []string) error {
 		if err := os.WriteFile(configPath(), []byte(defaultConfigTOML), 0o600); err != nil {
 			return err
 		}
-		fmt.Printf("已生成 %s\n", configPath())
+		outf("已生成 %s", configPath())
 		return nil
 	case "show", "":
 		c, created, err := loadConfig()
@@ -124,9 +124,11 @@ func cmdConfig(args []string) error {
 			return err
 		}
 		if created {
-			fmt.Printf("首次运行，已生成默认配置 %s\n\n", configPath())
+			outf("首次运行，已生成默认配置 %s", configPath())
+			fmt.Println()
 		}
-		fmt.Printf("配置文件: %s\n\n", configPath())
+		outf("配置文件: %s", configPath())
+		fmt.Println()
 		fmt.Println("[llm]")
 		fmt.Printf("  enabled   = %v\n", c.LLM.Enabled)
 		fmt.Printf("  base_url  = %s\n", c.LLM.BaseURL)
