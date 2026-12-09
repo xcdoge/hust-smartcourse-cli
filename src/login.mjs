@@ -18,6 +18,16 @@ if (pw && qr) {
   process.exit(1);
 }
 
+// 先探一次会话，仍然有效就不用重扫
+if (!args.includes('--force') && !args.includes('-f')) {
+  const probe = spawnSync(process.execPath, [path.join(import.meta.dirname, 'probe-session.mjs')], { stdio: 'ignore' });
+  if (probe.status === 0) {
+    console.log('已登录，会话仍然有效，无需重新登录');
+    console.log('需要强制重新登录时加 --force');
+    process.exit(0);
+  }
+}
+
 const script = pw ? 'login-pw.mjs' : 'login-qr.mjs';
 const r = spawnSync(process.execPath, [path.join(import.meta.dirname, script), ...args], { stdio: 'inherit' });
 process.exit(r.status ?? 0);

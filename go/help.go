@@ -8,10 +8,12 @@ var commandHelp = map[string]string{
 	"login": `用法: hsc login [--pw] [--qr]
 
 登录。默认扫码；加 --pw 走账号密码。
+执行前会先检查现有会话，仍然有效时直接返回，不用白扫一次二维码。
 
 选项:
   --qr, -q        扫码登录（默认）
   --pw, -p        账号密码登录
+  --force, -f     已有会话也强制重新登录
   --manual        --pw 时生效：不自动识别验证码，只取图
   --code=NNNN     --pw --manual 时生效：手动指定验证码
   --phone-code=N  设备指纹变化时的动态验证码
