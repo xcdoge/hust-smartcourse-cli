@@ -1,5 +1,6 @@
 // 视频任务点播放核心（可注入 base，便于用 mock 服务端测试）
 import { videoStatus, reportLog, buildLogUrl } from './chaoxing.mjs';
+import { progressBar, green } from './color.mjs';
 
 /** otherInfo 里 rt_1 表示限制 1 倍速 */
 export function speedLimited(otherInfo) {
@@ -121,7 +122,7 @@ export async function playVideo(jar, point, opts = {}) {
         await sleep(3000);
       }
     }
-    log(`  第${round}次 playingTime=${rounded}/${duration}s -> ${r.status} isPassed=${r.isPassed} ${r.msg || ''}`);
+    log(`  ${progressBar(rounded, duration, 24)} ${rounded}/${duration}s -> ${r.status} isPassed=${r.isPassed} ${r.msg || ''}`);
     if (r.isPassed === true) return { ok: true, reason: 'isPassed', duration, rounds: round };
     if (playing >= target) {
       // 边界可能差 1~2 秒，逐档补报

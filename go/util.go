@@ -38,9 +38,11 @@ func logDim(format string, args ...any)  { logWith(ansiDim, format, args...) }
 func logWith(code, format string, args ...any) {
 	ts := time.Now().Format("15:04:05")
 	msg := fmt.Sprintf(format, args...)
-	line := dim("["+ts+"]") + " " + msg
+	// 时间戳用绿色（对齐 zhs 的日志样式），正文按语义着色
+	stamp := green(ts)
+	line := stamp + " " + msg
 	if code != "" && useColor {
-		line = dim("["+ts+"]") + " " + paint(code, msg)
+		line = stamp + " " + paint(code, msg)
 	}
 	fmt.Fprintln(os.Stderr, line)
 	if f, err := os.OpenFile(statePath("gcli.log"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644); err == nil {

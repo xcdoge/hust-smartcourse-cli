@@ -79,7 +79,9 @@ export GOTMPDIR=$GOPATH/tmp
   `未登录，先执行 hsc login-qr 或 hsc login-pw`，
   而不是抛裸路径 `open D:\...\cookies.json: The system cannot find the file specified`
 - 日志前缀是 `[HH:MM:SS]`，条目之间不要加装饰性分隔符
-- 可以有颜色，但只用于区分语义（红=失败、黄=警告、绿=通过），不要在正常文本里乱涂
+- 配色参考 [zhs](https://github.com/pjm314159/zhs)：完成=绿、错误=红、警告=黄、信息/表头=青、
+  跳过=暗灰、时间戳=绿；进度条填充青、满格绿
+- 颜色只用于区分语义，不要在正常文本里乱涂
 - 颜色只在终端启用；`NO_COLOR` 会让它整体关闭（很多环境默认设了），`HSC_COLOR=always` 可覆盖
 - 排查不上色：`HSC_DEBUG_COLOR=1 hsc version` 会打印 `color=? reason=? NO_COLOR=? stdout=?`
 - 写日志文件时必须去色

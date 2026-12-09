@@ -48,13 +48,14 @@ func initColor() {
 }
 
 const (
-	ansiReset  = "\x1b[0m"
-	ansiBold   = "\x1b[1m"
-	ansiDim    = "\x1b[2m"
-	ansiRed    = "\x1b[31m"
-	ansiGreen  = "\x1b[32m"
-	ansiYellow = "\x1b[33m"
-	ansiCyan   = "\x1b[36m"
+	ansiReset   = "\x1b[0m"
+	ansiBold    = "\x1b[1m"
+	ansiDim     = "\x1b[2m"
+	ansiRed     = "\x1b[31m"
+	ansiGreen   = "\x1b[32m"
+	ansiYellow  = "\x1b[33m"
+	ansiMagenta = "\x1b[35m"
+	ansiCyan    = "\x1b[36m"
 )
 
 func paint(code, s string) string {
@@ -64,12 +65,37 @@ func paint(code, s string) string {
 	return code + s + ansiReset
 }
 
-func red(s string) string    { return paint(ansiRed, s) }
-func green(s string) string  { return paint(ansiGreen, s) }
-func yellow(s string) string { return paint(ansiYellow, s) }
-func cyan(s string) string   { return paint(ansiCyan, s) }
-func bold(s string) string   { return paint(ansiBold, s) }
-func dim(s string) string    { return paint(ansiDim, s) }
+func red(s string) string     { return paint(ansiRed, s) }
+func green(s string) string   { return paint(ansiGreen, s) }
+func yellow(s string) string  { return paint(ansiYellow, s) }
+func cyan(s string) string    { return paint(ansiCyan, s) }
+func bold(s string) string    { return paint(ansiBold, s) }
+func dim(s string) string     { return paint(ansiDim, s) }
+func magenta(s string) string { return paint(ansiMagenta, s) }
+
+// progressBar 仿 zhs 的进度条：[####      ] 99.5%
+// 填充青色、未填暗灰、百分比白色（满 100% 转绿）
+func progressBar(cur, total float64, width int) string {
+	if width <= 0 {
+		width = 24
+	}
+	if total <= 0 {
+		return dim("[") + dim(strings.Repeat(" ", width)) + dim("] ") + "0.0%"
+	}
+	p := cur / total
+	if p > 1 {
+		p = 1
+	}
+	if p < 0 {
+		p = 0
+	}
+	filled := int(float64(width) * p)
+	pct := fmt.Sprintf("%.1f%%", p*100)
+	if p >= 1 {
+		pct = green(pct)
+	}
+	return dim("[") + cyan(strings.Repeat("#", filled)) + dim(strings.Repeat(" ", width-filled)) + dim("] ") + pct
+}
 
 // printErr 统一错误输出：红色前缀
 func printErr(err error) {

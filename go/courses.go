@@ -188,7 +188,7 @@ func printCourseList(list []CourseItem, current Target) {
 	}
 
 	hdr := padDisplay("序号", 6) + padDisplay("课程", nameW+2) + padDisplay("教师", teacherW+2) + "状态"
-	fmt.Println(strings.TrimRight(hdr, " "))
+	fmt.Println(cyan(strings.TrimRight(hdr, " ")))
 
 	for _, it := range list {
 		name := it.Name

@@ -233,6 +233,7 @@ func playOne(c *Client, t Target, v VideoPoint, speed float64, tickSec float64, 
 	if played >= target {
 		played = math.Max(target-step, 0)
 	}
+	lastMark := int(playTimeSeconds(v) / target * 10)
 	for attempt := 0; attempt < 400; attempt++ {
 		played = math.Min(played+step, target)
 		passed, err := report(c, t, v, st, played, dur, rt)
@@ -242,8 +243,12 @@ func playOne(c *Client, t Target, v VideoPoint, speed float64, tickSec float64, 
 		if debug {
 			logf("  上报 %.0f/%.0f -> isPassed=%v", played, dur, passed)
 		}
+		if mark := int(played / target * 10); mark > lastMark {
+			lastMark = mark
+			logf("%s %.0fs/%.0fs", progressBar(played, target, 24), played, dur)
+		}
 		if passed {
-			logOK("通过 playingTime=%.0f/%.0f", played, dur)
+			logOK("通过 %s %.0fs/%.0fs", progressBar(played, target, 24), played, dur)
 			return nil
 		}
 		if played >= target {
