@@ -38,10 +38,10 @@ func videoMeta(c *Client, v VideoPoint) (*videoStatus, error) {
 	}
 	var st videoStatus
 	if err := json.Unmarshal([]byte(text), &st); err != nil {
-		return nil, fmt.Errorf("解析 status 失败: %w (%s)", err, truncate(text, 80))
+		return nil, fmt.Errorf("解析上报状态失败：%w（%s）", err, truncate(text, 80))
 	}
 	if st.Status != "success" {
-		return nil, fmt.Errorf("status 返回 %q", st.Status)
+		return nil, fmt.Errorf("上报状态返回 %q", st.Status)
 	}
 	return &st, nil
 }
@@ -86,7 +86,7 @@ func report(c *Client, t Target, v VideoPoint, st *videoStatus, playingTime, cli
 	durMs := int64(math.Round(st.Duration * 1000))
 	uid := c.Jar.UID()
 	if uid == "" {
-		return false, fmt.Errorf("登录态缺少 _uid，先执行 hsc login")
+		return false, fmt.Errorf("登录态缺少 _uid，请重新执行 hsc login")
 	}
 	sign := md5Hex(fmt.Sprintf("[%s][%s][%s][%s][%d][%s][%d][%s]",
 		t.ClazzID, uid, v.JobID, v.ObjectID, playingMs, logSalt, durMs, fmtClip(clipTime)))
@@ -190,7 +190,7 @@ func playOne(c *Client, t Target, v VideoPoint, speed float64, tickSec float64, 
 	rt := courseRT(v.OtherInfo)
 	dur := st.Duration
 	if dur <= 0 {
-		return fmt.Errorf("时长异常: %v", dur)
+		return fmt.Errorf("任务点时长异常：%v", dur)
 	}
 	target := dur - 2
 	if rt < 1 {
@@ -321,7 +321,7 @@ func cmdPlay(args []string) error {
 
 	var snap CourseSnapshot
 	if err := readJSON(statePath("course.json"), &snap); err != nil {
-		return fmt.Errorf("缺少 state/course.json，先执行 hsc course")
+		return fmt.Errorf("缺少课程快照，请先执行 hsc course")
 	}
 	// 快照可能是另一门课的（切课后没重抓），拿它去播放会一直报失败
 	if cur, ok := loadTargetIfExists(); ok && snap.Target.CourseID != "" && snap.Target.CourseID != cur.CourseID {

@@ -57,7 +57,7 @@ func runCommand(args []string) error {
 	// 任何命令加 -h/--help 都打印该命令的帮助，不进业务逻辑
 	if wantsHelp(rest) {
 		if !printCommandHelp(cmd) {
-			return fmt.Errorf("unknown command %q, run hsc help", cmd)
+			return fmt.Errorf("未知命令 %q，执行 hsc help 查看用法", cmd)
 		}
 		return nil
 	}
@@ -112,7 +112,7 @@ func runCommand(args []string) error {
 		usage()
 		return nil
 	default:
-		return fmt.Errorf("unknown command %q, run hsc help", cmd)
+		return fmt.Errorf("未知命令 %q，执行 hsc help 查看用法", cmd)
 	}
 }
 

@@ -8,7 +8,7 @@ func loadSession(c *Client) error {
 		return fmt.Errorf("未登录，请先执行 hsc login")
 	}
 	if err := c.Jar.Load(); err != nil {
-		return fmt.Errorf("登录态损坏，请重新执行 hsc login: %w", err)
+		return fmt.Errorf("登录态损坏，请重新执行 hsc login：%w", err)
 	}
 	if c.Jar.Count() == 0 {
 		return fmt.Errorf("未登录，请先执行 hsc login")

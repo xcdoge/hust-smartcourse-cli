@@ -94,7 +94,7 @@ func cmdLoginPw(args []string) error {
 					_ = os.Remove(statePath("login-2fa.json"))
 					return finishLogin(c, t)
 				}
-				return fmt.Errorf("动态验证码未通过: %s；再次尝试会重新发送验证码，请重新执行 hsc login --pw", res.Message)
+				return fmt.Errorf("动态验证码未通过：%s；再次尝试会重新发送验证码，请重新执行 hsc login --pw", res.Message)
 			}
 		}
 	}
@@ -126,7 +126,7 @@ func cmdLoginPw(args []string) error {
 			return err
 		}
 		if !res.OK {
-			return fmt.Errorf("提交失败: %s", res.Message)
+			return fmt.Errorf("提交失败：%s", res.Message)
 		}
 		return finishLogin(c, t)
 	}
@@ -171,7 +171,7 @@ func cmdLoginPw(args []string) error {
 		}
 		return finishLogin(c, t)
 	}
-	return fmt.Errorf("验证码多次未通过，可手动指定: hsc login --pw --manual --code=XXXX")
+	return fmt.Errorf("验证码多次未通过，可手动指定：hsc login --pw --manual --code=XXXX")
 }
 
 // cmdLoginQR 扫码登录
@@ -185,7 +185,7 @@ func cmdLoginQR(args []string) error {
 	content := casURL + "/qyQrLogin?uuid=" + uuid + "&service="
 	qrPath := statePath("login-qr.png")
 	if err := qrcode.WriteFile(content, qrcode.Medium, 320, qrPath); err != nil {
-		return fmt.Errorf("生成二维码失败: %w", err)
+		return fmt.Errorf("生成二维码失败：%w", err)
 	}
 	outf("二维码已生成: %s", qrPath)
 	outln("请用「企业微信 / 华中大微校园」扫码…（最多等 3 分钟）")
@@ -219,7 +219,7 @@ func cmdLoginQR(args []string) error {
 		return fmt.Errorf("扫码等待超过 3 分钟，请重新执行 hsc login")
 	}
 	if _, _, _, err := c.Follow(redirect, nil); err != nil {
-		return fmt.Errorf("兑票失败: %w", err)
+		return fmt.Errorf("兑换票据失败：%w", err)
 	}
 	return finishLogin(c, t)
 }

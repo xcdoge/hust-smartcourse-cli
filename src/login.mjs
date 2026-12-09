@@ -14,7 +14,7 @@ const pw = args.includes('--pw') || args.includes('-p') || args.includes('--pass
 const qr = args.includes('--qr') || args.includes('-q');
 
 if (pw && qr) {
-  console.error('hsc: --pw 和 --qr 只能选一个');
+  console.error('hsc: --pw 与 --qr 只能选择一个');
   process.exit(1);
 }
 

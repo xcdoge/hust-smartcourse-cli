@@ -40,10 +40,10 @@ func cmdQuizSolve(args []string) error {
 	}
 
 	if !cfg.LLM.Enabled {
-		return fmt.Errorf("[llm] enabled = false，请将 %s 中的 enabled 设为 true 后重试", configPath())
+		return fmt.Errorf("[llm] 配置项 enabled 为 false，请在 %s 中改为 true 后重试", configPath())
 	}
 	if cfg.LLM.APIKey == "" {
-		return fmt.Errorf("[llm] api_key 为空，请在 %s 中填写", configPath())
+		return fmt.Errorf("[llm] 配置项 api_key 为空，请在 %s 中填写", configPath())
 	}
 
 	var quizzes []Quiz

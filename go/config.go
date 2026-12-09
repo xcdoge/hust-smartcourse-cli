@@ -74,7 +74,7 @@ func ensureStateDirs() error {
 		}
 		seen[sub] = true
 		if err := os.MkdirAll(filepath.Join(stateDir, sub), 0o755); err != nil {
-			return fmt.Errorf("创建状态目录 %s 失败: %w", sub, err)
+			return fmt.Errorf("创建状态目录 %s 失败：%w", sub, err)
 		}
 	}
 	return nil
@@ -127,10 +127,10 @@ func loadTarget() (Target, error) {
 	var t Target
 	b, err := os.ReadFile(statePath("target.json"))
 	if err != nil {
-		return t, fmt.Errorf("未配置课程，先执行 hsc init \"<课程链接>\"")
+		return t, fmt.Errorf("未配置课程，请执行 hsc init \"<课程链接>\"")
 	}
 	if err := json.Unmarshal(b, &t); err != nil {
-		return t, fmt.Errorf("课程配置解析失败: %w；重新执行 hsc init <序号>", err)
+		return t, fmt.Errorf("课程配置解析失败：%w；请重新执行 hsc init <序号>", err)
 	}
 	if t.CourseID == "" || t.ClazzID == "" {
 		return t, fmt.Errorf("课程配置缺 courseId / clazzId，重新执行 hsc init <序号>")

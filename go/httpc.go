@@ -82,7 +82,7 @@ func (c *Client) Follow(rawURL string, extra map[string]string) (*http.Response,
 		}
 		return resp, cur, data, nil
 	}
-	return nil, cur, nil, fmt.Errorf("重定向次数过多: %s", rawURL)
+	return nil, cur, nil, fmt.Errorf("重定向次数过多：%s", rawURL)
 }
 
 func resolveURL(base, loc string) string {

@@ -62,7 +62,7 @@ func fetchPublicKey(c *Client) (string, error) {
 		PublicKey string `json:"publicKey"`
 	}
 	if err := json.Unmarshal(data, &out); err != nil {
-		return "", fmt.Errorf("解析 RSA 响应失败: %w (%s)", err, truncate(string(data), 80))
+		return "", fmt.Errorf("解析 RSA 响应失败：%w（%s）", err, truncate(string(data), 80))
 	}
 	if out.PublicKey == "" {
 		return "", fmt.Errorf("RSA 公钥为空")
@@ -82,7 +82,7 @@ func rsaEncryptBase64(b64Key, plain string) (string, error) {
 		if k, err2 := x509.ParsePKCS1PublicKey(der); err2 == nil {
 			pub = k
 		} else {
-			return "", fmt.Errorf("解析公钥失败: %w", err)
+			return "", fmt.Errorf("解析公钥失败：%w", err)
 		}
 	}
 	rsaPub, ok := pub.(*rsa.PublicKey)

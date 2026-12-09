@@ -155,7 +155,7 @@ func switchCourseOpt(c *Client, id int, withScan bool) (Target, error) {
 	if err := readJSON(statePath("course.json"), &snap); err != nil || snap.Target.CourseID != t.CourseID {
 		logf("抓取课程结构…")
 		if _, err := crawlCourse(c, t); err != nil {
-			return t, fmt.Errorf("切换后抓取失败: %w", err)
+			return t, fmt.Errorf("切换课程后抓取失败：%w", err)
 		}
 		var scan ScanResult
 		needScan := withScan && (readJSON(statePath("scan.json"), &scan) != nil || scan.CourseID != t.CourseID)

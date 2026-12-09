@@ -115,7 +115,7 @@ func loadEncryptedCreds() (*Credentials, error) {
 	data, err4 := base64.StdEncoding.DecodeString(cf.Data)
 	for _, e := range []error{err1, err2, err3, err4} {
 		if e != nil {
-			return nil, fmt.Errorf("凭据文件损坏: %w", e)
+			return nil, fmt.Errorf("凭据文件损坏：%w", e)
 		}
 	}
 	key, err := scrypt.Key(machineMaterial(), salt, 16384, 8, 1, 32)
@@ -133,7 +133,7 @@ func loadEncryptedCreds() (*Credentials, error) {
 	sealed := append(append([]byte{}, data...), tag...)
 	plain, err := gcm.Open(nil, iv, sealed, nil)
 	if err != nil {
-		return nil, fmt.Errorf("解不开（换机器/换用户/被改过）: %w", err)
+		return nil, fmt.Errorf("无法解密（可能更换了机器或用户，或文件被修改）：%w", err)
 	}
 	var out struct {
 		U string `json:"u"`

@@ -79,7 +79,7 @@ func loadConfig() (*Config, bool, error) {
 	}
 	var c Config
 	if _, err := toml.DecodeFile(configPath(), &c); err != nil {
-		return nil, created, fmt.Errorf("state/%s 解析失败: %w", configName, err)
+		return nil, created, fmt.Errorf("state/%s 解析失败：%w", configName, err)
 	}
 	if c.LLM.BaseURL == "" {
 		c.LLM.BaseURL = "https://api.openai.com/v1"
@@ -145,7 +145,7 @@ func cmdConfig(args []string) error {
 		}
 		return nil
 	default:
-		return fmt.Errorf("未知子命令 %q，可用: show / init / new", sub)
+		return fmt.Errorf("未知子命令 %q，可用 show / init / new", sub)
 	}
 }
 

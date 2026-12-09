@@ -18,7 +18,7 @@ const DEST = stateFile('cookies.json');
 
 function parse(raw) {
   const t = raw.trim();
-  if (!t) throw new Error('cookie.txt 是空的');
+  if (!t) throw new Error('cookie.txt 为空');
 
   // 0) DevTools「Copy as cURL」：整条命令里抠 -H/--header 'cookie: ...'
   if (/^\s*(curl|curl\.exe)\b/i.test(t) || /--header\s+['"]?cookie:/i.test(t)) {
@@ -59,7 +59,7 @@ function parseKV(rawText) {
         kv[f[0].slice(0, i).trim()] = f[0].slice(i + 1).trim();
       }
     }
-    if (Object.keys(kv).length === 0) throw new Error('TSV 里没解析出 cookie');
+    if (Object.keys(kv).length === 0) throw new Error('TSV 中未解析出 cookie');
     return { 'smartcourse.hust.edu.cn': kv };
   }
 

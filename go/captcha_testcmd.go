@@ -16,7 +16,7 @@ func cmdCaptchaTest() error {
 	}
 	var labels map[string]string
 	if err := readJSON(statePath("labels.json"), &labels); err != nil {
-		return fmt.Errorf("缺少 state/labels.json: %w", err)
+		return fmt.Errorf("缺少 state/labels.json：%w", err)
 	}
 	files, err := filepath.Glob(statePath("captchas", "*.gif"))
 	if err != nil {

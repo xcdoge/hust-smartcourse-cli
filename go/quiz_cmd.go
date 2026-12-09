@@ -42,5 +42,5 @@ func cmdQuiz(args []string) error {
 	case "bank":
 		return cmdQuizBank(args)
 	}
-	return fmt.Errorf("未知 quiz 子命令: %s", sub)
+	return fmt.Errorf("quiz 未知子命令：%s", sub)
 }

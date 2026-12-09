@@ -77,7 +77,7 @@ function getCourse() {
   // 快照可能是另一门课的（切课后没重抓），拿它抓题/交卷会一直 403
   const snapId = _course?.target?.courseId || '';
   if (snapId && COURSE_ID && String(snapId) !== String(COURSE_ID)) {
-    throw new Error(`state/course.json 属于另一门课（courseId ${snapId}），先执行 node src/course.mjs`);
+    throw new Error(`课程快照属于另一门课（courseId ${snapId}），请先执行 node src/course.mjs`);
   }
   return _course;
 }

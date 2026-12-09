@@ -41,7 +41,7 @@ func refreshedVideo(c *Client, t Target, v VideoPoint) (VideoPoint, error) {
 		out.IsPassed = a.IsPassed
 		return out, nil
 	}
-	return v, fmt.Errorf("章节 %s 里没找到 objectId=%s", v.ChapterID, v.ObjectID)
+	return v, fmt.Errorf("章节 %s 中未找到 objectId=%s", v.ChapterID, v.ObjectID)
 }
 
 // describeReport 把一次上报的关键参数拼成一行，便于排查
