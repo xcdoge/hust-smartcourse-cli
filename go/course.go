@@ -277,7 +277,7 @@ func crawlCourse(c *Client, t Target) (*CourseSnapshot, error) {
 	}
 	// 抓空了就别覆盖已有快照，否则下一次 play 会以为这门课没任务点
 	if len(snap.Videos) == 0 && len(snap.Works) == 0 {
-		return nil, fmt.Errorf("没抓到任何任务点，保留原有 state/course.json 不动")
+		return nil, fmt.Errorf("没抓到任务点，快照保留未覆盖；重跑 hsc course，仍为空就先 hsc login")
 	}
 	if err := writeJSON(statePath("course.json"), snap); err != nil {
 		return nil, err
