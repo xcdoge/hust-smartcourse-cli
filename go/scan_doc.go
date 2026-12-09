@@ -37,7 +37,7 @@ func loadScanFor(t Target) (*ScanResult, error) {
 		return nil, fmt.Errorf("缺少 state/scan.json，先执行 hsc scan")
 	}
 	if res.CourseID != "" && res.CourseID != t.CourseID {
-		return nil, fmt.Errorf("state/scan.json 属于另一门课（courseId %s），当前是 %s，先重新执行 hsc scan",
+		return nil, fmt.Errorf("扫描快照属于另一门课（courseId %s，当前 %s），先执行 hsc scan",
 			res.CourseID, t.CourseID)
 	}
 	return &res, nil

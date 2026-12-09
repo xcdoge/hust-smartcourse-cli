@@ -130,10 +130,10 @@ func loadTarget() (Target, error) {
 		return t, fmt.Errorf("未配置课程，先执行 hsc init \"<课程链接>\"")
 	}
 	if err := json.Unmarshal(b, &t); err != nil {
-		return t, fmt.Errorf("state/target.json 解析失败: %w", err)
+		return t, fmt.Errorf("课程配置解析失败: %w；重新执行 hsc init <序号>", err)
 	}
 	if t.CourseID == "" || t.ClazzID == "" {
-		return t, fmt.Errorf("state/target.json 里 courseId / clazzId 不能为空")
+		return t, fmt.Errorf("课程配置缺 courseId / clazzId，重新执行 hsc init <序号>")
 	}
 	return t, nil
 }

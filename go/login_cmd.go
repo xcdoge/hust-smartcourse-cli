@@ -44,7 +44,7 @@ func finishLogin(c *Client, t Target) error {
 	}
 	outf("章节页 %d 字节 / %d 个章节", size, chapters)
 	if chapters == 0 {
-		return fmt.Errorf("章节页没解析到章节，可能课程参数不对")
+		return fmt.Errorf("章节页未解析到章节，可能课程参数不对，重新执行 hsc init <序号>")
 	}
 	return nil
 }
@@ -171,7 +171,7 @@ func cmdLoginPw(args []string) error {
 		}
 		return finishLogin(c, t)
 	}
-	return fmt.Errorf("多次尝试未成功")
+	return fmt.Errorf("验证码多次未通过，可手动填: hsc login --pw --manual --code=XXXX")
 }
 
 // cmdLoginQR 扫码登录
@@ -216,7 +216,7 @@ func cmdLoginQR(args []string) error {
 		sleepSec(3)
 	}
 	if redirect == "" {
-		return fmt.Errorf("3 分钟内没等到扫码结果")
+		return fmt.Errorf("未等到扫码结果（3 分钟），重跑 hsc login")
 	}
 	if _, _, _, err := c.Follow(redirect, nil); err != nil {
 		return fmt.Errorf("兑票失败: %w", err)

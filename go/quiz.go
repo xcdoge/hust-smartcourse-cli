@@ -366,7 +366,7 @@ func cmdQuizSubmit(only int) error {
 	}
 	answers := map[string]map[string]Answer{}
 	if err := readJSON(statePath("answers.json"), &answers); err != nil {
-		return fmt.Errorf("没有 state/answers.json，先执行 hsc quiz solve 或手动写一份")
+		return fmt.Errorf("缺少 state/quiz/answers.json，先执行 hsc quiz solve 或手写一份")
 	}
 
 	okCount, skipCount, failCount := 0, 0, 0

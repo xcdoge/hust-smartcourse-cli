@@ -24,7 +24,7 @@ func cmdCaptchaTest() error {
 	}
 	sort.Strings(files)
 	if len(files) == 0 {
-		return fmt.Errorf("state/captchas/ 下没有样本")
+		return fmt.Errorf("state/captchas 下无样本")
 	}
 
 	whole, digitOK, digitTotal := 0, 0, 0

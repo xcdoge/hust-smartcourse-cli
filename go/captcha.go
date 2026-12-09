@@ -87,7 +87,7 @@ func buildInkCanvas(gifData []byte, maxFrames int) (*inkCanvas, int, error) {
 		return nil, 0, fmt.Errorf("GIF 解码失败: %w", err)
 	}
 	if len(g.Image) == 0 {
-		return nil, 0, fmt.Errorf("GIF 没有帧")
+		return nil, 0, fmt.Errorf("GIF 无帧数据")
 	}
 	n := len(g.Image)
 	if n > maxFrames {

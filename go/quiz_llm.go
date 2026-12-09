@@ -41,7 +41,7 @@ type chatResponse struct {
 // 空内容时能说清楚原因，而不是只报「模型返回空」
 func emptyReason(cr chatResponse) string {
 	if len(cr.Choices) == 0 {
-		return "接口没有返回 choices"
+		return "接口未返回 choices"
 	}
 	c := cr.Choices[0]
 	why := "content 为空"
@@ -97,7 +97,7 @@ func callLLM(cfg *LLMConfig, system, user string) (string, error) {
 		return "", fmt.Errorf("接口返回 HTTP %d: %s", resp.StatusCode, truncate(string(data), 120))
 	}
 	if len(cr.Choices) == 0 {
-		return "", fmt.Errorf("接口没有返回 choices")
+		return "", fmt.Errorf("接口未返回 choices")
 	}
 	content := strings.TrimSpace(cr.Choices[0].Message.Content)
 	if content == "" {
@@ -195,7 +195,7 @@ var (
 func parseAnswer(raw, kind string) (any, error) {
 	s := strings.TrimSpace(raw)
 	if s == "" {
-		return nil, fmt.Errorf("模型返回空")
+		return nil, fmt.Errorf("模型返回空内容，检查 config.toml 里的 model 与 max_tokens")
 	}
 	// 去掉常见的包裹
 	s = strings.Trim(s, "`\"' \n\r\t")

@@ -222,7 +222,7 @@ func verifySite(c *Client, t Target) (chapters int, size int, err error) {
 		return 0, 0, err
 	}
 	if strings.Contains(finalURL, "/logout") || strings.Contains(finalURL, "passport") {
-		return 0, len(body), fmt.Errorf("会话无效（被踢到 %s）", truncate(finalURL, 80))
+		return 0, len(body), fmt.Errorf("会话无效（被重定向到 %s），先执行 hsc login", truncate(finalURL, 80))
 	}
 	return strings.Count(string(body), "toOld("), len(body), nil
 }

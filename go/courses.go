@@ -93,7 +93,7 @@ func fetchCourseList(c *Client) ([]CourseItem, error) {
 		}
 	}
 	if len(out) == 0 {
-		return nil, fmt.Errorf("列表里没解析到课程，可能页面结构变了")
+		return nil, fmt.Errorf("未解析到课程列表，平台页面可能变了；稍后重跑 hsc init")
 	}
 	for i := range out {
 		out[i].Index = i + 1
@@ -136,7 +136,7 @@ func switchCourseOpt(c *Client, id int, withScan bool) (Target, error) {
 		list = cached
 	}
 	if id < 1 || id > len(list) {
-		return Target{}, fmt.Errorf("序号 %d 超出范围（共 %d 门课）", id, len(list))
+		return Target{}, fmt.Errorf("序号 %d 超出范围（共 %d 门课），用 hsc init 看列表", id, len(list))
 	}
 	item := list[id-1]
 	t := Target{
