@@ -83,7 +83,7 @@ func cmdLoginPw(args []string) error {
 		var pend map[string]string
 		if readJSON(statePath("login-2fa.json"), &pend) == nil && pend["lt"] != "" {
 			if err := c.Jar.LoadAs("login-2fa-cookies.json"); err == nil {
-				logf("复用上次的登录挑战")
+				logf("复用上次的挑战")
 				lt, execution = pend["lt"], pend["execution"]
 				codeFlag = firstNonEmpty(pend["code"], codeFlag)
 				res, rerr := submitLogin(c, lt, execution, creds.Username, creds.Password, codeFlag, phoneCode)
@@ -161,13 +161,11 @@ func cmdLoginPw(args []string) error {
 			logf("  服务端拒绝: %s", out.Message)
 			if out.Need2FA {
 				if phoneCode != "" {
-					return fmt.Errorf("动态验证码被拒绝，可能已过期；重跑 hsc login --pw 会重新发送")
+					return fmt.Errorf("动态验证码未通过，可能已过期；重跑 hsc login --pw 重新发码")
 				}
-				return fmt.Errorf("设备指纹变化，需要动态验证码\n" +
-					"  验证码已发到你的手机/企业微信，收到后运行：\n" +
-					"    hsc login --pw --phone-code=123456\n" +
-					"  或者直接用扫码登录，不受设备校验影响：\n" +
-					"    hsc login")
+				return fmt.Errorf("设备指纹变化，需要动态验证码（已发送）\n" +
+					"  hsc login --pw --phone-code=xxxxxx\n" +
+					"  或改用扫码，不受设备校验影响：hsc login")
 			}
 			continue
 		}

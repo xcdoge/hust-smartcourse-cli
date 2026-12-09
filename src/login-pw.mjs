@@ -154,7 +154,7 @@ if (codeArg) {
 if (phoneCode) {
   const f = stateFile('login-2fa.json');
   if (!fs.existsSync(f)) {
-    console.log('没有待处理的二次验证挑战，先跑 node src/login.mjs --pw 触发一次');
+    console.log('没有待处理的二次验证，先跑 node src/login.mjs --pw 触发一次');
     process.exit(2);
   }
   const pend = JSON.parse(fs.readFileSync(f, 'utf8'));
@@ -162,7 +162,7 @@ if (phoneCode) {
   jar.load(pend.jar);
   const res = await submit(jar, pend.lt, pend.execution, pend.code, phoneCode);
   if (!res.ok) {
-    console.log(`动态验证码未通过: ${res.msg}（可能会重新发一条，重跑 node src/login.mjs --pw 即可）`);
+    console.log(`动态验证码未通过: ${res.msg}（重跑 node src/login.mjs --pw 重新发码）`);
     process.exit(2);
   }
   fs.rmSync(f, { force: true });
@@ -195,9 +195,9 @@ for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
   if (!res.ok) {
     console.log('   服务端拒绝:', res.msg);
     if (res.msg === '2FA') {
-      console.log('设备指纹变化，需要动态验证码');
-      console.log('  验证码已发到手机/企业微信，收到后运行：node src/login.mjs --pw --phone-code=123456');
-      console.log('  或者扫码登录，不受设备校验影响：node src/login.mjs');
+      console.log('设备指纹变化，需要动态验证码（已发送）');
+      console.log('  node src/login.mjs --pw --phone-code=xxxxxx');
+      console.log('  或改用扫码：node src/login.mjs');
       process.exit(2);
     }
     continue;

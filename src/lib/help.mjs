@@ -9,7 +9,7 @@ export const HELP = {
   --pw, -p        账号密码登录
   --manual        --pw 时生效：不自动识别验证码，只取图
   --code=NNNN     --pw --manual 时生效：手动指定验证码
-  --phone-code=N  设备指纹变化时需要的动态验证码
+  --phone-code=N  设备指纹变化时的动态验证码
   -h, --help      显示本帮助
 
 示例:
