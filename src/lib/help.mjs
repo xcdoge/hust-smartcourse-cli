@@ -11,13 +11,13 @@ export const HELP = {
   扫码成功后 cookie 写入 state/auth/cookies.json。
 
 选项:
-  --qr, -q        扫码登录（默认）
-  --pw, -p        账号密码登录
-  --force, -f     已有会话也强制重新登录
+  --qr            扫码登录（默认）
+  --pw            账号密码登录
+  --force         已有会话也强制重新登录
   --manual        --pw 时生效，不自动识别验证码，只保存图片
   --code=NNNN     --pw --manual 时生效，指定验证码
   --phone-code=N  设备指纹变化时平台要求的动态验证码
-  -h, --help      显示本帮助
+  --help      显示本帮助
 
 示例:
   node src/login.mjs
@@ -32,7 +32,7 @@ export const HELP = {
   新写法是 node src/login.mjs，本脚本仅保留兼容。
 
 选项:
-  -h, --help   显示本帮助
+  --help   显示本帮助
 
 示例:
   node src/login-qr.mjs`,
@@ -44,7 +44,7 @@ export const HELP = {
   新写法是 node src/login.mjs --pw，本脚本仅保留兼容。
 
 选项:
-  -h, --help   显示本帮助
+  --help   显示本帮助
 
 示例:
   node src/login-pw.mjs`,
@@ -56,7 +56,7 @@ export const HELP = {
   会话失效时返回非零退出码，可用于脚本判断。
 
 选项:
-  -h, --help   显示本帮助
+  --help   显示本帮助
 
 示例:
   node src/probe-session.mjs`,
@@ -68,8 +68,8 @@ export const HELP = {
   默认只删除 state/auth/cookies.json，保留加密凭据。
 
 选项:
-  --all, -a    同时删除 state/auth/cred.enc.json 与 state/auth/cred.txt
-  -h, --help   显示本帮助
+  --all        同时删除 state/auth/cred.enc.json 与 state/auth/cred.txt
+  --help   显示本帮助
 
 示例:
   node src/logout.mjs
@@ -89,7 +89,7 @@ export const HELP = {
   forget              删除已保存的凭据
 
 选项:
-  -h, --help   显示本帮助
+  --help   显示本帮助
 
 示例:
   node src/cred.mjs save 2026xxxxxx
@@ -122,7 +122,7 @@ export const HELP = {
   retries          单题重试次数
 
 选项:
-  -h, --help   显示本帮助
+  --help   显示本帮助
 
 示例:
   node src/config.mjs
@@ -140,8 +140,8 @@ export const HELP = {
 
 选项:
   --no-scan       只抓取结构，不扫描练习题（章节较多时可缩短耗时）
-  --refresh, -r   强制重新拉取课程列表
-  -h, --help      显示本帮助
+  --refresh       强制重新拉取课程列表
+  --help      显示本帮助
 
 示例:
   node src/init.mjs
@@ -155,7 +155,7 @@ export const HELP = {
   课程或班级变更后需重新执行。
 
 选项:
-  -h, --help   显示本帮助
+  --help   显示本帮助
 
 示例:
   node src/course.mjs`,
@@ -167,7 +167,7 @@ export const HELP = {
   比 course 更完整，可覆盖练习题等非视频任务点。
 
 选项:
-  -h, --help   显示本帮助
+  --help   显示本帮助
 
 示例:
   node src/scan.mjs`,
@@ -187,7 +187,7 @@ export const HELP = {
   --limit=N       最多处理 N 个视频
   --objectid=X    只处理指定任务点
   --dry           只打印计划，不实际上报
-  -h, --help      显示本帮助
+  --help      显示本帮助
 
 示例:
   node src/play.mjs --all
@@ -202,7 +202,7 @@ export const HELP = {
 选项:
   --all         处理全部未完成的文档
   --id=N        临时切换到第 N 门课
-  -h, --help    显示本帮助
+  --help    显示本帮助
 
 示例:
   node src/doc.mjs --all`,
@@ -225,7 +225,7 @@ export const HELP = {
 选项:
   --id=N      临时切换到第 N 门课
   --only=N    只处理第 N 份测验（dump/solve/submit/peek 都支持）
-  -h, --help  显示本帮助
+  --help  显示本帮助
 
 示例:
   node src/quiz.mjs dump
@@ -242,17 +242,17 @@ export const HELP = {
 选项:
   --only=N     只处理第 N 份测验
   --no-cache   忽略题库缓存，全部重新调用接口
-  -h, --help   显示本帮助
+  --help   显示本帮助
 
 示例:
   node src/solve.mjs
   node src/solve.mjs --no-cache`,
 };
 
-/** 参数里出现 -h/--help 就打印帮助并退出 */
+/** 参数里出现 --help 就打印帮助并退出 */
 export function maybeHelp(name) {
   const argv = process.argv.slice(2);
-  if (!argv.includes('-h') && !argv.includes('--help')) return;
+  if (!argv.includes('--help')) return;
   const text = HELP[name];
   if (text) {
     console.log(renderHelp(text));

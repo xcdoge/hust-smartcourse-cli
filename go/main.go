@@ -113,7 +113,7 @@ func runCommand(args []string) error {
 		}
 		usage()
 		return nil
-	case "-h", "--help":
+	case "--help":
 		usage()
 		return nil
 	default:

@@ -12,8 +12,8 @@ maybeHelp('login');
 requireKnownFlags('login.mjs');
 
 const args = process.argv.slice(2);
-const pw = args.includes('--pw') || args.includes('-p') || args.includes('--password');
-const qr = args.includes('--qr') || args.includes('-q');
+const pw = args.includes('--pw') || args.includes('--password');
+const qr = args.includes('--qr');
 
 if (pw && qr) {
   console.error('hsc: --pw 与 --qr 只能选择一个');
@@ -21,7 +21,7 @@ if (pw && qr) {
 }
 
 // 先探一次会话，仍然有效就不用重扫
-if (!args.includes('--force') && !args.includes('-f')) {
+if (!args.includes('--force')) {
   const probe = spawnSync(process.execPath, [path.join(import.meta.dirname, 'probe-session.mjs')], { stdio: 'ignore' });
   if (probe.status === 0) {
     console.log('已登录，会话仍然有效，无需重新登录');

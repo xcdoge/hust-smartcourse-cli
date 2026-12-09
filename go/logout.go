@@ -12,7 +12,7 @@ import (
 func cmdLogout(args []string) error {
 	all := false
 	for _, a := range args {
-		if a == "--all" || a == "-a" {
+		if a == "--all" {
 			all = true
 		}
 	}

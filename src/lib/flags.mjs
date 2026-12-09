@@ -1,14 +1,14 @@
 // 未知选项校验：拼错的 --speeed=3 不能被静默忽略，否则看起来像"没生效"。
-// 表里只列各脚本接受的选项；-h / --help 一律放行。
+// 表里只列各脚本接受的选项；--help 一律放行。
 
 const ALLOWED = {
-  'login.mjs': ['--qr', '-q', '--pw', '-p', '--password', '--force', '-f'],
-  'login-qr.mjs': ['--force', '-f'],
-  'login-pw.mjs': ['--manual', '--code', '--phone-code', '--force', '-f', '--save'],
-  'logout.mjs': ['--all', '-a'],
+  'login.mjs': ['--qr', '--pw', '--password', '--force'],
+  'login-qr.mjs': ['--force'],
+  'login-pw.mjs': ['--manual', '--code', '--phone-code', '--force', '--save'],
+  'logout.mjs': ['--all'],
   'cred.mjs': ['--types'],
   'config.mjs': [],
-  'init.mjs': ['--no-scan', '--refresh', '-r'],
+  'init.mjs': ['--no-scan', '--refresh'],
   'course.mjs': [],
   'scan.mjs': [],
   'play.mjs': ['--all', '--id', '--objectid', '--jobid', '--speed', '--tick', '--limit', '--dry', '--mute', '--force', '--jump', '--max'],
@@ -25,7 +25,7 @@ export function flagError(scriptName, argv) {
   if (!allowed) return '';
   for (const a of argv) {
     if (!a.startsWith('-') || a === '-') continue;
-    if (a === '-h' || a === '--help') continue;
+    if (a === '--help') continue;
     const name = a.includes('=') ? a.slice(0, a.indexOf('=')) : a;
     if (!allowed.includes(name)) {
       return `未知选项 "${a}"，执行 node src/${scriptName} --help 查看用法`;

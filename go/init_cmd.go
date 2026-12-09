@@ -18,7 +18,7 @@ func cmdInit(args []string) error {
 	noScan := false
 	var positional []string
 	for _, a := range args {
-		if a == "--refresh" || a == "-r" {
+		if a == "--refresh" {
 			refresh = true
 			continue
 		}

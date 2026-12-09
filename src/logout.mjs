@@ -17,7 +17,7 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const STATE = path.join(ROOT, 'state');
 const COOKIES = stateFile('cookies.json');
 
-const all = process.argv.includes('--all') || process.argv.includes('-a');
+const all = process.argv.includes('--all');
 const CAS = 'https://pass.hust.edu.cn/cas';
 
 function remove(p) {

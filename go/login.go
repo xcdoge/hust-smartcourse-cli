@@ -12,11 +12,11 @@ func cmdLogin(args []string) error {
 	pw, qr, force := false, false, false
 	for _, a := range args {
 		switch a {
-		case "--pw", "-p", "--password":
+		case "--pw", "--password":
 			pw = true
-		case "--qr", "-q":
+		case "--qr":
 			qr = true
-		case "--force", "-f":
+		case "--force":
 			force = true
 		}
 	}

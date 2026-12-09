@@ -132,7 +132,7 @@ export GOTMPDIR=$GOPATH/tmp
 **Node 交互模式**：`src/cli.mjs` 用 readline 做提示符，命令表 `COMMANDS` 映射到脚本，
 内部 `spawnSync` 调用（这样各脚本的 `const.mjs` 初始化照常跑）。新增命令时往表里加一行。
 
-**帮助文本**：每个命令都必须支持 `-h`/`--help`。Go 侧文本集中在 `go/help.go` 的
+**帮助文本**：每个命令都必须支持 `--help`（不提供 `-h`）。Go 侧文本集中在 `go/help.go` 的
 `commandHelp`，`hsc help <命令>` 复用同一份；Node 侧在 `src/lib/help.mjs`，
 各脚本开头调 `maybeHelp('<名字>')`。加命令时两处都要补，否则 `--help` 会落到业务逻辑里。
 

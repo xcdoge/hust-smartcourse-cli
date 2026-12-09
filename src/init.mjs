@@ -19,7 +19,7 @@ const STATE = path.join(ROOT, 'state');
 fs.mkdirSync(STATE, { recursive: true });
 
 const args = process.argv.slice(2);
-const refresh = args.includes('--refresh') || args.includes('-r');
+const refresh = args.includes('--refresh');
 const positional = args.filter((a) => !a.startsWith('-'));
 
 function currentCourseId() {

@@ -9,14 +9,14 @@ import (
 // 只用于校验：写法不在表里就直接报错，不要静默忽略——
 // 静默忽略会让 --speeed=3 这种拼写错误看起来像是没生效而不是写错了。
 var perCommandFlags = map[string][]string{
-	"login":        {"--qr", "-q", "--pw", "-p", "--force", "-f", "--manual", "--code", "--phone-code", "--password"},
-	"login-qr":     {"--qr", "-q", "--force", "-f"},
-	"login-pw":     {"--pw", "-p", "--force", "-f", "--manual", "--code", "--phone-code", "--password"},
+	"login":        {"--qr", "--pw", "--force", "--manual", "--code", "--phone-code", "--password"},
+	"login-qr":     {"--qr", "--force"},
+	"login-pw":     {"--pw", "--force", "--manual", "--code", "--phone-code", "--password"},
 	"check":        {},
-	"logout":       {"--all", "-a"},
+	"logout":       {"--all"},
 	"cred":         {"--save", "--types"},
 	"config":       {},
-	"init":         {"--no-scan", "--refresh", "-r"},
+	"init":         {"--no-scan", "--refresh"},
 	"course":       {},
 	"scan":         {},
 	"play":         {"--all", "--id", "--speed", "--tick", "--limit", "--objectid", "--dry", "--debug"},
@@ -36,7 +36,7 @@ func validateFlags(cmd string, args []string) error {
 		if !strings.HasPrefix(a, "-") || a == "-" {
 			continue
 		}
-		if a == "-h" || a == "--help" {
+		if a == "--help" {
 			continue
 		}
 		name := a

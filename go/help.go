@@ -6,7 +6,7 @@ import "fmt"
 // hsc help <命令> 走同一份数据，避免两处内容不一致。
 //
 // 固定四段，顺序不变：用法 → 说明 → 子命令/参数/选项 → 示例。
-// 没有子命令或参数的命令不写对应小节；选项段始终包含 -h, --help。
+// 没有子命令或参数的命令不写对应小节；选项段始终包含 --help。
 var commandHelp = map[string]string{
 	"login": `用法: hsc login [选项]
 
@@ -16,13 +16,13 @@ var commandHelp = map[string]string{
   扫码成功后 cookie 写入 state/auth/cookies.json。
 
 选项:
-  --qr, -q        扫码登录（默认）
-  --pw, -p        账号密码登录
-  --force, -f     已有会话也强制重新登录
+  --qr            扫码登录（默认）
+  --pw            账号密码登录
+  --force         已有会话也强制重新登录
   --manual        --pw 时生效，不自动识别验证码，只保存图片
   --code=NNNN     --pw --manual 时生效，指定验证码
   --phone-code=N  设备指纹变化时平台要求的动态验证码
-  -h, --help      显示本帮助
+  --help      显示本帮助
 
 示例:
   hsc login
@@ -39,7 +39,7 @@ var commandHelp = map[string]string{
   新写法是 hsc login，本命令仅保留兼容。
 
 选项:
-  -h, --help   显示本帮助
+  --help   显示本帮助
 
 示例:
   hsc login-qr`,
@@ -51,7 +51,7 @@ var commandHelp = map[string]string{
   新写法是 hsc login --pw，本命令仅保留兼容。
 
 选项:
-  -h, --help   显示本帮助
+  --help   显示本帮助
 
 示例:
   hsc login-pw`,
@@ -63,7 +63,7 @@ var commandHelp = map[string]string{
   会话失效时返回非零退出码，可用于脚本判断。
 
 选项:
-  -h, --help   显示本帮助
+  --help   显示本帮助
 
 示例:
   hsc check`,
@@ -75,8 +75,8 @@ var commandHelp = map[string]string{
   默认只删除 state/auth/cookies.json，保留加密凭据。
 
 选项:
-  --all, -a    同时删除 state/auth/cred.enc.json 与 state/auth/cred.txt
-  -h, --help   显示本帮助
+  --all        同时删除 state/auth/cred.enc.json 与 state/auth/cred.txt
+  --help   显示本帮助
 
 示例:
   hsc logout
@@ -96,7 +96,7 @@ var commandHelp = map[string]string{
   forget              删除已保存的凭据
 
 选项:
-  -h, --help   显示本帮助
+  --help   显示本帮助
 
 示例:
   hsc cred save 2026xxxxxx
@@ -129,7 +129,7 @@ var commandHelp = map[string]string{
   retries          单题重试次数
 
 选项:
-  -h, --help   显示本帮助
+  --help   显示本帮助
 
 示例:
   hsc config
@@ -147,8 +147,8 @@ var commandHelp = map[string]string{
 
 选项:
   --no-scan       只抓取结构，不扫描练习题（章节较多时可缩短耗时）
-  --refresh, -r   强制重新拉取课程列表
-  -h, --help      显示本帮助
+  --refresh       强制重新拉取课程列表
+  --help      显示本帮助
 
 示例:
   hsc init
@@ -162,7 +162,7 @@ var commandHelp = map[string]string{
   课程或班级变更后需重新执行。
 
 选项:
-  -h, --help   显示本帮助
+  --help   显示本帮助
 
 示例:
   hsc course`,
@@ -174,7 +174,7 @@ var commandHelp = map[string]string{
   比 course 更完整，可覆盖练习题等非视频任务点。
 
 选项:
-  -h, --help   显示本帮助
+  --help   显示本帮助
 
 示例:
   hsc scan`,
@@ -195,7 +195,7 @@ var commandHelp = map[string]string{
   --objectid=X    只处理指定任务点
   --dry           只打印计划，不实际上报
   --debug         打印 uid、rt、进度与服务端原始返回
-  -h, --help      显示本帮助
+  --help      显示本帮助
 
 示例:
   hsc play --all
@@ -212,7 +212,7 @@ var commandHelp = map[string]string{
   --all         处理全部未完成的文档
   --limit=N     最多处理 N 个
   --id=N        临时切换到第 N 门课
-  -h, --help    显示本帮助
+  --help    显示本帮助
 
 示例:
   hsc doc --all`,
@@ -235,7 +235,7 @@ var commandHelp = map[string]string{
 选项:
   --id=N      临时切换到第 N 门课
   --only=N    只处理第 N 份测验（dump/solve/submit/peek 都支持）
-  -h, --help  显示本帮助
+  --help  显示本帮助
 
 示例:
   hsc quiz dump
@@ -250,7 +250,7 @@ var commandHelp = map[string]string{
   修改识别算法后可用其确认准确率未退化。
 
 选项:
-  -h, --help   显示本帮助
+  --help   显示本帮助
 
 示例:
   hsc captcha-test`,
@@ -261,7 +261,7 @@ var commandHelp = map[string]string{
   打印版本号。
 
 选项:
-  -h, --help   显示本帮助
+  --help   显示本帮助
 
 示例:
   hsc version`,
@@ -270,7 +270,7 @@ var commandHelp = map[string]string{
 // wantsHelp 判断参数里有没有 -h / --help
 func wantsHelp(args []string) bool {
 	for _, a := range args {
-		if a == "-h" || a == "--help" {
+		if a == "--help" {
 			return true
 		}
 	}
