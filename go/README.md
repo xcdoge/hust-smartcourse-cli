@@ -1,61 +1,52 @@
 # hsc —— Go 版单文件 CLI
 
-`hust-smartcourse-cli` 的 Go 实现。**好处就一个：编译出来是 8~12 MB 的单文件 exe，不依赖 Node。**
-
-功能与 Node 版一致：
-
-| 命令 | 说明 |
-| --- | --- |
-| `hsc login [--pw]` | 登录：默认扫码（生成 `state/auth/login-qr.png`），`--pw` 走账密 |
-| `hsc login --pw` | 账密登录（内置验证码识别，失败自动换图重试） |
-| `hsc cred save/show/status/forget` | 凭据加密管理（与 Node 版互相兼容） |
-| `hsc check` | 会话体检 |
-| `hsc logout [--all]` | 退出登录（清 cookie；`--all` 连凭据一起清）|
-| `hsc init [序号\|课程链接]` | 列出账号下的课程并按序号选课 |
-| `hsc course` | 抓课程结构 |
-| `hsc scan` | 逐 tab 全量扫描（含练习题） |
-| `hsc doc` | 文档/图片任务点 |
-| `hsc play [--speed=10] [--tick=10] [--limit=N]` | 视频进度上报 |
-| `hsc quiz dump/solve/submit/peek` | 抓题 / 自动答题 / 交卷 / 看批阅 |
-| `hsc config [show\|init]` | 查看或生成 `state/config.toml` |
-| `hsc captcha-test` | 用标注样本验证验证码识别准确率 |
+`hust-smartcourse-cli` 的 Go 实现。编译结果为约 8 MB 的单文件可执行程序，不依赖 Node，
+下载后即可运行。**命令与用法以仓库根目录的 [README.md](../README.md) 为准**，本文只记录 Go 侧的内容。
 
 ## 编译
 
-需要 Go ≥ 1.21（用到 `os.ReadFile` 等）。
+需要 Go 1.27 以上，版本要求见 `go.mod`：
 
 ```bash
 cd go
-go build -o hsc.exe .
+go build -trimpath -ldflags="-s -w" -o hsc.exe .
 ```
 
-产物约 **11 MB**（含 Go 运行时）。
+产物实测 8618496 字节，约 8.2 MB，含 Go 运行时。
+
+```bash
+go vet ./...
+go test ./...     # 覆盖倍速默认值、进度条、doc 状态判定、LLM 提示等用例
+```
+
+若 `GOPATH` 或 `GOCACHE` 所在位置不可写，指向可写目录后再编译：
+
+```bash
+export GOPATH=/some/writable/path
+export GOCACHE=$GOPATH/cache
+export GOTMPDIR=$GOPATH/tmp
+```
 
 ## 与 Node 版的关系
 
-- `state/` 目录格式完全一致，两个版本可以混用
-- `state/cred.enc.json` 互相兼容（同样的 scrypt 派生 + AES-256-GCM），换版本不用重新登录
-- `data/captcha-model.json` 与仓库根目录那份是同一份，Go 用 `//go:embed` 打进二进制
+- `state/` 目录结构完全一致，两个实现可以混用
+- `state/auth/cred.enc.json` 互相兼容，同样为 scrypt 派生密钥加 AES-256-GCM，换实现无需重新登录
+- `data/captcha-model.json` 与仓库根目录那份是同一份，Go 通过 `//go:embed` 打进二进制
 
-## 实现要点
+## Go 特有的实现要点
 
-几个 Go 特有的坑：
-
-1. **512 位 RSA 被拒**：Go 1.24+ 对 <1024 位的密钥直接报错，而 HUST CAS 发的就是 512 位。
-   见 `rsa512.go`，手写 PKCS#1 v1.5 填充（`EM = 0x00 || 0x02 || PS || 0x00 || M`）再做模幂。
-
-2. **`mArg` 先被赋成空串**：页面里先有 `mArg = "";`，后面才在 `try` 里赋真值。
+1. **512 位 RSA 被拒**。Go 1.24 起对小于 1024 位的密钥直接报错，而 HUST CAS 下发的正是 512 位。
+   见 `rsa512.go`，手写 PKCS#1 v1.5 填充（`EM = 0x00 || 0x02 || PS || 0x00 || M`）后做模幂。
+2. **`mArg` 前面先有一句空赋值**。页面里先写 `mArg = "";`，之后才在 `try` 中赋真值，
    必须按 `mArg\s*=\s*\{` 定位，不能只找第一个 `mArg` 再找下一个 `{`。
+3. **`http.Client` 必须挂 Jar**。否则 `CASTGC` 这类 Set-Cookie 不会落入 cookie 罐，换票始终拿不到会话。
+4. **`userid` 取 cookie 中的 `_uid`**，不是链接里的 `cpi`。签名中同样使用它，用错会被服务端静默忽略。
+5. **`reportUrl` 优先取 `mArg.defaults.reportUrl`**。`/ananas/status` 不保证返回该字段，
+   两处都为空时 `play` 会给出带 `--objectid` 的提示，而不是静默失败。
 
-3. **`http.Client` 必须挂 Jar**：否则 `CASTGC` 这类 Set-Cookie 不落罐，换票永远拿不到会话。
+## 终端颜色
 
-4. **`userid` 用的是 cookie 里的 `_uid`**，不是 URL 里的 `cpi`；签名里也用它，用错会被服务端静默忽略。
-
-5. **`reportUrl` 优先取 `mArg.defaults.reportUrl`**：`/ananas/status` 不保证返回这个字段。
-
-## 验证情况
-
-在真实环境跑通：扫码/账密登录、抓课程结构（154 视频 + 12 作业）、全量扫描、视频上报（一次通过）、
-测验抓题（12 份 109 题）、验证码识别留一验证（单字 97.5% / 整图 90.0%）。
-
-未实测：`doc`（当前课程没有文档任务点）、`quiz submit`（当前课程测验已全部提交）。
+Windows 下通过 `GetConsoleMode` 判断是否为真实终端，因此 Windows Terminal 与 ConPTY 环境同样能上色。
+`SetConsoleMode` 开启虚拟终端失败时不输出转义序列，避免旧版 conhost 显示乱码。
+输出到管道或文件时自动退化为纯文本，日志文件始终去色。颜色没有开关键，
+不提供 `NO_COLOR` 一类的环境变量配置。

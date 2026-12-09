@@ -1,102 +1,138 @@
 # hust-smartcourse-cli
 
 [![Node](https://img.shields.io/badge/node-%3E%3D18-brightgreen.svg)](https://nodejs.org/)
-[![Go](https://img.shields.io/badge/go-%3E%3D1.21-00ADD8.svg)](https://go.dev/)
+[![Go](https://img.shields.io/badge/go-%3E%3D1.27-00ADD8.svg)](https://go.dev/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Downloads](https://img.shields.io/github/downloads/xcdoge/hust-smartcourse-cli/total?label=downloads)
 
-**[智慧华中大课程平台](https://smartcourse.hust.edu.cn) 任务点自动化工具**，纯 HTTP 实现，不启动浏览器。
-支持视频进度、文档/图片任务点、章节测验与练习题，登录支持企业微信扫码与账号密码（含验证码自动识别）。
+**[智慧华中大课程平台](https://smartcourse.hust.edu.cn) 任务点自动化工具**。纯 HTTP 实现，不启动浏览器，
+可长期运行在服务器上。覆盖视频进度、文档与图片任务点、章节测验与练习题；登录支持企业微信扫码与
+账号密码，内置验证码识别。
 
-> ⚠️ 仅供学习 HTTP 协议与前端逆向。使用它违反平台用户协议，**可能被判定为学习行为异常并取消成绩**，后果自负。
+> 本项目仅供学习 HTTP 协议与前端逆向。使用它违反平台用户协议，可能被判定为学习行为异常并取消成绩，
+> 后果自负。
 
 ---
 
-## 两个版本
+## 两个实现
 
-| 版本 | 目录 | 依赖 | 说明 |
+| 实现 | 目录 | 依赖 | 说明 |
 | --- | --- | --- | --- |
-| **Go 版**（推荐） | `go/` | 无 | 编译出 ~8 MB 单文件，下载即用 |
-| Node 版 | `src/` | Node ≥ 18 | 功能最全，改起来方便 |
+| Go 版 | `go/` | 无 | 编译为约 8 MB 单文件，下载即用 |
+| Node 版 | `src/` | Node 18 以上 | 参考实现，改动文案与验证协议较快 |
 
-两者共用同一个 `state/` 目录，**加密凭据互相兼容**，换版本不用重新登录。
+两者共用同一个 `state/` 目录，加密凭据格式一致，可以交替使用，不需要重新登录。
 
 ## 安装
 
-**Go 版**（不用自己编译）：去 [Releases](https://github.com/xcdoge/hust-smartcourse-cli/releases) 下载对应平台的 `hsc-*`。
+### Go 版
 
-**双击 exe 会进交互模式**：打印用法后停在 `hsc>` 提示符，直接敲命令回车执行，`q` 退出（所以窗口不会一闪而过）。
-在终端里带参数跑就是普通 CLI：`hsc.exe play --speed=10`。
+从 [Releases](https://github.com/xcdoge/hust-smartcourse-cli/releases) 下载对应平台的 `hsc-*` 文件，
+重命名为 `hsc`（Windows 为 `hsc.exe`）后放入 PATH。
 
-自己编译：
+双击 exe 会进入交互模式：打印用法后停在 `hsc>` 提示符，输入命令回车执行，输入 `q` 退出，
+因此窗口不会一闪而过。在终端中带参数执行时是普通命令行：`hsc.exe play --all`。
+
+自己编译需要 Go 1.27 以上：
 
 ```bash
-cd go && go build -trimpath -ldflags="-s -w" -o hsc.exe .
+cd go
+go build -trimpath -ldflags="-s -w" -o hsc.exe .
 ```
 
-**Node 版**：
+### Node 版
 
 ```bash
 git clone https://github.com/xcdoge/hust-smartcourse-cli.git
-cd hust-smartcourse-cli && npm install
+cd hust-smartcourse-cli
+npm install
 ```
 
-Node 版同样有交互模式，行为和 exe 一致（打印用法 → `hsc>` 提示符 → `q` 退出）：
+Node 版同样提供交互模式，行为与 exe 一致：
 
 ```bash
-npm start                      # 等价于 node src/cli.mjs
-node src/cli.mjs play --all    # 也可以一次性执行某条命令
+npm start                        # 等价于 node src/cli.mjs
+node src/cli.mjs play --all      # 也可以直接执行单条命令
 ```
 
-> Node 低于 18 会报错（用到内置 `fetch` 和 `AbortSignal.timeout`）。
+Node 18 以下会报错，因为用到内置 `fetch` 与 `AbortSignal.timeout`。
 
-**Windows 首次运行提示"未知发布者"**：exe 用自签名证书签过，Windows 不认这个根证书。
-想消除提示，下载 `hsc-codesign.cer` 后双击安装到「受信任的根证书颁发机构」(当前用户) 即可。
-不装也能用：SmartScreen 里点「更多信息 → 仍要运行」。
+### Windows 提示未知发布者
+
+exe 使用自签名证书签名，Windows 默认不信任该根证书。消除提示的方法：下载 `hsc-codesign.cer`，
+双击安装到「受信任的根证书颁发机构（当前用户）」。不安装也可使用，
+在 SmartScreen 中依次选择「更多信息」与「仍要运行」。
 
 ## 快速开始
 
-### 1. 登录
+### 登录
 
 ```bash
-hsc login                 # 扫码（默认）：生成 state/auth/login-qr.png，企业微信扫一下
-hsc login --pw            # 账密：自动识别验证码，失败换图重试
-hsc cred save <学号> <密码>   # 先把凭据加密存本地，再跑 login --pw
-hsc logout [--all]    # 退出登录：清 cookie；--all 连凭据一起清
+hsc login                            # 默认扫码，二维码保存为 state/auth/login-qr.png
+hsc login --pw                       # 账号密码，自动识别验证码
+hsc login --pw --phone-code=xxxxxx   # 平台要求动态验证码时改用这条
+hsc login --pw --manual --code=5x9r  # 不自动识别验证码：--manual 只存图片，--code 指定结果
+hsc login --force                    # 忽略现有会话，强制重新登录
+hsc check                            # 检查会话是否仍然有效
+hsc logout                           # 清除 cookie；加 --all 连同加密凭据一起清除
 ```
 
-凭据用 AES-256-GCM 加密、密钥由「主机名 + 用户名」派生，**换机器就解不开**。
-Node 版对应命令是 `node src/login-qr.mjs` / `node src/login-pw.mjs`，其余命令一一对应（`src/xxx.mjs` ↔ `hsc xxx`）。
+登录前会先检查现有会话，仍然有效时直接返回，无需重新扫码。
 
-### 2. 配置课程
-
-> 登录和配置是两步，**先登录再填课程也行**——没配置时会提示下一步该做什么。
+账号密码可以加密保存在本地，密钥由机器信息经 scrypt 派生，换机器后无法解密：
 
 ```bash
-cp config/target.example.json state/target.json
+hsc cred save <学号> <密码>
+hsc cred show      # 密码以 * 代替
+hsc cred status    # 查看凭据文件状态与能否解密
+hsc cred forget    # 删除已保存的凭据
 ```
 
-填课程链接里的参数：`?courseid=…&clazzid=…&cpi=…`
+`login-qr` 与 `login-pw` 作为旧命令名保留，分别等价于 `hsc login` 与 `hsc login --pw`。
 
-### 3. 抓结构 → 刷任务点
+### 选择课程
 
 ```bash
-hsc course                          # 抓章节 / 视频 / 文档 / 测验
-hsc scan                            # 逐 tab 全量扫描（重要，见下）
-hsc doc                             # 文档任务点
-hsc play --speed=10 --tick=10       # 视频（不限速课）
-hsc play --speed=1  --tick=10       # 视频（限速课）
+hsc init                                          # 列出账号下的课程
+hsc init 3                                        # 选择第 3 门，自动抓取结构并扫描
+hsc init "https://smartcourse.hust.edu.cn/...?courseid=...&clazzid=..."
 ```
 
-### 4. 测验
+选课结果写入 `state/course/target.json`。章节较多时可加 `--no-scan` 只抓结构不扫描；
+课程列表有增删时加 `--refresh` 重新拉取。
+
+### 采集课程结构
 
 ```bash
-hsc quiz dump                                  # 抓题 -> state/quizzes.json
-hsc quiz submit                                # 交卷（答案在 state/answers.json）
-hsc quiz peek --only=0                         # 看批阅页
+hsc course   # 章节、视频、文档、测验，写入 state/course/course.json
+hsc scan     # 逐章扫描全部 tab，包含练习题，写入 state/course/scan.json
 ```
 
-答案格式：
+`course` 只读取学习材料所在的 tab，练习题位于另一个 tab，因此需要 `scan` 才能覆盖完整。
+`quiz` 与 `doc` 读取 `scan` 的结果。
+
+### 完成任务点
+
+```bash
+hsc play --all                 # 播放全部未通过的视频
+hsc play --all --speed=5       # 下调至 5 倍
+hsc play --limit=1 --debug     # 只处理一个，打印上报详情与服务端原始返回
+hsc doc --all                  # 文档与图片任务点
+```
+
+播放时会打印进度条，并记录到 `state/logs/play.log`。
+
+### 测验
+
+```bash
+hsc quiz dump      # 抓取题目，写入 state/quiz/quizzes.json
+hsc quiz solve     # 调用配置的接口自动作答
+hsc quiz submit    # 按 answers.json 提交，仅处理未完成的测验
+hsc quiz peek      # 查看已有批阅结果
+hsc quiz bank      # 查看题库缓存
+```
+
+手工填写答案时，`state/quiz/answers.json` 的格式为：
 
 ```json
 {
@@ -105,138 +141,145 @@ hsc quiz peek --only=0                         # 看批阅页
 }
 ```
 
-> 多选**连写**（`"ABD"`），判断填 `"true"/"false"`，填空填**字符串数组**（每空一项）。
-
-输出在终端里带颜色（配色参考 [zhs](https://github.com/pjm314159/zhs)），
-播放时还有进度条。管道或重定向时自动变成纯文本，不需要任何配置。
-
-任何命令加 `--help` 都能看详细用法（只认长选项，不提供 `-h`）：
-
-```bash
-hsc play --help
-hsc init --help
-hsc help play      # 等价写法
-```
+外层的键是测验序号，内层的键是题目 id。多选连写为 `"ABD"`，判断题为 `"true"` 或 `"false"`，
+填空为字符串数组，每个空一项。
 
 ## 命令一览
 
 | 命令 | 说明 |
 | --- | --- |
-| `login-qr` / `login-pw` | 扫码登录 / 账密登录 |
-| `cred save\|show\|status\|forget` | 凭据加密管理 |
-| `logout [--all]` | 退出登录（清 cookie；`--all` 连凭据一起清）|
-| `check` | 会话体检 |
-| `course` | 抓课程结构 |
-| `scan` | 逐 tab 扫描，找齐所有任务点 |
-| `doc` | 文档 / 图片任务点 |
-| `play [--speed] [--tick] [--limit] [--objectid] [--dry]` | 视频进度上报 |
-| `quiz dump\|solve\|submit\|peek [--id=N]` | 测验抓题 / 自动答题 / 交卷 / 看批阅 |
-| `config [show\|init]` | 查看或生成 `state/config.toml` |
-| `captcha-test` | 用标注样本验证验证码识别准确率 |
+| `hsc login [--qr\|--pw] [--force]` | 登录，默认扫码 |
+| `hsc check` | 检查会话，失效时返回非零退出码 |
+| `hsc logout [--all]` | 退出登录 |
+| `hsc cred save\|show\|status\|forget` | 加密凭据管理 |
+| `hsc config [show\|init]` | 查看或重新生成 `state/config.toml` |
+| `hsc init [序号\|链接] [--no-scan] [--refresh]` | 列出课程并按序号选课 |
+| `hsc course` | 抓取课程结构 |
+| `hsc scan` | 扫描每章全部 tab，包含练习题 |
+| `hsc play [--all] [--speed=N] [--tick=N] [--limit=N] [--objectid=X] [--dry] [--debug]` | 视频进度上报 |
+| `hsc doc [--all] [--limit=N]` | 文档与图片任务点 |
+| `hsc quiz dump\|solve\|submit\|peek\|bank [--only=N] [--no-cache] [--clear]` | 测验五步流程 |
+| `hsc captcha-test` | 验证码识别自测 |
+| `hsc version` | 打印版本号 |
+| `hsc help [命令]` | 用法总览或单条命令帮助 |
 
-## 状态文件
+`play`、`doc`、`quiz` 都支持 `--id=N` 临时切换到第 N 门课，不必先执行 `init`。
 
-都在 `state/`（已被 `.gitignore` 排除），按用途分子目录：
+每个命令都支持 `--help`，等价写法为 `hsc help <命令>`：
 
-```
-state/
-  config.toml          全局配置
-  auth/                cookies.json  cred.enc.json  visitor.json  login-qr.png
-  course/              target.json  courses.json  course.json  scan.json
-  quiz/                quizzes.json  answers.json  qbank.json  quiz-readable.txt
-  logs/                play.log
-  captchas/            验证码样本（训练模型用）
+```bash
+hsc play --help
+hsc help play
 ```
 
-| 目录 | 内容 |
-| --- | --- |
-| `auth/` | 登录态、加密凭据、二维码 |
-| `course/` | 课程参数、课程列表、结构快照、扫描结果 |
-| `quiz/` | 题目、答案、题库缓存 |
-| `logs/` | 运行日志 |
+选项只认长写法，不提供 `-h`、`-q`、`-p` 这类短选项。写了表中没有的选项会直接报错并提示查看帮助，
+不会静默忽略，因为静默忽略会让拼写错误看起来像是没有生效。
 
-旧版的平铺文件会在启动时自动搬进对应子目录，不用手动处理。
+## 输出约定
+
+- 运行时输出带 `[HH:MM:SS]` 前缀；表格、帮助文本与报错不带
+- 颜色用于区分状态：完成=绿、错误=红、警告=黄、信息与表头=青、跳过=暗灰
+- 颜色没有开关。输出到终端时上色，管道或重定向时自动退化为纯文本，写入日志文件时也去色
+
+## 视频倍速
+
+课程是否允许倍速取决于 `otherInfo` 字段。标记 `rt_0.9` 与 `rt_d` 的任务点不受限制；
+标记 `rt_1` 的任务点由服务端校验进度与真实流逝时间，只能按 1 倍速。
+
+支持倍速的任务点默认按 10 倍推进，`--speed` 只能下调，超过 10 会被夹到 10。
+限速任务点会自动降到 1 倍，传 `--speed` 也不会生效，因此不会出现跑了整晚却被判无效的情况。
+
+`course` 与 `play` 会直接标出结论，例如「全部支持倍速」「3 个限 1 倍速」。
 
 ## 自动答题
 
-答题交给自己配的模型，配置文件由程序自动生成：`state/config.toml`（首次运行任何命令都会创建）。
+接口配置保存在 `state/config.toml`，首次运行任何命令时自动生成。
 
 ```toml
 [llm]
-enabled = true                         # 改成 true 才生效
-base_url = "https://api.openai.com/v1" # 兼容 OpenAI 的接口都行
-api_key = "sk-..."
+# 改成 true 才会真正调用接口
+enabled = false
+base_url = "https://api.openai.com/v1"
+api_key = ""
 model = "gpt-4o-mini"
 temperature = 0.2
+max_tokens = 4096
+timeout_seconds = 60
 
 [quiz]
-auto_submit = false                    # solve 完是否直接交卷
-types = ["choice", "multi", "judge", "fill"]  # 参与作答的题型
+# solve 完成后是否直接交卷
+auto_submit = false
+# 参与自动作答的题型：choice=单选 multi=多选 judge=判断 fill=填空 essay=简答
+types = ["choice", "multi", "judge", "fill"]
+# 每题之间的间隔，避免触发限流
 delay_ms = 300
+# 单题失败重试次数
 retries = 2
 ```
 
-```bash
-hsc config            # 查看当前配置（api_key 打码）
-hsc quiz solve        # 自动作答，写入 state/answers.json
-hsc quiz bank         # 查看题库缓存
-hsc quiz submit       # 检查后交卷
-```
+将 `enabled` 改为 `true` 并填写 `base_url` 与 `api_key` 后，`hsc quiz solve` 才会调用接口，
+兼容 OpenAI 格式的服务均可使用。`hsc config` 查看当前值，`api_key` 以 * 代替。
 
-答过的题会存进 `state/qbank.json`，重刷同一门课直接命中，几乎不消耗接口调用。
-选项类题存的是**选项文本**而不是字母，所以老师开了选项乱序也不会答错。
-`hsc quiz solve --no-cache` 可以跳过缓存重新问模型。
+答过的题存入 `state/quiz/qbank.json`，再次作答同一门课时直接复用，几乎不产生接口调用。
+选项类题目保存的是选项文本而不是字母，因此老师调整选项顺序也不会匹配错误。
+加 `--no-cache` 可跳过缓存重新提问，`hsc quiz bank --clear` 清空题库。
 
-简答题默认不答（`types` 里没有 `essay`）——这类题要人工批改，答了也拿不到分。
-答案会合并进已有的 `answers.json`，不会覆盖你手写的部分。
+简答题默认不参与作答，`types` 中没有 `essay`，因为这类题需要人工批改，作答也不计入成绩。
+自动答案会合并进已有的 `answers.json`，不会覆盖手工填写的内容。
 
-## 三个关键实现点
+未配置接口时，`solve` 会直接打印可复制的 `[llm]` 片段与文件路径。
 
-1. **播放上报要签名**：`enc = md5([clazzId][userid][jobid][objectId][playingTime×1000][d_yHJ!$pdA~5][duration×1000][clipTime])`，
-   其中 `userid` 是 cookie 里的 `_uid`，**不是 URL 里的 cpi**——用错会被服务端静默忽略。
-2. **判过点在 `duration - 2`**，报满 100% 反而无效；限速看 `otherInfo` 的 `rt_` 前缀（`rt_d` 可 10 倍速，`rt_1` 只能真实时长）。
-3. **章节 cards 的 `num` 是 tab 序号**：`num=0` 学习材料、`num=1` 练习题。只抓 `num=0` 会漏掉全部练习题，所以要跑 `scan`。
+## 实现要点
 
-完整逆向笔记（CAS 登录、验证码、协议细节、交卷字段）见 **[docs/PROTOCOL.md](docs/PROTOCOL.md)**。
+1. **播放上报需要签名**：`enc = md5([clazzId][userid][jobid][objectId][playingTime][d_yHJ!$pdA~5][duration][clipTime])`，
+   其中 `userid` 取 cookie 中的 `_uid`，不是链接里的 `cpi`，用错会被服务端静默忽略。
+2. **判过点在 `duration - 2` 秒处**，报满 100% 反而无效。进度必须单调递增，
+   两次上报之间要按 `tick` 间隔等待，否则服务端判定为非法跳转。
+3. **章节卡片接口的 `num` 是 tab 序号**，`num=0` 为学习材料，`num=1` 为练习题，
+   只抓 `num=0` 会漏掉全部练习题，因此需要 `scan`。
+
+完整协议记录见 [docs/PROTOCOL.md](docs/PROTOCOL.md)，包含 CAS 登录、验证码、播放签名与交卷字段。
 
 ## 实测
 
-| 课程 | 任务点 | 结果 |
+| 课程类型 | 任务点 | 结果 |
 | --- | --- | --- |
-| `rt_d` 不限速 | 154 视频 + 12 章节测试 | 10 倍速 1 小时 44 分，**154/154 通过** |
-| `rt_1` 限速 | 49 视频 + 49 文档 + 46 练习题 | 视频 1 倍速约 9 小时，练习题 43/45 满分 |
-| `rt_d` | 44 视频 + 44 章节测验 | 全部交卷 |
+| `rt_d` 不限速 | 154 视频、12 章节测试 | 10 倍速 1 小时 44 分，154/154 通过 |
+| `rt_1` 限速 | 49 视频、49 文档、46 练习题 | 视频按 1 倍速约 9 小时，练习题 43/45 满分 |
+| `rt_d` | 44 视频、44 章节测验 | 全部交卷 |
 
-验证码识别（80 张标注、留一验证）：**单字 97.8%，整图 91.5%**。
+验证码识别以 80 张标注样本做留一验证：单字 97.5%（312/320），整图 90.0%（72/80）。
+该结果由 `hsc captcha-test` 复现，需要自备 `state/labels.json` 与 `state/captchas/` 下的样本。
 
 ## FAQ
 
-### 会话多久过期？
+### 会话多久过期
 
-约 12 小时。重新登录即可，进度不丢，重跑自动跳过已完成。
+约 12 小时。重新登录即可，进度不会丢失，已完成的任务点会自动跳过。
 
-### 能不能快进？
+### 为什么漏掉练习题
 
-看课程配置。`rt_1` 的课服务端校验真实流逝时间，只能按 1 倍速；`rt_d` / `rt_0.9` 不受限。
+章节有两个 tab，练习题位于 `num=1` 那一页。执行 `hsc scan` 补齐。
 
-`hsc course` 和 `hsc play` 会直接标出结论，例如 `全部支持倍速`、`3 个限 1 倍速`。
-限 1 倍速的任务点会自动忽略 `--speed`，不会白跑一晚再被判无效。
+### 测验答案从哪里来
 
-### 为什么漏了练习题？
+程序不提供答案。`dump` 只负责抓取题目，`submit` 读取 `state/quiz/answers.json`，
+该文件由手工填写，或由 `solve` 调用接口生成。
 
-章节有两个 tab，`num=1` 那页才是练习题。跑 `hsc scan`。
+### 为什么不使用 Playwright
 
-### 测验答案从哪来？
+驱动真实浏览器需要子进程与命名管道，在受限环境和持续集成环境中会因 `spawn EPERM` 失败。
+纯 HTTP 实现更稳定，也能长期运行在服务器上。
 
-程序不提供答案，`dump` 只负责抓题，`submit` 需要你填 `state/answers.json`。
+### 换机器后为什么凭据无法解密
 
-### 为什么不用 Playwright？
-
-驱动真实浏览器需要子进程 + 命名管道，受限环境和 CI 里会 `spawn EPERM`。纯 HTTP 更稳，也能挂服务器上跑。
+凭据密钥由机器信息经 scrypt 派生，换机器后无法解密，需要重新执行 `hsc cred save`。
+会话 cookie 同样不通用，重新登录即可。
 
 ## 鸣谢
 
-感谢[智慧树自动化学习cli](https://github.com/pjm314159/zhs)与[hust-cli](https://gitcode.com/BingyanStudio/hust-cli)提供的灵感。
+感谢 [智慧树自动化学习 cli](https://github.com/pjm314159/zhs) 与
+[hust-cli](https://gitcode.com/BingyanStudio/hust-cli) 提供的灵感。
 
 ## License
 
