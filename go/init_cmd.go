@@ -36,7 +36,7 @@ func cmdInit(args []string) error {
 	if len(positional) > 0 && (strings.HasPrefix(positional[0], "http://") || strings.HasPrefix(positional[0], "https://")) {
 		t := targetFromURL(positional[0])
 		if t.CourseID == "" || t.ClazzID == "" {
-			return fmt.Errorf("链接里缺 courseid / clazzid，从课程页地址栏复制完整链接")
+			return fmt.Errorf("链接缺少 courseid / clazzid，请从课程页地址栏复制完整链接")
 		}
 		if err := writeJSON(statePath("target.json"), t); err != nil {
 			return err
@@ -51,10 +51,10 @@ func cmdInit(args []string) error {
 	if len(positional) > 0 {
 		n, err := strconv.Atoi(positional[0])
 		if err != nil {
-			return fmt.Errorf("参数 %q 不是序号也不是课程链接，用 hsc init 看序号", positional[0])
+			return fmt.Errorf("参数 %q 既不是序号也不是课程链接；执行 hsc init 查看课程序号", positional[0])
 		}
 		if !hasSession {
-			return fmt.Errorf("未登录，先执行 hsc login")
+			return fmt.Errorf("未登录，请先执行 hsc login")
 		}
 		_, err = switchCourseOpt(c, n, !noScan)
 		return err
@@ -62,7 +62,7 @@ func cmdInit(args []string) error {
 
 	// ③ 无参数：列课程
 	if !hasSession {
-		return fmt.Errorf("未登录，先执行 hsc login")
+		return fmt.Errorf("未登录，请先执行 hsc login")
 	}
 	// 列表一定要现拉：缓存里的顺序可能已经变了（退课/加课），
 	// 而紧接着的 `init <序号>` 会刷新，两边不一致就会切错课

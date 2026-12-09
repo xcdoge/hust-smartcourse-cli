@@ -161,7 +161,7 @@ func loadPlainCreds() (*Credentials, error) {
 		}
 	}
 	if len(lines) < 2 {
-		return nil, fmt.Errorf("state/cred.txt 需要两行：账号 / 密码")
+		return nil, fmt.Errorf("明文凭据需两行：账号与密码")
 	}
 	return &Credentials{Username: lines[0], Password: lines[1], Source: "plain"}, nil
 }
@@ -174,7 +174,7 @@ func loadCreds() (*Credentials, error) {
 	if c, err := loadPlainCreds(); err == nil {
 		return c, nil
 	}
-	return nil, fmt.Errorf("无可用凭据，先执行 hsc cred save <学号> <密码>")
+	return nil, fmt.Errorf("无可用凭据，请执行 hsc cred save <学号> <密码>")
 }
 
 func migratePlainCreds() (bool, error) {

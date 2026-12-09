@@ -195,7 +195,7 @@ var (
 func parseAnswer(raw, kind string) (any, error) {
 	s := strings.TrimSpace(raw)
 	if s == "" {
-		return nil, fmt.Errorf("模型返回空内容，检查 config.toml 里的 model 与 max_tokens")
+		return nil, fmt.Errorf("模型返回空内容，请检查 config.toml 中的 model 与 max_tokens")
 	}
 	// 去掉常见的包裹
 	s = strings.Trim(s, "`\"' \n\r\t")

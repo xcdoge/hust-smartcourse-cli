@@ -44,7 +44,7 @@ func finishLogin(c *Client, t Target) error {
 	}
 	outf("章节页 %d 字节 / %d 个章节", size, chapters)
 	if chapters == 0 {
-		return fmt.Errorf("章节页未解析到章节，可能课程参数不对，重新执行 hsc init <序号>")
+		return fmt.Errorf("章节页未解析到章节，课程参数可能有误，请重新执行 hsc init <序号>")
 	}
 	return nil
 }
@@ -94,7 +94,7 @@ func cmdLoginPw(args []string) error {
 					_ = os.Remove(statePath("login-2fa.json"))
 					return finishLogin(c, t)
 				}
-				return fmt.Errorf("动态验证码未通过: %s（可能会重新发一条，重跑 hsc login --pw 即可）", res.Message)
+				return fmt.Errorf("动态验证码未通过: %s；再次尝试会重新发送验证码，请重新执行 hsc login --pw", res.Message)
 			}
 		}
 	}
@@ -161,7 +161,7 @@ func cmdLoginPw(args []string) error {
 			logf("  服务端拒绝: %s", out.Message)
 			if out.Need2FA {
 				if phoneCode != "" {
-					return fmt.Errorf("动态验证码未通过，可能已过期；重跑 hsc login --pw 重新发码")
+					return fmt.Errorf("动态验证码未通过，可能已过期；请重新执行 hsc login --pw 重新获取")
 				}
 				return fmt.Errorf("设备指纹变化，需要动态验证码（已发送）\n" +
 					"  hsc login --pw --phone-code=xxxxxx\n" +
@@ -171,7 +171,7 @@ func cmdLoginPw(args []string) error {
 		}
 		return finishLogin(c, t)
 	}
-	return fmt.Errorf("验证码多次未通过，可手动填: hsc login --pw --manual --code=XXXX")
+	return fmt.Errorf("验证码多次未通过，可手动指定: hsc login --pw --manual --code=XXXX")
 }
 
 // cmdLoginQR 扫码登录
@@ -216,7 +216,7 @@ func cmdLoginQR(args []string) error {
 		sleepSec(3)
 	}
 	if redirect == "" {
-		return fmt.Errorf("未等到扫码结果（3 分钟），重跑 hsc login")
+		return fmt.Errorf("扫码等待超过 3 分钟，请重新执行 hsc login")
 	}
 	if _, _, _, err := c.Follow(redirect, nil); err != nil {
 		return fmt.Errorf("兑票失败: %w", err)

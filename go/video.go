@@ -116,7 +116,7 @@ func report(c *Client, t Target, v VideoPoint, st *videoStatus, playingTime, cli
 		base = defaultReportURL
 	}
 	if base == "" {
-		return false, fmt.Errorf("未拿到 reportUrl（status 与 mArg.defaults 都是空），重跑 hsc play --objectid=<id>")
+		return false, fmt.Errorf("未获取到 reportUrl（status 与 mArg.defaults 均为空），请重新执行 hsc play --objectid=<id>")
 	}
 	u := base + "/" + st.DToken + "?" + q
 	_, _, body, err := c.Follow(u, map[string]string{
@@ -280,7 +280,7 @@ func playOne(c *Client, t Target, v VideoPoint, speed float64, tickSec float64, 
 		}
 		sleepSec(3)
 	}
-	return fmt.Errorf("多次上报仍未通过，隔一会儿重跑 hsc play --objectid=<id>")
+	return fmt.Errorf("多次上报仍未通过，请稍后重新执行 hsc play --objectid=<id>")
 }
 
 // cmdPlay 批量播放
@@ -325,7 +325,7 @@ func cmdPlay(args []string) error {
 	}
 	// 快照可能是另一门课的（切课后没重抓），拿它去播放会一直报失败
 	if cur, ok := loadTargetIfExists(); ok && snap.Target.CourseID != "" && snap.Target.CourseID != cur.CourseID {
-		return fmt.Errorf("课程快照属于另一门课（courseId %s），先执行 hsc course", snap.Target.CourseID)
+		return fmt.Errorf("课程快照属于另一门课（courseId %s），请先执行 hsc course", snap.Target.CourseID)
 	}
 	c := newClient(NewJar())
 	if err := loadSession(c); err != nil {

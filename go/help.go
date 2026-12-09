@@ -143,7 +143,7 @@ var commandHelp = map[string]string{
 	"course": `用法: hsc course
 
 抓取当前课程的章节、视频、文档、测验，写入 state/course.json。
-课程改了或者换课后需要重跑。
+课程或班级变更后需重新执行。
 
 选项:
   -h, --help   显示本帮助

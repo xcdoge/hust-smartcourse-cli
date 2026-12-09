@@ -263,7 +263,7 @@ func crawlCourse(c *Client, t Target) (*CourseSnapshot, error) {
 		ratio := float64(failCount) / float64(len(chapters))
 		logf("有 %d/%d 个章节抓取失败", failCount, len(chapters))
 		if ratio >= 0.3 {
-			return nil, fmt.Errorf("%.0f%% 的章节抓取失败（多半被限流），隔一会儿重跑 hsc course", ratio*100)
+			return nil, fmt.Errorf("%.0f%% 的章节抓取失败（可能触发限流），请稍后重新执行 hsc course", ratio*100)
 		}
 	}
 
@@ -277,7 +277,7 @@ func crawlCourse(c *Client, t Target) (*CourseSnapshot, error) {
 	}
 	// 抓空了就别覆盖已有快照，否则下一次 play 会以为这门课没任务点
 	if len(snap.Videos) == 0 && len(snap.Works) == 0 {
-		return nil, fmt.Errorf("未抓到任务点，快照保留未覆盖；重跑 hsc course，仍为空就先 hsc login")
+		return nil, fmt.Errorf("未抓到任务点，原有快照未覆盖；请重新执行 hsc course，仍为空则执行 hsc login")
 	}
 	if err := writeJSON(statePath("course.json"), snap); err != nil {
 		return nil, err

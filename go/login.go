@@ -19,7 +19,7 @@ func cmdLogin(args []string) error {
 		}
 	}
 	if pw && qr {
-		return fmt.Errorf("--pw 和 --qr 只能选一个")
+		return fmt.Errorf("--pw 与 --qr 只能选择一个")
 	}
 	if pw {
 		return cmdLoginPw(args)
