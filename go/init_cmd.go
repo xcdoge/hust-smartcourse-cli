@@ -75,7 +75,6 @@ func cmdInit(args []string) error {
 	outf("共 %d 门课程", len(list))
 	fmt.Println()
 	printCourseList(list, cur)
-	outln("选课: hsc init <序号>    重新拉列表: hsc init --refresh")
 	return nil
 }
 
