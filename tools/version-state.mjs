@@ -34,19 +34,15 @@ async function api(path) {
   throw new Error(`连不上 GitHub（${lastErr?.message || lastErr}），检查代理或稍后再试`);
 }
 
-async function remoteTagCommit(name) {
-  const ref = await api(`/git/refs/tags/${name}`);
-  let { sha, type } = ref.object;
-  if (type === 'tag') sha = (await api(`/git/tags/${sha}`)).object.sha;
-  return sha.slice(0, 7);
-}
-
 const localTags = execSync('git tag -l', { encoding: 'utf8' })
   .split('\n')
   .map((s) => s.trim())
   .filter(Boolean);
 
-const remoteTags = (await api('/tags?per_page=100')).map((t) => t.name);
+const remoteTagList = await api('/tags?per_page=100');
+const remoteTags = remoteTagList.map((t) => t.name);
+// GitHub 的 /tags 直接给出解引用后的 commit sha，不用再逐个查 ref/tags
+const remoteCommit = new Map(remoteTagList.map((t) => [t.name, t.commit.sha.slice(0, 7)]));
 const releases = new Map((await api('/releases?per_page=100')).map((r) => [r.tag_name, r.assets.length]));
 
 console.log(`仓库 ${REPO}`);
@@ -56,7 +52,7 @@ console.log();
 
 let bad = 0;
 for (const name of remoteTags.sort(cmp)) {
-  const rt = await remoteTagCommit(name);
+  const rt = remoteCommit.get(name) || '?';
   let lt = '';
   try {
     lt = execSync(`git rev-list -n1 ${name}`, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim().slice(0, 7);
