@@ -10,7 +10,7 @@ var commandHelp = map[string]string{
 	"login": `用法: hsc login [选项]
 
 登录课程平台。默认扫码，加 --pw 改用账号密码。
-执行前先检查现有会话，仍然有效时直接返回，不会白扫一次二维码。
+执行前先检查现有会话，会话仍然有效时直接返回，无需重新扫码。
 扫码成功后 cookie 写入 state/auth/cookies.json。
 
 选项:
@@ -53,8 +53,8 @@ var commandHelp = map[string]string{
 
 	"logout": `用法: hsc logout [选项]
 
-清除本地登录态，并通知 CAS 注销。
-默认只删 state/auth/cookies.json，保留加密凭据；加 --all 连凭据一起删。
+清除本地登录态，同时通知 CAS 注销。
+默认只删 state/auth/cookies.json，保留加密凭据；加 --all 时一并删除凭据。
 
 选项:
   --all, -a    同时删除 state/auth/cred.enc.json 与 state/auth/cred.txt
@@ -73,7 +73,7 @@ var commandHelp = map[string]string{
 
 子命令:
   save <学号> <密码>   加密保存到 state/auth/cred.enc.json
-  show                显示已保存的账号，密码打码
+  show                显示已保存的账号，密码以 * 代替
   status              查看凭据文件状态与能否解密
   forget              删除已保存的凭据
 
@@ -91,7 +91,7 @@ var commandHelp = map[string]string{
 查看或生成 state/config.toml。自动答题（quiz solve）的接口配置在这里。
 
 子命令:
-  show   显示当前配置，api_key 打码（默认）
+  show   显示当前配置，api_key 以 * 代替（默认）
   init   重新生成默认配置，覆盖现有文件
 
 配置项:
@@ -127,7 +127,7 @@ var commandHelp = map[string]string{
   课程链接      从链接中解析 courseid / clazzid / cpi
 
 选项:
-  --no-scan       只抓结构，不扫描练习题（大课程可省时间）
+  --no-scan       只抓取结构，不扫描练习题（章节较多时可缩短耗时）
   --refresh, -r   强制重新拉取课程列表
   -h, --help      显示本帮助
 
@@ -150,7 +150,7 @@ var commandHelp = map[string]string{
 	"scan": `用法: hsc scan
 
 扫描每个章节的全部 tab（学习材料与练习题），写入 state/course/scan.json。
-比 course 更完整，能发现练习题这类非视频任务点。
+比 course 更完整，可覆盖练习题等非视频任务点。
 
 选项:
   -h, --help   显示本帮助
@@ -183,7 +183,7 @@ var commandHelp = map[string]string{
 
 	"doc": `用法: hsc doc [选项]
 
-完成文档与图片任务点。打开即算完成，不产生观看时长。
+完成文档与图片任务点。打开即计为完成，不产生观看时长。
 
 选项:
   --all         处理全部未完成的文档
@@ -225,8 +225,8 @@ var commandHelp = map[string]string{
 
 	"captcha-test": `用法: hsc captcha-test
 
-用 data/captcha-model.json 里的标注样本测试验证码识别准确率。
-修改识别算法后用它确认没有退化。
+使用 data/captcha-model.json 中的标注样本测试验证码识别准确率。
+修改识别算法后可用其确认准确率未退化。
 
 选项:
   -h, --help   显示本帮助
