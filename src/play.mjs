@@ -87,7 +87,7 @@ const opts = {
   base: process.env.CX_BASE || DEFAULT_BASE,
   clazzId: CLAZZ_ID,
   // 未指定按默认最高倍速；限速任务点在 player 里自动降到 1
-  speed: Number(argv.speed || 10),
+  speed: Math.min(Number(argv.speed || 10), 10),
   tickSec: Number(argv.tick || 15),
   dry: argv.dry === 'true',
   jump: argv.jump === 'true',

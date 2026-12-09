@@ -161,8 +161,8 @@ export GOTMPDIR=$GOPATH/tmp
 8. **`type Answer` 必须是别名 `= json.RawMessage`**，定义类型会被编码成 base64。
 9. **`rt_1` 的课只能 1 倍速**。`otherInfo` 里 `rt_1` 表示限速，服务端会校验「进度 ≈ 真实流逝时间」，
    别把 `--speed` 传进去硬跑；`speedLimited()` 负责判定，`play` 会自动降到 1 倍。
-   支持倍速的课默认就按 `defaultPlaySpeed`（10 倍）推进，`--speed` 只是覆盖，
-   上限 `maxPlaySpeed`（50）超出会被夹住。
+   支持倍速的课默认就按 `maxPlaySpeed`（10 倍）推进，`--speed` 只能下调，
+   超过 10 会被夹住。
 10. **上报循环必须按 tick 间隔 sleep**。一口气把进度推到底，服务端看到「1 秒内前进几百秒」
    会全部拒绝，表现为所有 `isPassed=false`。步长是 `speed*tick`，间隔是 `tick` 秒。
 11. **交卷地址不能直接 resolve 相对路径**。练习题页面的表单 action 是

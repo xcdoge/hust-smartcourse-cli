@@ -2,6 +2,9 @@
 import { videoStatus, reportLog, buildLogUrl } from './chaoxing.mjs';
 import { progressBar, green } from './color.mjs';
 
+// 倍速上限，与服务端实测一致
+const MAX_SPEED = 10;
+
 /** otherInfo 里 rt_1 表示限制 1 倍速 */
 export function speedLimited(otherInfo) {
   const m = /rt_([0-9.]+|d)/.exec(otherInfo || '');
@@ -61,7 +64,8 @@ export async function playVideo(jar, point, opts = {}) {
   }
   const limited = speedLimited(point.otherInfo);
   log(`  时长 ${duration}s reportUrl=${reportUrl} dtoken=${String(dtoken).slice(0, 14)}… ${limited ? '限 1 倍速' : '支持倍速'}`);
-  let speed = speedIn;
+  // 上限 10，与服务端实测一致；超过按 10 处理
+  let speed = Math.min(speedIn, MAX_SPEED);
   if (limited && speed > 1) {
     log(`  该任务点限 1 倍速，忽略 speed=${speedIn}`);
     speed = 1;

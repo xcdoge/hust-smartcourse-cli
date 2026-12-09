@@ -46,12 +46,9 @@ func videoMeta(c *Client, v VideoPoint) (*videoStatus, error) {
 	return &st, nil
 }
 
-// 播放倍速：未指定 --speed 时按 defaultPlaySpeed 推进，
-// 服务端对 rt_d 的课不校验真实流逝时间，实测 10 倍稳定。
-const (
-	defaultPlaySpeed = 10.0
-	maxPlaySpeed     = 50.0
-)
+// maxPlaySpeed 既是默认倍速也是上限：服务端对 rt_d 的课不校验真实流逝时间，
+// 实测 10 倍稳定，再高没验证过，就不放开。
+const maxPlaySpeed = 10.0
 
 // courseRT 从 otherInfo 里读限速标记：rt_d → 0.9，rt_1 → 1
 // speedSummary 课程级摘要，如「全部支持倍速」「13 个限 1 倍速」
@@ -329,7 +326,7 @@ func cmdPlay(args []string) error {
 
 	// 未指定就用默认最高倍速；超过上限按上限处理
 	if opts.Speed <= 0 {
-		opts.Speed = defaultPlaySpeed
+		opts.Speed = maxPlaySpeed
 	}
 	if opts.Speed > maxPlaySpeed {
 		logWarn("倍速 %g 超过上限，按 %g 处理", opts.Speed, maxPlaySpeed)
