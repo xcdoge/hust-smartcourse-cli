@@ -1,132 +1,197 @@
 // 各脚本的 --help 文本。node src/xxx.mjs --help 打印对应内容。
+// 结构与 Go 版一致：用法 / 说明 / 选项（或子命令、参数）/ 示例。
 export const HELP = {
-  login: `用法: node src/login.mjs [--pw] [--qr]
+  login: `用法: node src/login.mjs [选项]
 
-登录。默认扫码；加 --pw 走账号密码。
+登录课程平台。默认扫码，加 --pw 改用账号密码。
+执行前先检查现有会话，仍然有效时直接返回，不会白扫一次二维码。
+扫码成功后 cookie 写入 state/auth/cookies.json。
 
 选项:
   --qr, -q        扫码登录（默认）
   --pw, -p        账号密码登录
-  --manual        --pw 时生效：不自动识别验证码，只取图
-  --code=NNNN     --pw --manual 时生效：手动指定验证码
-  --phone-code=N  设备指纹变化时的动态验证码
+  --force, -f     已有会话也强制重新登录
+  --manual        --pw 时生效，不自动识别验证码，只保存图片
+  --code=NNNN     --pw --manual 时生效，指定验证码
+  --phone-code=N  设备指纹变化时平台要求的动态验证码
   -h, --help      显示本帮助
 
 示例:
   node src/login.mjs
   node src/login.mjs --pw
-  node src/login.mjs --pw --manual --code=5x9r`,
+  node src/login.mjs --pw --manual --code=5x9r
+  node src/login.mjs --pw --phone-code=xxxxxx`,
 
-  'login-qr': `用法: node src/login-qr.mjs（等价于 node src/login.mjs）
+  'login-qr': `用法: node src/login-qr.mjs
 
-注意：新写法是 node src/login.mjs，本脚本作为旧入口保留。`,
+旧名，等价于 node src/login.mjs。
+新写法是 node src/login.mjs，本脚本仅保留兼容。`,
 
-  'login-pw': `用法: node src/login-pw.mjs（等价于 node src/login.mjs --pw）
+  'login-pw': `用法: node src/login-pw.mjs
 
-注意：新写法是 node src/login.mjs --pw，本脚本作为旧入口保留。`,
+旧名，等价于 node src/login.mjs --pw。
+新写法是 node src/login.mjs --pw，本脚本仅保留兼容。`,
 
   check: `用法: node src/probe-session.mjs
 
 逐个请求关键页面，检查会话是否有效。
+会话失效时返回非零退出码。
 
 选项:
-  -h, --help   显示本帮助`,
+  -h, --help   显示本帮助
 
-  logout: `用法: node src/logout.mjs [--all]
+示例:
+  node src/probe-session.mjs`,
 
-清除登录态，并通知 CAS 注销。默认保留加密凭据。
+  logout: `用法: node src/logout.mjs [选项]
+
+清除本地登录态，并通知 CAS 注销。
+默认只删 state/auth/cookies.json，保留加密凭据；加 --all 连凭据一起删。
 
 选项:
-  --all, -a    同时删除 state/cred.enc.json 和 cred.txt
-  -h, --help   显示本帮助`,
+  --all, -a    同时删除 state/auth/cred.enc.json 与 state/auth/cred.txt
+  -h, --help   显示本帮助
+
+示例:
+  node src/logout.mjs
+  node src/logout.mjs --all`,
 
   cred: `用法: node src/cred.mjs <子命令>
 
 不带子命令时显示本帮助。
 
-账号密码加密管理（AES-256-GCM + scrypt，密钥绑机器）。
+账号密码加密管理。加密用 AES-256-GCM，密钥由 scrypt 从机器信息派生，
+换机器或换用户就无法解密。
 
 子命令:
-  save <学号> <密码>   加密保存到 state/cred.enc.json
-  show                显示已保存的账号
-  status              查看凭据状态、能否解密
+  save <学号> <密码>   加密保存到 state/auth/cred.enc.json
+  show                显示已保存的账号，密码打码
+  status              查看凭据文件状态与能否解密
   forget              删除已保存的凭据
 
 选项:
-  -h, --help   显示本帮助`,
+  -h, --help   显示本帮助
 
-  config: `用法: node src/config.mjs <show|init>
+示例:
+  node src/cred.mjs save 2026xxxxxx
+  node src/cred.mjs status`,
+
+  config: `用法: node src/config.mjs <子命令>
 
 不带子命令时显示本帮助。
 
-查看或生成 state/config.toml（自动答题的接口配置）。
+查看或生成 state/config.toml。自动答题（solve）的接口配置在这里。
 
 子命令:
   show   显示当前配置，api_key 打码（默认）
-  init   重新生成默认配置
+  init   重新生成默认配置，覆盖现有文件
+
+配置项:
+  [llm]
+  enabled          是否启用自动答题
+  base_url         接口地址，兼容 OpenAI 格式
+  api_key          密钥
+  model            模型名
+  temperature      采样温度
+  max_tokens       单次最大输出
+  timeout_seconds  请求超时
+
+  [quiz]
+  auto_submit      solve 完成后是否直接交卷
+  types            参与作答的题型 choice/multi/judge/fill/essay
+  delay_ms         每题间隔
+  retries          单题重试次数
 
 选项:
-  -h, --help   显示本帮助`,
+  -h, --help   显示本帮助
 
-  init: `用法: node src/init.mjs [序号|课程链接] [--refresh]
+示例:
+  node src/config.mjs
+  node src/config.mjs init`,
 
-选课。不带参数时列出账号下的所有课程。
+  init: `用法: node src/init.mjs [序号|课程链接] [选项]
+
+列出课程并选课。不带参数时只列出课程列表。
+选课后自动抓取课程结构，并扫描练习题。
 
 参数:
-  序号          选第 N 门课，自动抓结构并扫描练习题
-  课程链接      从 URL 里解析 courseid / clazzid / cpi
+  序号          选择第 N 门课
+  课程链接      从链接中解析 courseid / clazzid / cpi
 
 选项:
-  --no-scan       只抓结构，不扫描练习题
-  --refresh, -r   强制重新拉课程列表
-  -h, --help      显示本帮助`,
+  --no-scan       只抓结构，不扫描练习题（大课程可省时间）
+  --refresh, -r   强制重新拉取课程列表
+  -h, --help      显示本帮助
+
+示例:
+  node src/init.mjs
+  node src/init.mjs 3
+  node src/init.mjs "https://smartcourse.hust.edu.cn/...?courseid=...&clazzid=..."`,
 
   course: `用法: node src/course.mjs
 
-抓取当前课程的章节与任务点，写入 state/course/course.json。
+抓取当前课程的章节、视频、文档与测验，写入 state/course/course.json。
+课程或班级变更后需重新执行。
 
 选项:
-  -h, --help   显示本帮助`,
+  -h, --help   显示本帮助
+
+示例:
+  node src/course.mjs`,
 
   scan: `用法: node src/scan.mjs
 
-扫描每个章节的全部 tab，结果写到 state/course/scan.json。
+扫描每个章节的全部 tab（学习材料与练习题），写入 state/course/scan.json。
+比 course 更完整，能发现练习题这类非视频任务点。
 
 选项:
-  -h, --help   显示本帮助`,
+  -h, --help   显示本帮助
 
-  play: `用法: node src/play.mjs [--all] [--id=N] [--objectid=X] [--speed=N] [--tick=N] [--dry]
+示例:
+  node src/scan.mjs`,
 
-播放视频任务点。每次上报推进 speed*tick 秒，两次上报的间隔为 tick 秒。
+  play: `用法: node src/play.mjs [选项]
+
+播放视频任务点。每次上报推进 speed×tick 秒，两次上报的间隔为 tick 秒。
+支持倍速的课程默认按 10 倍推进；otherInfo 标记 rt_1 的任务点限 1 倍速，会自动降速。
+判过点在 duration-2 秒处，进度必须单调递增，否则服务端判定为非法跳转。
 
 选项:
   --all           处理全部未通过的视频
   --id=N          临时切换到第 N 门课
-  --objectid=X    只处理指定视频
-  --speed=N       倍速，默认 1
+  --objectid=X    只处理指定任务点
+  --speed=N       倍速，默认 10，上限 10；限速任务点仍按 1 倍
   --tick=N        上报间隔秒数，默认 10
   --dry           只打印计划，不实际上报
-  -h, --help      显示本帮助`,
+  -h, --help      显示本帮助
 
-  doc: `用法: node src/doc.mjs [--all] [--id=N]
+示例:
+  node src/play.mjs --all
+  node src/play.mjs --all --speed=5 --tick=10
+  node src/play.mjs --id=3 --all`,
 
-完成文档和图片任务点。
+  doc: `用法: node src/doc.mjs [选项]
+
+完成文档与图片任务点。打开即算完成，不产生观看时长。
 
 选项:
   --all         处理全部未完成的文档
   --id=N        临时切换到第 N 门课
-  -h, --help    显示本帮助`,
+  -h, --help    显示本帮助
 
-  quiz: `用法: node src/quiz.mjs <dump|solve|submit|peek|bank> [--id=N] [--only=N]
+示例:
+  node src/doc.mjs --all`,
+
+  quiz: `用法: node src/quiz.mjs <子命令> [选项]
 
 不带子命令时显示本帮助。
 
-测验与练习题。
+章节测验与练习题的五步流程：抓取、作答、提交、查分、复用题库。
 
 子命令:
   dump      抓取题目，写入 state/quiz/quizzes.json 与 state/quiz/quiz-readable.txt
   solve     调用 [llm] 配置的接口自动作答，写入 state/quiz/answers.json
-  submit    按 answers.json 提交（仅未完成的测验）
+  submit    按 answers.json 提交，仅处理未完成的测验
   peek      查看已有批阅结果
   bank      查看或清空题库缓存
 
@@ -135,24 +200,29 @@ export const HELP = {
   --only=N    只处理第 N 份测验（dump/solve/submit/peek 都支持）
   -h, --help  显示本帮助
 
-题库缓存:
+说明:
   solve 会把答过的题存入 state/quiz/qbank.json，再次作答同一门课时直接复用，无需调用接口。
   选项类题目保存的是选项文本，复用时会按文本反查当前选项，选项顺序变化也不会匹配错误。
 
 示例:
   node src/quiz.mjs dump
   node src/quiz.mjs solve --only=0
-  node src/quiz.mjs bank`,
+  node src/quiz.mjs bank
+  node src/quiz.mjs submit`,
 
-  'solve.mjs': `用法: node src/solve.mjs [--only=N] [--types=choice,judge]
+  'solve.mjs': `用法: node src/solve.mjs [选项]
 
-自动答题。读 state/quizzes.json，调 state/config.toml 里 [llm] 的接口，
-结果写入 state/answers.json。
+调用 [llm] 配置的接口自动作答，写入 state/quiz/answers.json。
+等同于 node src/quiz.mjs solve。
 
 选项:
-  --only=N            只做第 N 份测验
-  --types=a,b,c       限定题型 choice/multi/judge/fill/essay
-  -h, --help          显示本帮助`,
+  --only=N     只处理第 N 份测验
+  --no-cache   忽略题库缓存，全部重新调用接口
+  -h, --help   显示本帮助
+
+示例:
+  node src/solve.mjs
+  node src/solve.mjs --no-cache`,
 };
 
 /** 参数里出现 -h/--help 就打印帮助并退出 */

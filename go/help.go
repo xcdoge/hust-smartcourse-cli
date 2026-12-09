@@ -4,19 +4,22 @@ import "fmt"
 
 // 每个命令的详细帮助。hsc <命令> --help 打印对应文本。
 // hsc help <命令> 走同一份数据，避免两处内容不一致。
+//
+// 统一结构：用法 / 说明 / 选项（或子命令、参数）/ 示例，句末不加句号的地方保持原样。
 var commandHelp = map[string]string{
-	"login": `用法: hsc login [--pw] [--qr]
+	"login": `用法: hsc login [选项]
 
-登录。默认扫码；加 --pw 走账号密码。
-执行前会先检查现有会话，仍然有效时直接返回，不用白扫一次二维码。
+登录课程平台。默认扫码，加 --pw 改用账号密码。
+执行前先检查现有会话，仍然有效时直接返回，不会白扫一次二维码。
+扫码成功后 cookie 写入 state/auth/cookies.json。
 
 选项:
   --qr, -q        扫码登录（默认）
   --pw, -p        账号密码登录
   --force, -f     已有会话也强制重新登录
-  --manual        --pw 时生效：不自动识别验证码，只取图
-  --code=NNNN     --pw --manual 时生效：手动指定验证码
-  --phone-code=N  设备指纹变化时的动态验证码
+  --manual        --pw 时生效，不自动识别验证码，只保存图片
+  --code=NNNN     --pw --manual 时生效，指定验证码
+  --phone-code=N  设备指纹变化时平台要求的动态验证码
   -h, --help      显示本帮助
 
 示例:
@@ -25,30 +28,22 @@ var commandHelp = map[string]string{
   hsc login --pw --manual --code=5x9r
   hsc login --pw --phone-code=xxxxxx
 
-旧名 hsc login-qr / hsc login-pw 仍然可用，等价于 hsc login / hsc login --pw`,
+旧名 hsc login-qr 与 hsc login-pw 等价于 hsc login 与 hsc login --pw`,
 
-	"login-qr": `用法: hsc login-qr（等价于 hsc login）
+	"login-qr": `用法: hsc login-qr
 
-注意：新写法是 hsc login，本命令作为旧名保留。`,
+旧名，等价于 hsc login。
+新写法是 hsc login，本命令仅保留兼容。`,
 
-	"login-qr-old": `用法: hsc login-qr
+	"login-pw": `用法: hsc login-pw
 
-扫码登录。二维码写到 state/auth/login-qr.png，用企业微信扫。
-登录成功后 cookie 存到 state/auth/cookies.json。
-
-选项:
-  -h, --help   显示本帮助
-
-示例:
-  hsc login-qr`,
-
-	"login-pw": `用法: hsc login-pw（等价于 hsc login --pw）
-
-注意：新写法是 hsc login --pw，本命令作为旧名保留。`,
+旧名，等价于 hsc login --pw。
+新写法是 hsc login --pw，本命令仅保留兼容。`,
 
 	"check": `用法: hsc check
 
-检查当前会话是否有效，打印课程页大小和章节数。
+检查当前会话是否有效，打印课程页大小与章节数。
+会话失效时返回非零退出码。
 
 选项:
   -h, --help   显示本帮助
@@ -56,15 +51,13 @@ var commandHelp = map[string]string{
 示例:
   hsc check`,
 
-	"logout": `用法: hsc logout [--all]
+	"logout": `用法: hsc logout [选项]
 
-清除登录态，并通知 CAS 注销。
-
-默认只删 state/auth/cookies.json，保留加密凭据。
-加 --all 连凭据一起删。
+清除本地登录态，并通知 CAS 注销。
+默认只删 state/auth/cookies.json，保留加密凭据；加 --all 连凭据一起删。
 
 选项:
-  --all, -a    同时删除 state/auth/cred.enc.json 和 state/auth/cred.txt
+  --all, -a    同时删除 state/auth/cred.enc.json 与 state/auth/cred.txt
   -h, --help   显示本帮助
 
 示例:
@@ -76,22 +69,22 @@ var commandHelp = map[string]string{
 不带子命令时显示本帮助。
 
 账号密码加密管理。加密用 AES-256-GCM，密钥由 scrypt 从机器信息派生，
-换机器或换用户就解不开。
+换机器或换用户就无法解密。
 
 子命令:
   save <学号> <密码>   加密保存到 state/auth/cred.enc.json
-  show                显示已保存的账号（密码打码）
-  status              查看凭据文件状态、能否解密
+  show                显示已保存的账号，密码打码
+  status              查看凭据文件状态与能否解密
   forget              删除已保存的凭据
 
 选项:
   -h, --help   显示本帮助
 
 示例:
-  hsc cred save 2026xxxxxx 你的密码
+  hsc cred save 2026xxxxxx
   hsc cred status`,
 
-	"config": `用法: hsc config <show|init>
+	"config": `用法: hsc config <子命令>
 
 不带子命令时显示本帮助。
 
@@ -112,7 +105,7 @@ var commandHelp = map[string]string{
   timeout_seconds  请求超时
 
   [quiz]
-  auto_submit      solve 完是否直接交卷
+  auto_submit      solve 完成后是否直接交卷
   types            参与作答的题型 choice/multi/judge/fill/essay
   delay_ms         每题间隔
   retries          单题重试次数
@@ -124,17 +117,18 @@ var commandHelp = map[string]string{
   hsc config
   hsc config init`,
 
-	"init": `用法: hsc init [序号|课程链接] [--refresh]
+	"init": `用法: hsc init [序号|课程链接] [选项]
 
-选课。不带参数时列出账号下的所有课程。
+列出课程并选课。不带参数时只列出课程列表。
+选课后自动抓取课程结构，并扫描练习题。
 
 参数:
-  序号          选第 N 门课，自动抓取课程结构并扫描练习题
-  课程链接      从 URL 里解析 courseid / clazzid / cpi，同样会抓取并扫描
+  序号          选择第 N 门课
+  课程链接      从链接中解析 courseid / clazzid / cpi
 
 选项:
-  --no-scan       只抓结构，不扫描练习题（大课程能省一分钟）
-  --refresh, -r   强制重新拉课程列表（列表本来每次都会刷新）
+  --no-scan       只抓结构，不扫描练习题（大课程可省时间）
+  --refresh, -r   强制重新拉取课程列表
   -h, --help      显示本帮助
 
 示例:
@@ -144,7 +138,7 @@ var commandHelp = map[string]string{
 
 	"course": `用法: hsc course
 
-抓取当前课程的章节、视频、文档、测验，写入 state/course/course.json。
+抓取当前课程的章节、视频、文档与测验，写入 state/course/course.json。
 课程或班级变更后需重新执行。
 
 选项:
@@ -155,8 +149,8 @@ var commandHelp = map[string]string{
 
 	"scan": `用法: hsc scan
 
-扫描每个章节的全部 tab（学习材料 + 练习题），把结果写到 state/course/scan.json。
-比 course 更全，能看到练习题这类非视频任务点。
+扫描每个章节的全部 tab（学习材料与练习题），写入 state/course/scan.json。
+比 course 更完整，能发现练习题这类非视频任务点。
 
 选项:
   -h, --help   显示本帮助
@@ -164,30 +158,32 @@ var commandHelp = map[string]string{
 示例:
   hsc scan`,
 
-	"play": `用法: hsc play [--all] [--id=N] [--speed=N] [--tick=N] [--limit=N] [--objectid=X] [--dry] [--debug]
+	"play": `用法: hsc play [选项]
 
-播放视频任务点。每次上报推进 speed*tick 秒，两次上报的间隔为 tick 秒。
-服务端判过点在 duration-2，别把速度调太高，会被判刷量。
+播放视频任务点。每次上报推进 speed×tick 秒，两次上报的间隔为 tick 秒。
+支持倍速的课程默认按 10 倍推进；otherInfo 标记 rt_1 的任务点限 1 倍速，会自动降速。
+判过点在 duration-2 秒处，进度必须单调递增，否则服务端判定为非法跳转。
 
 选项:
   --all           处理全部未通过的视频（默认只处理一个）
-  --id=N          临时切换到第 N 门课，再开始播放
-  --speed=N       倍速，默认 10，上限也是 10（超过按 10 处理；限速课仍为 1）
+  --id=N          临时切换到第 N 门课
+  --speed=N       倍速，默认 10，上限 10；限速任务点仍按 1 倍
   --tick=N        上报间隔秒数，默认 10
   --limit=N       最多处理 N 个视频
-  --objectid=X    只处理指定视频
+  --objectid=X    只处理指定任务点
   --dry           只打印计划，不实际上报
-  --debug         打印 uid、rt、进度和服务端原始返回
+  --debug         打印 uid、rt、进度与服务端原始返回
   -h, --help      显示本帮助
 
 示例:
-  hsc play --all --speed=10 --tick=10
-  hsc play --id=3 --all --speed=10
+  hsc play --all
+  hsc play --all --speed=5 --tick=10
+  hsc play --id=3 --all
   hsc play --limit=1 --debug`,
 
-	"doc": `用法: hsc doc [--all] [--limit=N] [--id=N]
+	"doc": `用法: hsc doc [选项]
 
-完成文档和图片任务点（打开即算完成）。
+完成文档与图片任务点。打开即算完成，不产生观看时长。
 
 选项:
   --all         处理全部未完成的文档
@@ -198,16 +194,16 @@ var commandHelp = map[string]string{
 示例:
   hsc doc --all`,
 
-	"quiz": `用法: hsc quiz <dump|solve|submit|peek|bank> [--id=N] [--only=N]
+	"quiz": `用法: hsc quiz <子命令> [选项]
 
 不带子命令时显示本帮助。
 
-测验与练习题。
+章节测验与练习题的五步流程：抓取、作答、提交、查分、复用题库。
 
 子命令:
   dump      抓取题目，写入 state/quiz/quizzes.json 与 state/quiz/quiz-readable.txt
   solve     调用 [llm] 配置的接口自动作答，写入 state/quiz/answers.json
-  submit    按 answers.json 提交（仅未完成的测验）
+  submit    按 answers.json 提交，仅处理未完成的测验
   peek      查看已有批阅结果
   bank      查看或清空题库缓存
 
@@ -216,7 +212,7 @@ var commandHelp = map[string]string{
   --only=N    只处理第 N 份测验（dump/solve/submit/peek 都支持）
   -h, --help  显示本帮助
 
-题库缓存:
+说明:
   solve 会把答过的题存入 state/quiz/qbank.json，再次作答同一门课时直接复用，无需调用接口。
   选项类题目保存的是选项文本，复用时会按文本反查当前选项，选项顺序变化也不会匹配错误。
 
@@ -229,8 +225,8 @@ var commandHelp = map[string]string{
 
 	"captcha-test": `用法: hsc captcha-test
 
-用 data/captcha-model.json 里的标注样本测验证码识别准确率。
-改识别算法后用它确认没退化。
+用 data/captcha-model.json 里的标注样本测试验证码识别准确率。
+修改识别算法后用它确认没有退化。
 
 选项:
   -h, --help   显示本帮助

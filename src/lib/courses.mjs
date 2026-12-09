@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { CookieJar, follow } from './http.mjs';
 import { STATE, COOKIES, SMART_ORIGIN, stateFile} from './const.mjs';
-import { logln } from './lib/color.mjs';
+import { logln } from './color.mjs';
 
 const LIST_FILE = stateFile('courses.json');
 const TARGET_FILE = stateFile('target.json');
