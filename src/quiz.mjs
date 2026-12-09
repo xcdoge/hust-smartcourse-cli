@@ -11,7 +11,7 @@ import { parseQuiz } from './lib/quiz-parse.mjs';
 
 // --id=N：先切课程再重放自身（const.mjs 在 import 时读 target，必须换进程）
 import { maybeHelp } from './lib/help.mjs';
-import { green, red } from './lib/color.mjs';
+import { bold, cyan, dim, green, magenta, red, yellow } from './lib/color.mjs';
 maybeHelp('quiz');
 
 const __idArg = process.argv.slice(2).find((a) => a.startsWith('--id='));
@@ -55,6 +55,21 @@ function ensureSession() {
   _loaded = true;
 }
 let _course = null;
+function kindColor(kind) {
+  switch (kind) {
+    case 'choice':
+      return cyan(kind);
+    case 'multi':
+      return magenta(kind);
+    case 'judge':
+      return yellow(kind);
+    case 'fill':
+      return green(kind);
+    default:
+      return dim(kind);
+  }
+}
+
 function getCourse() {
   if (_course) return _course;
   if (!fs.existsSync(stateFile('course.json'))) throw new Error('缺少 state/course.json，先执行 node src/course.mjs');

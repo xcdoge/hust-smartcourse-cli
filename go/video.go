@@ -201,7 +201,7 @@ func playOne(c *Client, t Target, v VideoPoint, speed float64, tickSec float64, 
 	if speedLimited(v.OtherInfo) {
 		tag = yellow("限 1 倍速")
 	}
-	logf("%s  %.0fs  rt=%.2f  %s", truncate(v.Title, 40), dur, rt, tag)
+	logf("%s  %s  rt=%.2f  %s", bold(truncate(v.Title, 40)), dim(fmt.Sprintf("%.0fs", dur)), rt, tag)
 
 	// 限速课倍速没用，直接按 1 倍跑，别让用户白等一晚上
 	if speedLimited(v.OtherInfo) && speed > 1 {

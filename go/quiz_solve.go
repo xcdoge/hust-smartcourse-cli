@@ -93,7 +93,7 @@ func cmdQuizSolve(args []string) error {
 					raw, _ := jsonMarshal(cached)
 					answers[key][qq.QID] = Answer(raw)
 					ok++
-					logf("  %s %s -> %s（题库）", qq.QID, kind, fmtAns(cached))
+					logf("  %s %s -> %s（题库）", dim(qq.QID), kindColor(kind), bold(fmtAns(cached)))
 					continue
 				}
 			}

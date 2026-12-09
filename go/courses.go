@@ -195,9 +195,9 @@ func printCourseList(list []CourseItem, current Target) {
 		if name == "" {
 			name = "(未命名 " + it.CourseID + ")"
 		}
-		line := padDisplay(fmt.Sprint(it.Index), 6) +
-			padDisplay(trimDisplay(name, nameW), nameW+2) +
-			padDisplay(trimDisplay(it.Teacher, teacherW), teacherW+2)
+		line := dim(padDisplay(fmt.Sprint(it.Index), 6)) +
+			bold(padDisplay(trimDisplay(name, nameW), nameW+2)) +
+			dim(padDisplay(trimDisplay(it.Teacher, teacherW), teacherW+2))
 		if it.CourseID == current.CourseID {
 			line += green("← 当前")
 		}

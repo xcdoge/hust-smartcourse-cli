@@ -115,6 +115,22 @@ const solveSystemPrompt = `你在完成一份课程测验。只输出答案本�
 填空：输出 JSON 数组，每个空一项，如 ["word1","word2"]
 简答：输出一段不超过 80 字的回答`
 
+// kindColor 题型配色：单选青、多选品红、判断黄、填空绿、简答暗灰
+func kindColor(kind string) string {
+	switch kind {
+	case "choice":
+		return cyan(kind)
+	case "multi":
+		return magenta(kind)
+	case "judge":
+		return yellow(kind)
+	case "fill":
+		return green(kind)
+	default:
+		return dim(kind)
+	}
+}
+
 // questionKind 把题型归一成 choice / multi / judge / fill / essay
 func questionKind(q Question) string {
 	label := q.TypeLabel

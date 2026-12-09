@@ -1,9 +1,6 @@
 package main
 
-import (
-	"fmt"
-	"strings"
-)
+import "fmt"
 
 // 每个命令的详细帮助。hsc <命令> --help 打印对应文本。
 // hsc help <命令> 走同一份数据，避免两处内容不一致。
@@ -266,6 +263,6 @@ func printCommandHelp(cmd string) bool {
 	if !ok {
 		return false
 	}
-	fmt.Println(strings.TrimRight(text, "\n"))
+	fmt.Println(renderHelp(text))
 	return true
 }

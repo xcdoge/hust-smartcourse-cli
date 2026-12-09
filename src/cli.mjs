@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
 import { spawnSync } from 'node:child_process';
-import { bold, cyan, dim, red } from './lib/color.mjs';
+import { bold, brightCyan, cyan, dim, red } from './lib/color.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const SRC = path.join(ROOT, 'src');
@@ -34,7 +34,7 @@ const COMMANDS = {
 };
 
 const USAGE = [
-  `hsc-node ${pkg.version}  智慧华中大课程平台任务点自动化`,
+  brightCyan(bold(`hsc-node ${pkg.version}`)) + '  ' + dim('智慧华中大课程平台任务点自动化'),
   '',
   '用法: node src/cli.mjs <命令> [参数]',
   '',

@@ -6,6 +6,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadConfig, maskKey, CONFIG_PATH } from './lib/config.mjs';
+import { bold, cyan, dim, green, magenta, yellow } from './lib/color.mjs';
+
+const kindColor = (k) =>
+  ({ choice: cyan, multi: magenta, judge: yellow, fill: green }[k] || dim)(k);
 import { loadBank, saveBank, answerFromBank, storeAnswer } from './lib/bank.mjs';
 import { stateFile } from './lib/const.mjs';
 
@@ -214,7 +218,7 @@ export async function runSolve() {
           hits++;
           answers[key][qq.qid] = cached;
           ok++;
-          console.log(`  ${qq.qid} ${kind} -> ${Array.isArray(cached) ? JSON.stringify(cached) : cached}（题库）`);
+          console.log(`  ${dim(qq.qid)} ${kindColor(kind)} -> ${bold(Array.isArray(cached) ? JSON.stringify(cached) : cached)}（题库）`);
           continue;
         }
       }
@@ -224,7 +228,7 @@ export async function runSolve() {
         answers[key][qq.qid] = ans;
         storeAnswer(bank, qq, kind, ans);
         ok++;
-        console.log(`  ${qq.qid} ${kind} -> ${Array.isArray(ans) ? JSON.stringify(ans) : ans}`);
+        console.log(`  ${dim(qq.qid)} ${kindColor(kind)} -> ${bold(Array.isArray(ans) ? JSON.stringify(ans) : ans)}`);
       } catch (e) {
         failed++;
         console.log(`  ${qq.qid} ${String(e.message || e).slice(0, 80)}`);

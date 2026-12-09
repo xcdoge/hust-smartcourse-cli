@@ -20,14 +20,18 @@ func initColor() {
 }
 
 const (
-	ansiReset   = "\x1b[0m"
-	ansiBold    = "\x1b[1m"
-	ansiDim     = "\x1b[2m"
-	ansiRed     = "\x1b[31m"
-	ansiGreen   = "\x1b[32m"
-	ansiYellow  = "\x1b[33m"
-	ansiMagenta = "\x1b[35m"
-	ansiCyan    = "\x1b[36m"
+	ansiReset         = "\x1b[0m"
+	ansiBold          = "\x1b[1m"
+	ansiDim           = "\x1b[2m"
+	ansiRed           = "\x1b[31m"
+	ansiGreen         = "\x1b[32m"
+	ansiYellow        = "\x1b[33m"
+	ansiMagenta       = "\x1b[35m"
+	ansiCyan          = "\x1b[36m"
+	ansiBrightCyan    = "\x1b[96m"
+	ansiBrightGreen   = "\x1b[92m"
+	ansiBrightYellow  = "\x1b[93m"
+	ansiBrightMagenta = "\x1b[95m"
 )
 
 func paint(code, s string) string {
@@ -44,6 +48,15 @@ func cyan(s string) string    { return paint(ansiCyan, s) }
 func bold(s string) string    { return paint(ansiBold, s) }
 func dim(s string) string     { return paint(ansiDim, s) }
 func magenta(s string) string { return paint(ansiMagenta, s) }
+
+func brightCyan(s string) string    { return paint(ansiBrightCyan, s) }
+func brightGreen(s string) string   { return paint(ansiBrightGreen, s) }
+func brightYellow(s string) string  { return paint(ansiBrightYellow, s) }
+func brightMagenta(s string) string { return paint(ansiBrightMagenta, s) }
+
+// heading 段落标题：加粗 + 亮青
+// 注意要拼成一个 CSI 序列（[1;96m），不能把两个序列粘起来
+func heading(s string) string { return paint("[1;96m", s) }
 
 // progressBar 仿 zhs 的进度条：[####      ] 99.5%
 // 填充青色、未填暗灰、百分比白色（满 100% 转绿）
