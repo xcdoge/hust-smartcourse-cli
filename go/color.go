@@ -14,25 +14,37 @@ import (
 var useColor bool
 
 func initColor() {
-	switch strings.ToLower(strings.TrimSpace(os.Getenv("HSC_COLOR"))) {
+	mode := strings.ToLower(strings.TrimSpace(os.Getenv("HSC_COLOR")))
+	noColorEnv := os.Getenv("NO_COLOR")
+	reason := ""
+
+	switch mode {
 	case "always", "1", "true", "yes":
 		useColor = true
-		return
+		reason = "HSC_COLOR"
 	case "never", "0", "false", "no":
 		useColor = false
-		return
+		reason = "HSC_COLOR"
+	default:
+		if noColorEnv != "" {
+			// 很多环境（CI、部分终端、agent 沙箱）会统一设置 NO_COLOR
+			useColor = false
+			reason = "NO_COLOR"
+		} else {
+			tty := isTerminal()
+			vt := false
+			if tty {
+				vt = enableVT()
+			}
+			useColor = tty && vt
+			reason = fmt.Sprintf("tty=%v vt=%v", tty, vt)
+		}
 	}
-	if os.Getenv("NO_COLOR") != "" {
-		useColor = false
-		return
+
+	if os.Getenv("HSC_DEBUG_COLOR") != "" {
+		fmt.Fprintf(os.Stderr, "[hsc] color=%v reason=%s NO_COLOR=%q stdout=%s\n",
+			useColor, reason, noColorEnv, describeStdout())
 	}
-	// 不能用 Stat 判 ModeCharDevice：ConPTY / Windows Terminal 下 stdout
-	// 可能不是字符设备，但控制台照样吃 ANSI。交给平台判断。
-	if !isTerminal() {
-		return
-	}
-	// 老 conhost 需要显式打开 VT；打不开就别输出转义序列，免得变成乱码
-	useColor = enableVT()
 }
 
 const (

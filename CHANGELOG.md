@@ -16,6 +16,7 @@
 
 - 终端识别改用 `GetConsoleMode`，Windows Terminal / ConPTY 下也能上色
 - `SetConsoleMode` 打不开 VT 时不输出转义序列，老 conhost 不会出现乱码
+- `HSC_DEBUG_COLOR=1` 打印配色决策原因（`NO_COLOR` 环境变量常导致不上色）
 
 变更
 

@@ -3,6 +3,7 @@
 package main
 
 import (
+	"os"
 	"syscall"
 	"unsafe"
 )
@@ -36,6 +37,18 @@ func isTerminal() bool {
 	var mode uint32
 	r, _, _ := procGetConsoleMode.Call(h, uintptr(unsafe.Pointer(&mode)))
 	return r != 0
+}
+
+// describeStdout 调试用：stdout 是不是字符设备
+func describeStdout() string {
+	fi, err := os.Stdout.Stat()
+	if err != nil {
+		return "stat-error"
+	}
+	if fi.Mode()&os.ModeCharDevice != 0 {
+		return "chardev"
+	}
+	return "pipe/file"
 }
 
 // enableVT 打开 ANSI 转义支持，成功返回 true
