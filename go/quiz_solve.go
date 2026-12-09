@@ -119,7 +119,7 @@ func cmdQuizSolve(args []string) error {
 	if err := saveBank(bank); err != nil {
 		return err
 	}
-	logf("作答 %d 题，成功 %d（题库命中 %d），失败 %d，答案已写入 state/quiz/answers.json", total, ok, hits, failed)
+	logf("作答 %d 题，成功 %d（题库复用 %d），失败 %d，答案已写入 state/quiz/answers.json", total, ok, hits, failed)
 
 	if cfg.Quiz.AutoSubmit && only < 0 {
 		logf("开始交卷")

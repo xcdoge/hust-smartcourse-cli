@@ -52,7 +52,7 @@ const USAGE = [
   '  ' + cyan('scan'.padEnd(13)) + '扫描每章全部 tab，包含练习题',
   '',
   bold('任务点'),
-  '  ' + cyan('play'.padEnd(13)) + '刷视频（--all --speed=N --tick=N --id=N）',
+  '  ' + cyan('play'.padEnd(13)) + '播放视频（--all --speed=N --tick=N --id=N）',
   '  ' + cyan('doc'.padEnd(13)) + '文档与图片任务点',
   '  ' + cyan('quiz'.padEnd(13)) + '测验 dump|solve|submit|peek|bank',
   '',

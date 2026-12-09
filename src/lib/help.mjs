@@ -97,7 +97,7 @@ export const HELP = {
 
   play: `用法: node src/play.mjs [--all] [--id=N] [--objectid=X] [--speed=N] [--tick=N] [--dry]
 
-刷视频任务点。每次上报推进 speed*tick 秒，间隔 tick 秒。
+播放视频任务点。每次上报推进 speed*tick 秒，两次上报的间隔为 tick 秒。
 
 选项:
   --all           处理全部未通过的视频
@@ -124,16 +124,25 @@ export const HELP = {
 测验与练习题。
 
 子命令:
-  dump      抓题，写 state/quizzes.json
-  solve     调 [llm] 配置的接口自动作答（支持题库缓存）
-  submit    按 answers.json 交卷
-  peek      查看批阅结果
+  dump      抓取题目，写入 state/quiz/quizzes.json 与 state/quiz/quiz-readable.txt
+  solve     调用 [llm] 配置的接口自动作答，写入 state/quiz/answers.json
+  submit    按 answers.json 提交（仅未完成的测验）
+  peek      查看已有批阅结果
   bank      查看或清空题库缓存
 
 选项:
   --id=N      临时切换到第 N 门课
-  --only=N    只处理第 N 份测验
-  -h, --help  显示本帮助`,
+  --only=N    只处理第 N 份测验（dump/solve/submit/peek 都支持）
+  -h, --help  显示本帮助
+
+题库缓存:
+  solve 会把答过的题存入 state/quiz/qbank.json，再次作答同一门课时直接复用，无需调用接口。
+  选项类题目保存的是选项文本，复用时会按文本反查当前选项，选项顺序变化也不会匹配错误。
+
+示例:
+  node src/quiz.mjs dump
+  node src/quiz.mjs solve --only=0
+  node src/quiz.mjs bank`,
 
   'solve.mjs': `用法: node src/solve.mjs [--only=N] [--types=choice,judge]
 

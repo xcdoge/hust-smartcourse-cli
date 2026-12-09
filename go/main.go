@@ -32,7 +32,7 @@ func usage() {
 
 	fmt.Println()
 	fmt.Println(bold("任务点"))
-	fmt.Println(kw("play", "刷视频（--all --speed=N --tick=N --id=N）"))
+	fmt.Println(kw("play", "播放视频（--all --speed=N --tick=N --id=N）"))
 	fmt.Println(kw("doc", "文档与图片任务点"))
 	fmt.Println(kw("quiz", "测验 dump|solve|submit|peek|bank"))
 
