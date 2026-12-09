@@ -216,7 +216,9 @@ GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o ../dist/hsc-win
 GOOS=linux   GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o ../dist/hsc-linux-amd64 .
 GOOS=darwin  GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o ../dist/hsc-darwin-arm64 .
 GOOS=darwin  GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o ../dist/hsc-darwin-amd64 .
-# 3. 打源码包（排除 state/ dist/ .git/ *.exe）
+# 3. 打源码包（排除 state/ dist/ .git/ *.exe *.log）
+python tools/pack.py vX.Y.Z   # 顶层目录固定为 hust-smartcourse-cli-vX.Y.Z
+                              # 别手工 zip，之前出过顶层目录叫 stage/ 的包
 # 4. git tag -a vX.Y.Z
 ```
 
