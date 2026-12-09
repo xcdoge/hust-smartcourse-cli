@@ -22,7 +22,7 @@ func cmdLogout(args []string) error {
 	if err := jar.Load(); err == nil && jar.Count() > 0 {
 		c := newClient(jar)
 		if resp, _, _, err := c.Follow(casURL+"/logout", nil); err == nil {
-			fmt.Printf("已注销 CAS 会话 (HTTP %d)\n", resp.StatusCode)
+			outf("已注销 CAS 会话（HTTP %d）", resp.StatusCode)
 		}
 	}
 
@@ -47,12 +47,12 @@ func cmdLogout(args []string) error {
 	}
 
 	if len(removed) == 0 {
-		fmt.Println("无登录态可清除")
+		outln("无登录态可清除")
 		return nil
 	}
-	fmt.Println("已清除: " + joinStrings(removed, ", "))
+	outln("已清除：" + joinStrings(removed, "、"))
 	if !all {
-		fmt.Println("凭据保留，下次 login-pw 可直接用；要一并删除用 --all")
+		fmt.Println("凭据保留，清除时加 --all")
 	}
 	return nil
 }

@@ -71,6 +71,11 @@ func runCommand(args []string) error {
 		}
 	}
 
+	// 不认识的选项直接报错，静默忽略会让拼写错误看起来像"没生效"
+	if err := validateFlags(cmd, rest); err != nil {
+		return err
+	}
+
 	switch cmd {
 	case "login":
 		return cmdLogin(rest)

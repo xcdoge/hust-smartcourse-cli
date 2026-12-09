@@ -18,7 +18,7 @@ func cmdCred(args []string) error {
 			if err := saveCreds(u, p); err != nil {
 				return err
 			}
-			fmt.Printf("已保存 state/%s (账号 %s)\n", encCredFile, maskUser(u))
+			outf("已保存 state/auth/%s（账号 %s）", encCredFile, maskUser(u))
 			return nil
 		}
 		ok, err := migratePlainCreds()
@@ -39,7 +39,9 @@ func cmdCred(args []string) error {
 		if c.Source == "enc" {
 			src = "加密文件"
 		}
-		fmt.Printf("来源: %s\n账号: %s\n密码: %s\n", src, c.Username, c.Password)
+		outf("来源：%s", src)
+		fmt.Println("账号: " + c.Username)
+		fmt.Println("密码: " + c.Password)
 		return nil
 	case "", "status":
 		return credStatus()
@@ -68,7 +70,7 @@ func credStatus() error {
 			fmt.Printf("  保存于 %s  账号 %s\n", cf.SavedAt, cf.User)
 			fmt.Println("  可解密 : 是")
 		} else {
-			fmt.Println("  可解密 : 否（换机器/换用户/被改过）")
+			fmt.Println("  可解密 : 否（换机器或换用户后不可解）")
 		}
 	}
 	return nil
