@@ -18,17 +18,16 @@
 
 | 实现 | 目录 | 依赖 | 说明 |
 | --- | --- | --- | --- |
-| Go 版 | `go/` | 无 | 编译为约 8 MB 单文件，下载即用 |
+| Go 版（推荐） | `go/` | 无 | 编译为约 8 MB 单文件，下载即用 |
 | Node 版 | `src/` | Node 18 以上 | 参考实现，改动文案与验证协议较快 |
 
 两者共用同一个 `state/` 目录，加密凭据格式一致，可以交替使用，不需要重新登录。
 
 ## 安装
 
-### Go 版
+### Go 版（推荐）
 
-从 [Releases](https://github.com/xcdoge/hust-smartcourse-cli/releases) 下载对应平台的 `hsc-*` 文件，
-重命名为 `hsc`（Windows 为 `hsc.exe`）后放入 PATH。
+从 [Releases](https://github.com/xcdoge/hust-smartcourse-cli/releases) 下载对应平台的 `hsc-*` 文件即可使用。
 
 双击 exe 会进入交互模式：打印用法后停在 `hsc>` 提示符，输入命令回车执行，输入 `q` 退出，
 因此窗口不会一闪而过。在终端中带参数执行时是普通命令行：`hsc.exe play --all`。
@@ -40,7 +39,7 @@ cd go
 go build -trimpath -ldflags="-s -w" -o hsc.exe .
 ```
 
-### Node 版
+### Node 版（仅供参考，不推荐）
 
 ```bash
 git clone https://github.com/xcdoge/hust-smartcourse-cli.git
@@ -61,7 +60,7 @@ Node 18 以下会报错，因为用到内置 `fetch` 与 `AbortSignal.timeout`�
 
 exe 使用自签名证书签名，Windows 默认不信任该根证书。消除提示的方法：下载 `hsc-codesign.cer`，
 双击安装到「受信任的根证书颁发机构（当前用户）」。不安装也可使用，
-在 SmartScreen 中依次选择「更多信息」与「仍要运行」。
+在 SmartScreen 中依次选择「更多信息」与「仍要运行」即可。
 
 ## 快速开始
 
@@ -172,22 +171,19 @@ hsc play --help
 hsc help play
 ```
 
-选项只认长写法，不提供 `-h`、`-q`、`-p` 这类短选项。写了表中没有的选项会直接报错并提示查看帮助，
-不会静默忽略，因为静默忽略会让拼写错误看起来像是没有生效。
-
 ## 输出约定
 
 - 运行时输出带 `[HH:MM:SS]` 前缀；表格、帮助文本与报错不带
 - 颜色用于区分状态：完成=绿、错误=红、警告=黄、信息与表头=青、跳过=暗灰
-- 颜色没有开关。输出到终端时上色，管道或重定向时自动退化为纯文本，写入日志文件时也去色
+- 输出到终端时上色，管道或重定向时自动退化为纯文本，写入日志文件时也去色
 
 ## 视频倍速
 
 课程是否允许倍速取决于 `otherInfo` 字段。标记 `rt_0.9` 与 `rt_d` 的任务点不受限制；
 标记 `rt_1` 的任务点由服务端校验进度与真实流逝时间，只能按 1 倍速。
 
-支持倍速的任务点默认按 10 倍推进，`--speed` 只能下调，超过 10 会被夹到 10。
-限速任务点会自动降到 1 倍，传 `--speed` 也不会生效，因此不会出现跑了整晚却被判无效的情况。
+支持倍速的任务点默认按 10 倍推进，`--speed` 只能下调，超过 10 会被夹到 10（测试最高为 10 倍速，不保证更高倍速无异常，故限速）。
+限速任务点会自动降到 1 倍， `--speed` 无效。
 
 `course` 与 `play` 会直接标出结论，例如「全部支持倍速」「3 个限 1 倍速」。
 
@@ -199,9 +195,9 @@ hsc help play
 [llm]
 # 改成 true 才会真正调用接口
 enabled = false
-base_url = "https://api.openai.com/v1"
+base_url = "https://api.deepseek.com"
 api_key = ""
-model = "gpt-4o-mini"
+model = "deepseek-flash"
 temperature = 0.2
 max_tokens = 4096
 timeout_seconds = 60
@@ -221,10 +217,10 @@ retries = 2
 兼容 OpenAI 格式的服务均可使用。`hsc config` 查看当前值，`api_key` 以 * 代替。
 
 答过的题存入 `state/quiz/qbank.json`，再次作答同一门课时直接复用，几乎不产生接口调用。
-选项类题目保存的是选项文本而不是字母，因此老师调整选项顺序也不会匹配错误。
+选项类题目保存的是选项文本而不是字母，因此后台调整选项顺序也不会匹配错误。
 加 `--no-cache` 可跳过缓存重新提问，`hsc quiz bank --clear` 清空题库。
 
-简答题默认不参与作答，`types` 中没有 `essay`，因为这类题需要人工批改，作答也不计入成绩。
+简答题默认不参与作答，`types` 中不含 `essay` （因为这类题需要人工批改，作答也不计入成绩）。
 自动答案会合并进已有的 `answers.json`，不会覆盖手工填写的内容。
 
 未配置接口时，`solve` 会直接打印可复制的 `[llm]` 片段与文件路径。
@@ -240,7 +236,7 @@ retries = 2
 
 完整协议记录见 [docs/PROTOCOL.md](docs/PROTOCOL.md)，包含 CAS 登录、验证码、播放签名与交卷字段。
 
-## 实测
+## 实测数据
 
 | 课程类型 | 任务点 | 结果 |
 | --- | --- | --- |
@@ -261,7 +257,7 @@ retries = 2
 
 章节有两个 tab，练习题位于 `num=1` 那一页。执行 `hsc scan` 补齐。
 
-### 测验答案从哪里来
+### 测验答案来源
 
 程序不提供答案。`dump` 只负责抓取题目，`submit` 读取 `state/quiz/answers.json`，
 该文件由手工填写，或由 `solve` 调用接口生成。
@@ -281,8 +277,10 @@ retries = 2
 感谢 [智慧树自动化学习 cli](https://github.com/pjm314159/zhs) 与
 [hust-cli](https://gitcode.com/BingyanStudio/hust-cli) 提供的灵感。
 
+## 版本变化
+
+详见 [CHANGELOG.md](CHANGELOG.md)。
+
 ## License
 
 [MIT](LICENSE)
-
-版本变化见 [CHANGELOG.md](CHANGELOG.md)。
