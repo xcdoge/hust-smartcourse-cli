@@ -101,5 +101,11 @@ for (let i = 0; i < course.chapters.length; i++) {
   }
 }
 
-log(`完成 ${done}，跳过(已完成) ${skipped}，失败 ${failed}`);
+if (done === 0 && failed === 0 && skipped === 0) {
+  log('没有文档或图片任务点');
+} else if (done === 0 && failed === 0) {
+  log(`文档任务点已全部完成，跳过 ${skipped} 个`);
+} else {
+  log(`完成 ${done}，跳过 ${skipped}，失败 ${failed}`);
+}
 fs.writeFileSync(stateFile('doc-result.json'), JSON.stringify(results, null, 2));

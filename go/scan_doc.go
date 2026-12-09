@@ -53,11 +53,9 @@ func cmdScan() error {
 	if err := loadSession(c); err != nil {
 		return err
 	}
-	res, err := scanCourse(c, t)
-	if err != nil {
+	if _, err := scanCourse(c, t); err != nil {
 		return err
 	}
-	logf("扫描完成：%d 个附件，类型分布见 state/scan.json", len(res.Rows))
 	return nil
 }
 
@@ -120,18 +118,24 @@ func scanCourse(c *Client, t Target) (*ScanResult, error) {
 	if err := writeJSON(statePath("scan.json"), res); err != nil {
 		return nil, err
 	}
-	logf("附件类型统计：")
-	for k, v := range res.Types {
-		logf("  %s: %d", k, v)
-	}
-	nonMedia := 0
+	videos, docs, others := 0, 0, 0
 	for _, r := range res.Rows {
-		if !strings.Contains(r.Module, "insertvideo") && !strings.Contains(r.Module, "insertdoc") {
-			nonMedia++
+		switch {
+		case strings.Contains(r.Module, "insertvideo"):
+			videos++
+		case strings.Contains(r.Module, "insertdoc") || r.Type == "document":
+			docs++
+		default:
+			others++
 		}
 	}
-	logf("共 %d 个附件，其中非视频/文档 %d 个（已写 state/scan.json）", len(res.Rows), nonMedia)
+	logf("扫描完成：视频 %d 个、文档 %d 个、其他任务点 %d 个", videos, docs, others)
 	return &res, nil
+}
+
+// isDocPoint 判断扫描行是否属于文档/图片任务点
+func isDocPoint(r ScanRow) bool {
+	return strings.Contains(r.Module, "insertdoc") || r.Type == "document"
 }
 
 // cmdDoc 完成文档/图片任务点
@@ -154,9 +158,20 @@ func cmdDoc(args []string) error {
 	if err := loadSession(c); err != nil {
 		return err
 	}
+	total := 0
+	for _, r := range res.Rows {
+		if isDocPoint(r) {
+			total++
+		}
+	}
+	if total == 0 {
+		logf("没有文档或图片任务点（扫描到 %d 个附件）", len(res.Rows))
+		return nil
+	}
+
 	done, skipped, failed := 0, 0, 0
 	for _, r := range res.Rows {
-		if !strings.Contains(r.Module, "insertdoc") && r.Type != "document" {
+		if !isDocPoint(r) {
 			continue
 		}
 		if r.IsPassed && !force {
@@ -180,6 +195,11 @@ func cmdDoc(args []string) error {
 		}
 		sleepSec(0.25)
 	}
-	logf("完成 %d，跳过 %d，失败 %d", done, skipped, failed)
+	switch {
+	case done == 0 && failed == 0:
+		logf("文档任务点已全部完成，跳过 %d 个", skipped)
+	default:
+		logf("完成 %d，跳过 %d，失败 %d", done, skipped, failed)
+	}
 	return nil
 }

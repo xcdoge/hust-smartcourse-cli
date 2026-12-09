@@ -94,16 +94,7 @@ for (let i = 0; i < chapters.length; i++) {
   if ((i + 1) % 10 === 0) logln(`  已扫 ${i + 1}/${chapters.length}`);
 }
 
-logln('\n=== 卡片页标题分布 ===');
-for (const [k, v] of Object.entries(pageTitles).sort((a, b) => b[1] - a[1])) logln(`  ${k}: ${v}`);
-
-logln('\n=== 附件类型统计 ===');
-for (const [k, v] of Object.entries(typeCount).sort((a, b) => b[1] - a[1])) logln(`  ${k}: ${v}`);
-
-logln('\n=== 非视频/文档附件（重点） ===');
-for (const r of rows.filter((x) => !/insertvideo|insertdoc/.test(x.module))) {
-  logln(`  [${r.chapter} p${r.page} ${r.pageTitle}] ${r.module}/${r.type} ${r.worktype} ${r.title.slice(0, 40)} passed=${r.isPassed}`);
-}
-
+const nVideo = rows.filter((x) => /insertvideo/.test(x.module)).length;
+const nDoc = rows.filter((x) => /insertdoc/.test(x.module) || x.type === 'document').length;
 fs.writeFileSync(stateFile('scan.json'), JSON.stringify({ courseId: COURSE_ID, chapters: chapters.length, typeCount, pageTitles, rows }, null, 2));
-logln(`\n共 ${rows.length} 个附件，空页 ${emptyPages}，已写 state/scan.json`);
+logln(`扫描完成：视频 ${nVideo} 个、文档 ${nDoc} 个、其他任务点 ${rows.length - nVideo - nDoc} 个`);
