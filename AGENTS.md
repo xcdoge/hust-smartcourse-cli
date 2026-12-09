@@ -224,6 +224,27 @@ python tools/pack.py vX.Y.Z   # 顶层目录固定为 hust-smartcourse-cli-vX.Y.
 
 Windows 版用自签名证书签一下，证书是 `CN=xcdoge`，公钥放在 `dist/hsc-codesign.cer`。
 
+### 推送与 GitHub API
+
+本机翻墙客户端的端口会变（目前是 `127.0.0.1:7890`）。git **不读环境变量里的代理**，
+端口不对时表现为 `RPC failed; curl 56 Recv failure: Connection was reset`，
+而不是「连不上」。命令行传进去即可：
+
+```bash
+git -c http.proxy=http://127.0.0.1:7890 -c https.proxy=http://127.0.0.1:7890 push origin main
+```
+
+`curl` 走代理时还会因为 Windows schannel 的吊销检查失败：
+
+```
+schannel: CRYPT_E_REVOCATION_OFFLINE (0x80092013)
+```
+
+加 `--ssl-no-revoke` 跳过，Python 的 urllib 不受影响（用的是 OpenSSL）。
+
+往 release 里写正文要注意 CRLF：`\r\n` 原样提交会变成 `\r\r\n`，行数翻倍。
+提交前统一成 `\n`，写完从返回值回读一遍比对。
+
 ## 边界
 
 这个项目的用途是协议学习和个人课程自动化。改动时不要加：
