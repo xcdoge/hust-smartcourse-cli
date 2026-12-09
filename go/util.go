@@ -27,12 +27,24 @@ func encodeForm(m map[string]string) url.Values {
 
 func urlQueryEscape(s string) string { return url.QueryEscape(s) }
 
-func logf(format string, args ...any) {
+func logf(format string, args ...any) { logWith("", format, args...) }
+
+// 带颜色的变体：颜色只作用于终端，写进日志文件时保持纯文本
+func logOK(format string, args ...any)   { logWith(ansiGreen, format, args...) }
+func logWarn(format string, args ...any) { logWith(ansiYellow, format, args...) }
+func logErr(format string, args ...any)  { logWith(ansiRed, format, args...) }
+func logDim(format string, args ...any)  { logWith(ansiDim, format, args...) }
+
+func logWith(code, format string, args ...any) {
 	ts := time.Now().Format("15:04:05")
-	msg := fmt.Sprintf("["+ts+"] "+format, args...)
-	println(msg)
+	msg := fmt.Sprintf(format, args...)
+	line := dim("["+ts+"]") + " " + msg
+	if code != "" && useColor {
+		line = dim("["+ts+"]") + " " + paint(code, msg)
+	}
+	fmt.Fprintln(os.Stderr, line)
 	if f, err := os.OpenFile(statePath("gcli.log"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644); err == nil {
-		_, _ = f.WriteString(msg + "\n")
+		_, _ = f.WriteString("[" + ts + "] " + msg + "\n")
 		_ = f.Close()
 	}
 }

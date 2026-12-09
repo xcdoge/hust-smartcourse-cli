@@ -11,6 +11,7 @@ import { parseQuiz } from './lib/quiz-parse.mjs';
 
 // --id=N：先切课程再重放自身（const.mjs 在 import 时读 target，必须换进程）
 import { maybeHelp } from './lib/help.mjs';
+import { green, red } from './lib/color.mjs';
 maybeHelp('quiz');
 
 const __idArg = process.argv.slice(2).find((a) => a.startsWith('--id='));
@@ -275,12 +276,12 @@ async function submit() {
     if (!resp.data && /^\s*</.test(resp.text || '')) {
       const t = ((resp.text || '').match(/<title>([^<]*)<\/title>/) || [])[1] || '无标题';
       const why = /查看作业|已提交|已批阅/.test(resp.text) ? '作业已提交过，不能重复提交' : `平台返回 HTML 错误页（标题 ${t.trim()}）`;
-      console.log(`[${q.index}] 提交失败: ${why}`);
+      console.log(`[${q.index}] ${red('提交失败')}: ${why}`);
     } else if (ok) {
-      console.log(`[${q.index}] ${filled}/${q.questions.length} 题  已提交`);
+      console.log(`[${q.index}] ${filled}/${q.questions.length} 题  ${green('已提交')}`);
     } else {
       const why = resp.data?.msg || resp.data?.error || (resp.data ? '服务端返回 status=false' : `HTTP ${resp.status}`);
-      console.log(`[${q.index}] 提交失败: ${why}`);
+      console.log(`[${q.index}] ${red('提交失败')}: ${why}`);
     }
     results.push({ index: q.index, ok, filled, resp });
     await sleep(1500);

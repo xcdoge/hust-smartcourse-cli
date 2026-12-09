@@ -261,7 +261,7 @@ func cmdQuizDump() error {
 		}
 		// 平台对不同状态返回不同标题：查看作业=已提交，500=服务端异常
 		if strings.Contains(title, "已批阅") || strings.Contains(title, "查看作业") {
-			logf("  跳过（已提交） %s", truncate(r.Title, 24))
+			logDim("跳过（已提交） %s", truncate(r.Title, 24))
 			continue
 		}
 		if strings.TrimSpace(title) == "500" || len(html) < 3000 {
@@ -487,16 +487,16 @@ func cmdQuizSubmit(only int) error {
 			if regexp.MustCompile(`查看作业|已提交|已批阅`).MatchString(msg) {
 				reason = "作业已提交过，不能重复提交"
 			}
-			logf("[%d] 提交失败: %s", q.Index, reason)
+			logErr("[%d] 提交失败: %s", q.Index, reason)
 			continue
 		}
 		ok := strings.Contains(msg, `"status":true`) || strings.Contains(msg, "success")
 		if ok {
 			okCount++
-			logf("[%d] %d/%d 题  已提交", q.Index, filled, len(q.Questions))
+			logOK("[%d] %d/%d 题  已提交", q.Index, filled, len(q.Questions))
 		} else {
 			failCount++
-			logf("[%d] 提交失败: %s", q.Index, submitReason(msg))
+			logErr("[%d] 提交失败: %s", q.Index, submitReason(msg))
 		}
 		sleepSec(0.3)
 	}

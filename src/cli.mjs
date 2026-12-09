@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
 import { spawnSync } from 'node:child_process';
+import { bold, cyan, red } from './lib/color.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const SRC = path.join(ROOT, 'src');
@@ -36,7 +37,7 @@ const USAGE = `hsc-node ${pkg.version}
 
 用法: node src/cli.mjs [命令] [参数]
 
-登录
+${bold("登录")}
   login                 扫码登录（默认），二维码写入 state/auth/login-qr.png
   login --pw            账密登录，自动识别验证码
   login --pw --manual --code=NNNN   手动指定验证码
@@ -45,17 +46,17 @@ const USAGE = `hsc-node ${pkg.version}
   cred <save|show|status|forget>
   config <show|init>    查看/生成 state/config.toml
 
-课程
+${bold("课程")}
   init [序号|课程链接]   列出课程并按序号选课（自动抓结构 + 扫描）
   course                抓取课程结构
   scan                  扫描每章全部 tab，包含练习题
 
-任务点
+${bold("任务点")}
   play [--all] [--id=N] [--speed=N] [--tick=N] [--only=N] [--dry]
   doc  [--all] [--id=N]
   quiz <dump|solve|submit|peek|bank> [--id=N] [--only=N]
 
-其他
+${bold("其他")}
   help                  显示本帮助
   version
   q                     退出
@@ -117,19 +118,19 @@ export function runOne(argv) {
 
   const script = COMMANDS[cmd];
   if (!script) {
-    console.error(`hsc: 未知命令 "${cmd}"，输入 help 看用法`);
+    console.error(`${red('hsc:')} 未知命令 "${cmd}"，输入 help 看用法`);
     return done(1);
   }
 
   const file = path.join(SRC, script);
   if (!fs.existsSync(file)) {
-    console.error(`hsc: 找不到 ${file}`);
+    console.error(`${red('hsc:')} 找不到 ${file}`);
     return done(1);
   }
 
   const r = spawnSync(process.execPath, [file, ...rest], { stdio: 'inherit' });
   if (r.error) {
-    console.error(`hsc: ${r.error.message}`);
+    console.error(`${red('hsc:')} ${r.error.message}`);
     return done(1);
   }
   return done(r.status ?? 0);

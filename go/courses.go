@@ -199,7 +199,7 @@ func printCourseList(list []CourseItem, current Target) {
 			padDisplay(trimDisplay(name, nameW), nameW+2) +
 			padDisplay(trimDisplay(it.Teacher, teacherW), teacherW+2)
 		if it.CourseID == current.CourseID {
-			line += "← 当前"
+			line += green("← 当前")
 		}
 		fmt.Println(strings.TrimRight(line, " "))
 	}

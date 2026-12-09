@@ -197,15 +197,15 @@ func playOne(c *Client, t Target, v VideoPoint, speed float64, tickSec float64, 
 		// 不限速：按倍速推进
 		target = dur - 2
 	}
-	limitTag := "支持倍速"
+	tag := green("支持倍速")
 	if speedLimited(v.OtherInfo) {
-		limitTag = "限 1 倍速"
+		tag = yellow("限 1 倍速")
 	}
-	logf("%s  %.0fs  rt=%.2f  %s", truncate(v.Title, 40), dur, rt, limitTag)
+	logf("%s  %.0fs  rt=%.2f  %s", truncate(v.Title, 40), dur, rt, tag)
 
 	// 限速课倍速没用，直接按 1 倍跑，别让用户白等一晚上
 	if speedLimited(v.OtherInfo) && speed > 1 {
-		logf("  该任务点限 1 倍速，忽略 --speed=%g", speed)
+		logWarn("该任务点限 1 倍速，忽略 --speed=%g", speed)
 		speed = 1
 	}
 	if debug {
@@ -243,7 +243,7 @@ func playOne(c *Client, t Target, v VideoPoint, speed float64, tickSec float64, 
 			logf("  上报 %.0f/%.0f -> isPassed=%v", played, dur, passed)
 		}
 		if passed {
-			logf("  通过 playingTime=%.0f/%.0f", played, dur)
+			logOK("通过 playingTime=%.0f/%.0f", played, dur)
 			return nil
 		}
 		if played >= target {
@@ -257,7 +257,7 @@ func playOne(c *Client, t Target, v VideoPoint, speed float64, tickSec float64, 
 			st = st2
 		}
 		if passed, err := report(c, t, v, st, dur*pct, dur, rt); err == nil && passed {
-			logf("  补报通过 %.0f%%", pct*100)
+			logOK("补报通过 %.0f%%", pct*100)
 			return nil
 		}
 		sleepSec(math.Max(tickSec/2, 1))
@@ -270,7 +270,7 @@ func playOne(c *Client, t Target, v VideoPoint, speed float64, tickSec float64, 
 			continue
 		}
 		if passed, err := report(c, t, v, st2, dur*0.97, dur, rt); err == nil && passed {
-			logf("  换 token 后通过")
+			logOK("换 token 后通过")
 			return nil
 		}
 		sleepSec(3)
@@ -358,11 +358,11 @@ func cmdPlay(args []string) error {
 	}
 	logf("待处理 %d 个，合计 %.2f 小时", len(todo), float64(totalMin)/3600)
 	if limitedTodo == 0 {
-		logf("倍速：这些任务点都支持")
+		logOK("倍速：这些任务点都支持")
 	} else if limitedTodo == len(todo) {
-		logf("倍速：全部限 1 倍速，--speed 不生效")
+		logWarn("倍速：全部限 1 倍速，--speed 不生效")
 	} else {
-		logf("倍速：%d 个限 1 倍速（按 1 倍播），%d 个支持", limitedTodo, len(todo)-limitedTodo)
+		logWarn("倍速：%d 个限 1 倍速（按 1 倍播），%d 个支持", limitedTodo, len(todo)-limitedTodo)
 	}
 	if limitedTodo > 0 && opts.Speed > 1 {
 		logf("--speed=%g 只对支持倍速的任务点生效", opts.Speed)
@@ -372,7 +372,7 @@ func cmdPlay(args []string) error {
 	for i, v := range todo {
 		logf("[%d/%d]", i+1, len(todo))
 		if err := playOne(c, snap.Target, v, opts.Speed, opts.Tick, opts.Dry, opts.Debug); err != nil {
-			logf("  失败: %v", err)
+			logErr("失败: %v", err)
 			fail++
 			continue
 		}

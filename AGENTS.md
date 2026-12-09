@@ -79,6 +79,9 @@ export GOTMPDIR=$GOPATH/tmp
   `未登录，先执行 hsc login-qr 或 hsc login-pw`，
   而不是抛裸路径 `open D:\...\cookies.json: The system cannot find the file specified`
 - 日志前缀是 `[HH:MM:SS]`，条目之间不要加装饰性分隔符
+- 可以有颜色，但只用于区分语义（红=失败、黄=警告、绿=通过），不要在正常文本里乱涂
+- 颜色只在终端启用：`NO_COLOR=1` 关闭，`HSC_COLOR=always` 强制；写日志文件时必须去色
+- Go 用 `logOK/logWarn/logErr/logDim`，Node 用 `lib/color.mjs`，不要手写转义序列
 
 改文案时两个版本一起改，否则会出现"exe 是新的、Node 还是老文案"。
 

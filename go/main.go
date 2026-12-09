@@ -12,26 +12,27 @@ const version = "1.5.3"
 func usage() {
 	fmt.Print(`用法: hsc <命令> [参数]
 
-登录
+` + bold("登录") + `
   login                 扫码登录（默认），二维码写入 state/auth/login-qr.png
   login --pw            账号密码登录，自动识别验证码
   login --pw --manual --code=NNNN   手动指定验证码
+  login --pw --phone-code=xxxxxx    设备指纹变化时的动态验证码
   check                 检查当前会话是否有效
   logout [--all]        清除登录态；--all 同时删除已存凭据
   cred <save|show|status|forget>
-  config [show|init]    查看/生成 state/config.toml
+  config [show|init]    查看或生成 state/config.toml
 
-课程
+` + bold("课程") + `
   init [序号|课程链接]   列出课程并按序号选课（自动抓结构 + 扫描）
   course                抓取课程结构：章节、视频、文档、测验
   scan                  扫描每章全部 tab，包含练习题
 
-任务点
+` + bold("任务点") + `
   play [--all] [--id=N] [--speed=N] [--tick=N] [--limit=N] [--objectid=X] [--dry] [--debug]
   doc  [--all]
   quiz <dump|solve|submit|peek|bank> [--id=N] [--only=N]
 
-其他
+` + bold("其他") + `
   captcha-test          用标注样本测试验证码识别准确率
   version
   q                     退出
@@ -131,7 +132,7 @@ func interactiveLoop() {
 			return
 		}
 		if err := runCommand(parseArgs(line)); err != nil {
-			fmt.Fprintln(os.Stderr, "hsc:", err)
+			printErr(err)
 		}
 	}
 }
@@ -141,6 +142,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "初始化失败:", err)
 		os.Exit(1)
 	}
+	initColor()
 	args := os.Args[1:]
 
 	// 双击 exe（无参数 + 真终端）→ 进交互模式，窗口不会一闪而过
@@ -154,7 +156,7 @@ func main() {
 	}
 
 	if err := runCommand(args); err != nil {
-		fmt.Fprintln(os.Stderr, "hsc:", err)
+		printErr(err)
 		pauseIfInteractive()
 		os.Exit(1)
 	}
