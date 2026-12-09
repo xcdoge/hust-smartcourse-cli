@@ -9,7 +9,9 @@ import { playVideo, DEFAULT_BASE } from './lib/player.mjs';
 
 // --id=N：先切课程再重放自身（const.mjs 在 import 时读 target，必须换进程）
 import { maybeHelp } from './lib/help.mjs';
+import { requireKnownFlags } from './lib/flags.mjs';
 maybeHelp('play');
+requireKnownFlags('play.mjs');
 
 const __idArg = process.argv.slice(2).find((a) => a.startsWith('--id='));
 if (__idArg) {

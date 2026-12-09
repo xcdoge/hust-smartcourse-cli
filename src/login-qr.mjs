@@ -11,7 +11,9 @@ import { STATE, COOKIES, SMART_ORIGIN, COURSE_ID, CLAZZ_ID, stateFile} from './l
 
 import { maybeHelp } from './lib/help.mjs';
 import { logln } from './lib/color.mjs';
+import { requireKnownFlags } from './lib/flags.mjs';
 maybeHelp('login-qr');
+requireKnownFlags('login-qr.mjs');
 
 const CAS = 'https://pass.hust.edu.cn/cas';
 const SERVICE = 'http://smartcourse.hust.edu.cn/fyportal-smartcourse/sso/hust';

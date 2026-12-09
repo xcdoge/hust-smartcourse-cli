@@ -7,6 +7,8 @@ import { CookieJar } from './lib/http.mjs';
 import { verify } from './lib/verify.mjs';
 import { stateFile } from './lib/const.mjs';
 import { logln } from './lib/color.mjs';
+import { requireKnownFlags } from './lib/flags.mjs';
+requireKnownFlags('import-cookies.mjs');
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const STATE = path.join(ROOT, 'state');

@@ -6,7 +6,9 @@ import { loadConfig, maskKey, CONFIG_PATH, DEFAULT_CONFIG_TOML } from './lib/con
 
 import { maybeHelp } from './lib/help.mjs';
 import { logln } from './lib/color.mjs';
+import { requireKnownFlags } from './lib/flags.mjs';
 maybeHelp('config');
+requireKnownFlags('config.mjs');
 if (process.argv.length <= 2) {
   const { HELP } = await import('./lib/help.mjs');
   console.log(HELP.config);

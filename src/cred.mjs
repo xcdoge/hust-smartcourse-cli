@@ -10,7 +10,9 @@ import { saveCreds, loadEncrypted, loadPlaintext, loadCreds, hasCreds, forget, m
 
 import { maybeHelp } from './lib/help.mjs';
 import { logln } from './lib/color.mjs';
+import { requireKnownFlags } from './lib/flags.mjs';
 maybeHelp('cred');
+requireKnownFlags('cred.mjs');
 // 没给子命令时显示帮助，别默认成某个动作
 if (process.argv.length <= 2) {
   const { HELP } = await import('./lib/help.mjs');

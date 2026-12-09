@@ -13,6 +13,7 @@ import { parseQuiz } from './lib/quiz-parse.mjs';
 import { maybeHelp } from './lib/help.mjs';
 import {bold, cyan, dim, green, magenta, red, yellow, logln} from './lib/color.mjs';
 maybeHelp('quiz');
+requireKnownFlags('quiz.mjs');
 
 const __idArg = process.argv.slice(2).find((a) => a.startsWith('--id='));
 if (__idArg) {
@@ -293,6 +294,7 @@ async function submit() {
 
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { requireKnownFlags } from './lib/flags.mjs';
 const isMain = process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url;
 if (isMain) {
   if (mode === 'dump') { requireTarget(); ensureSession(); await dump(); }

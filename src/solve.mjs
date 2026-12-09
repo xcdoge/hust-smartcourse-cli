@@ -12,7 +12,9 @@ import { loadBank, saveBank, answerFromBank, storeAnswer } from './lib/bank.mjs'
 import { stateFile } from './lib/const.mjs';
 
 import { maybeHelp } from './lib/help.mjs';
+import { requireKnownFlags } from './lib/flags.mjs';
 maybeHelp('solve.mjs');
+requireKnownFlags('solve.mjs');
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const STATE = path.join(ROOT, 'state');

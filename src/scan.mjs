@@ -11,7 +11,9 @@ import { braceMatch } from './lib/brace.mjs';
 
 import { maybeHelp } from './lib/help.mjs';
 import { logln } from './lib/color.mjs';
+import { requireKnownFlags } from './lib/flags.mjs';
 maybeHelp('scan');
+requireKnownFlags('scan.mjs');
 
 requireTarget();
 const jar = new CookieJar();

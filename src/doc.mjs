@@ -11,7 +11,9 @@ import { braceMatch } from './lib/brace.mjs';
 
 
 import { maybeHelp } from './lib/help.mjs';
+import { requireKnownFlags } from './lib/flags.mjs';
 maybeHelp('doc');
+requireKnownFlags('doc.mjs');
 
 requireTarget();
 const argv = process.argv.slice(2);

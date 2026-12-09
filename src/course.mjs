@@ -14,7 +14,9 @@ import { braceMatch } from './lib/brace.mjs';
 
 
 import { maybeHelp } from './lib/help.mjs';
+import { requireKnownFlags } from './lib/flags.mjs';
 maybeHelp('course');
+requireKnownFlags('course.mjs');
 
 requireTarget();
 const OUT = path.resolve(import.meta.dirname, '..', 'probe', 'out');

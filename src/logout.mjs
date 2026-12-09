@@ -9,7 +9,9 @@ import { stateFile } from './lib/const.mjs';
 // 不 import const.mjs —— 退出登录不应该依赖课程配置存在
 import { maybeHelp } from './lib/help.mjs';
 import { logln } from './lib/color.mjs';
+import { requireKnownFlags } from './lib/flags.mjs';
 maybeHelp('logout');
+requireKnownFlags('logout.mjs');
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const STATE = path.join(ROOT, 'state');

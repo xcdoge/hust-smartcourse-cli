@@ -6,8 +6,10 @@
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { maybeHelp } from './lib/help.mjs';
+import { requireKnownFlags } from './lib/flags.mjs';
 
 maybeHelp('login');
+requireKnownFlags('login.mjs');
 
 const args = process.argv.slice(2);
 const pw = args.includes('--pw') || args.includes('-p') || args.includes('--password');

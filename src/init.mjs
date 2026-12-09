@@ -10,7 +10,9 @@ import { stateFile } from './lib/const.mjs';
 
 import { maybeHelp } from './lib/help.mjs';
 import { logln } from './lib/color.mjs';
+import { requireKnownFlags } from './lib/flags.mjs';
 maybeHelp('init');
+requireKnownFlags('init.mjs');
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const STATE = path.join(ROOT, 'state');

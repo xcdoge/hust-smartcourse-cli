@@ -6,10 +6,17 @@ import { BASE, COURSE_URL, SMART_ORIGIN, COURSE_ID, CLAZZ_ID, CPI, ENC, COOKIES,
 
 import { maybeHelp } from './lib/help.mjs';
 import { logln } from './lib/color.mjs';
+import { requireKnownFlags } from './lib/flags.mjs';
 maybeHelp('check');
+requireKnownFlags('probe-session.mjs');
 
 const jar = new CookieJar();
-jar.load(JSON.parse(fs.readFileSync(COOKIES, 'utf8')));
+try {
+  jar.load(JSON.parse(fs.readFileSync(COOKIES, 'utf8')));
+} catch (e) {
+  console.error('hsc: 未登录，请先执行 node src/login.mjs');
+  process.exit(1);
+}
 
 const targets = [
   ['portal', `${SMART_ORIGIN}/mh-smartcourse/`],
