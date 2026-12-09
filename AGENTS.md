@@ -187,6 +187,19 @@ export GOTMPDIR=$GOPATH/tmp
 
 提交信息用中文，一行说清改了什么。
 
+### 推送与发布一律由维护者本人执行
+
+这条是硬性分工，代理不得代劳：
+
+| 可以做 | 不可以做 |
+| --- | --- |
+| 改代码、跑测试、构建、签名、打源码包 | `git push`（任何分支、任何 tag） |
+| 写 CHANGELOG 与发布说明，`git commit` | 创建或修改 GitHub Release |
+| 只读查询远端（`git ls-remote`、GET release） | 上传或删除 Release 附件 |
+
+需要发布时，代理把提交与产物在本地准备齐全，然后列出待执行的动作交给维护者，
+不要试图直接推送。遇到网络异常、凭据读取失败时同样不重试推送，直接移交。
+
 ### 版本号必须先对 GitHub
 
 **定版本号之前，一定先查远端现状**，不能凭本地 tag 判断：
@@ -209,8 +222,11 @@ node tools/version-state.mjs      # 打印本地/远端 tag、release、附件�
   不再按「加了功能」升 minor。只有出现破坏性改动才跳到 `1.6.0`，判据是：
   命令被删除或改名、`state/` 布局需要迁移、`config.toml` 旧格式不再兼容。
   这三条之外，改动再大也走补丁位
+- 唯一例外是整条重发：下载量仍在个位数、且错在程序内的文案或说明时，可以删除 release 与
+  tag，在修正提交上重新构建，再以同一版本号重建。`v1.5.4` 用过一次（`captcha-test` 的帮助
+  文本指错了文件）。除此之外一律升补丁号
 
-发版流程：
+发版流程，前四步由代理完成：
 
 ```bash
 # 1. 改 go/main.go 里 const version 和 package.json 的 version
@@ -223,31 +239,35 @@ GOOS=darwin  GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o ../dist/hsc-dar
 # 3. 打源码包（排除 state/ dist/ .git/ *.exe *.log）
 python tools/pack.py vX.Y.Z   # 顶层目录固定为 hust-smartcourse-cli-vX.Y.Z
                               # 别手工 zip，之前出过顶层目录叫 stage/ 的包
-# 4. git tag -a vX.Y.Z
+# 4. 签名、写 CHANGELOG 与发布说明，提交到本地
 ```
 
 Windows 版用自签名证书签一下，证书是 `CN=xcdoge`，公钥放在 `dist/hsc-codesign.cer`。
 
-### 推送与 GitHub API
-
-本机翻墙客户端的端口会变（目前是 `127.0.0.1:7890`）。git **不读环境变量里的代理**，
-端口不对时表现为 `RPC failed; curl 56 Recv failure: Connection was reset`，
-而不是「连不上」。命令行传进去即可：
+后三步由维护者本人执行，代理只列出待办，不代为操作：
 
 ```bash
-git -c http.proxy=http://127.0.0.1:7890 -c https.proxy=http://127.0.0.1:7890 push origin main
+# 5. git tag -a vX.Y.Z && git push origin main vX.Y.Z
+# 6. 在 GitHub 建 release，正文用 dist/RELEASE_vX.Y.Z.md
+# 7. 上传 dist/ 下的四个二进制、源码包与 hsc-codesign.cer
+```
+
+### 远端访问的注意事项
+
+代理只做只读查询，但查询同样受本机网络影响。翻墙客户端的端口会变（目前 `127.0.0.1:7890`），
+git **不读环境变量里的代理**，端口不对时表现为
+`RPC failed; curl 56 Recv failure: Connection was reset`，而不是「连不上」：
+
+```bash
+git -c http.proxy=http://127.0.0.1:7890 -c https.proxy=http://127.0.0.1:7890 ls-remote --heads origin main
 ```
 
 `curl` 走代理时还会因为 Windows schannel 的吊销检查失败：
-
-```
-schannel: CRYPT_E_REVOCATION_OFFLINE (0x80092013)
-```
-
-加 `--ssl-no-revoke` 跳过，Python 的 urllib 不受影响（用的是 OpenSSL）。
+`schannel: CRYPT_E_REVOCATION_OFFLINE (0x80092013)`，加 `--ssl-no-revoke` 跳过；
+Python 的 urllib 不受影响（用的是 OpenSSL）。
 
 往 release 里写正文要注意 CRLF：`\r\n` 原样提交会变成 `\r\r\n`，行数翻倍。
-提交前统一成 `\n`，写完从返回值回读一遍比对。
+维护者上传前应把正文统一成 `\n`。
 
 ## 边界
 
