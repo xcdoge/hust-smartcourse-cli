@@ -43,7 +43,7 @@ func cmdInit(args []string) error {
 		}
 		outf("已选择课程")
 		fmt.Printf("  courseId = %s\n  clazzId  = %s\n  cpi      = %s\n", t.CourseID, t.ClazzID, firstNonEmpty(t.CPI, "-"))
-		outln("执行 hsc course 抓取课程结构")
+		fmt.Println("\n执行 hsc course 抓取课程结构")
 		return nil
 	}
 
@@ -75,6 +75,8 @@ func cmdInit(args []string) error {
 	outf("共 %d 门课程", len(list))
 	fmt.Println()
 	printCourseList(list, cur)
+	fmt.Println()
+	fmt.Println("选课: hsc init <序号>    重新拉列表: hsc init --refresh")
 	return nil
 }
 
