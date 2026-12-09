@@ -252,15 +252,20 @@ Windows 版用自签名证书签一下，证书是 `CN=xcdoge`，公钥放在 `d
 # 7. 上传 dist/ 下的四个二进制、源码包与 hsc-codesign.cer
 ```
 
-### 远端访问的注意事项
+### 远端访问一律走代理
 
-代理只做只读查询，但查询同样受本机网络影响。翻墙客户端的端口会变（目前 `127.0.0.1:7890`），
-git **不读环境变量里的代理**，端口不对时表现为
-`RPC failed; curl 56 Recv failure: Connection was reset`，而不是「连不上」：
+所有推送与远端操作都必须经过本机代理，目前为 `127.0.0.1:7890`。仓库已经配置好：
 
 ```bash
-git -c http.proxy=http://127.0.0.1:7890 -c https.proxy=http://127.0.0.1:7890 ls-remote --heads origin main
+git -C repo config --local http.proxy  http://127.0.0.1:7890
+git -C repo config --local https.proxy http://127.0.0.1:7890
 ```
+
+代理端口变化时改这两项即可，不要依赖环境变量：git **不读** `HTTP_PROXY` / `HTTPS_PROXY`，
+直连的表现是 `RPC failed; curl 56 Recv failure: Connection was reset` 或
+`schannel: failed to receive handshake`，看起来像「连不上」但其实是没走代理。
+
+新克隆的仓库没有这份配置，需要重新写入一次。
 
 `curl` 走代理时还会因为 Windows schannel 的吊销检查失败：
 `schannel: CRYPT_E_REVOCATION_OFFLINE (0x80092013)`，加 `--ssl-no-revoke` 跳过；
