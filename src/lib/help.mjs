@@ -83,14 +83,14 @@ export const HELP = {
 
   course: `用法: node src/course.mjs
 
-抓取当前课程的章节与任务点，写入 state/course.json。
+抓取当前课程的章节与任务点，写入 state/course/course.json。
 
 选项:
   -h, --help   显示本帮助`,
 
   scan: `用法: node src/scan.mjs
 
-扫描每个章节的全部 tab，结果写到 state/scan.json。
+扫描每个章节的全部 tab，结果写到 state/course/scan.json。
 
 选项:
   -h, --help   显示本帮助`,

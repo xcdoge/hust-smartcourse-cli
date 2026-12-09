@@ -64,7 +64,7 @@ var commandHelp = map[string]string{
 加 --all 连凭据一起删。
 
 选项:
-  --all, -a    同时删除 state/cred.enc.json 和 cred.txt
+  --all, -a    同时删除 state/auth/cred.enc.json 和 state/auth/cred.txt
   -h, --help   显示本帮助
 
 示例:
@@ -79,7 +79,7 @@ var commandHelp = map[string]string{
 换机器或换用户就解不开。
 
 子命令:
-  save <学号> <密码>   加密保存到 state/cred.enc.json
+  save <学号> <密码>   加密保存到 state/auth/cred.enc.json
   show                显示已保存的账号（密码打码）
   status              查看凭据文件状态、能否解密
   forget              删除已保存的凭据
@@ -144,7 +144,7 @@ var commandHelp = map[string]string{
 
 	"course": `用法: hsc course
 
-抓取当前课程的章节、视频、文档、测验，写入 state/course.json。
+抓取当前课程的章节、视频、文档、测验，写入 state/course/course.json。
 课程或班级变更后需重新执行。
 
 选项:
@@ -155,7 +155,7 @@ var commandHelp = map[string]string{
 
 	"scan": `用法: hsc scan
 
-扫描每个章节的全部 tab（学习材料 + 练习题），把结果写到 state/scan.json。
+扫描每个章节的全部 tab（学习材料 + 练习题），把结果写到 state/course/scan.json。
 比 course 更全，能看到练习题这类非视频任务点。
 
 选项:
@@ -205,8 +205,8 @@ var commandHelp = map[string]string{
 测验与练习题。
 
 子命令:
-  dump      抓题，写 state/quizzes.json 和 state/quiz-readable.txt
-  solve     调 [llm] 配置的接口自动作答，写 state/answers.json
+  dump      抓题，写 state/quiz/quizzes.json 和 state/quiz/quiz-readable.txt
+  solve     调 [llm] 配置的接口自动作答，写 state/quiz/answers.json
   submit    按 answers.json 交卷（只交未完成的）
   peek      查看已有批阅结果
   bank      查看或清空题库缓存
@@ -217,7 +217,7 @@ var commandHelp = map[string]string{
   -h, --help  显示本帮助
 
 题库缓存:
-  solve 会把答过的题存到 state/qbank.json，重刷同一门课直接命中，不再调接口。
+  solve 会把答过的题存到 state/quiz/qbank.json，重刷同一门课直接命中，不再调接口。
   选项类题存的是选项文本，题库复用时会按文本反查当前字母，选项乱序也不会错。
 
 示例:
