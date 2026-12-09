@@ -159,3 +159,19 @@ func maskKey(k string) string {
 	}
 	return string(r[:4]) + "****" + string(r[len(r)-4:])
 }
+
+// llmConfigHint 自动答题未配置时的指引：给出现成的配置片段与文件位置
+func llmConfigHint() string {
+	lines := []string{
+		"在 " + configPath() + " 中按下面填写后重试：",
+		"",
+		"  [llm]",
+		"  enabled  = true",
+		"  base_url = \"https://api.deepseek.com/v1\"",
+		"  api_key  = \"sk-...\"",
+		"  model    = \"deepseek-chat\"",
+		"",
+		"任何兼容 OpenAI 接口的服务都可以，执行 hsc config 可查看当前值与文件位置。",
+	}
+	return strings.Join(lines, "\n")
+}

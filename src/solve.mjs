@@ -185,8 +185,22 @@ export async function runSolve() {
 
   const { cfg, created } = loadConfig();
   if (created) logln(`已生成默认配置 ${CONFIG_PATH}`);
-  if (!cfg.llm.enabled) throw new Error(`[llm] enabled = false，改 ${CONFIG_PATH} 后重试`);
-  if (!cfg.llm.api_key) throw new Error(`[llm] api_key 为空，填在 ${CONFIG_PATH} 里`);
+  if (!cfg.llm.enabled || !cfg.llm.api_key) {
+    const reason = cfg.llm.enabled ? '[llm] 段的 api_key 为空' : '[llm] 段未启用';
+    throw new Error(
+      [
+        `${reason}。在 ${CONFIG_PATH} 中按下面填写后重试：`,
+        '',
+        '  [llm]',
+        '  enabled  = true',
+        '  base_url = "https://api.deepseek.com/v1"',
+        '  api_key  = "sk-..."',
+        '  model    = "deepseek-chat"',
+        '',
+        '任何兼容 OpenAI 接口的服务都可以，执行 node src/config.mjs 可查看当前值与文件位置。',
+      ].join(String.fromCharCode(10)),
+    );
+  }
 
   const quizzesFile = stateFile('quizzes.json');
   if (!fs.existsSync(quizzesFile)) throw new Error('缺少 state/quizzes.json，先执行 node src/quiz.mjs dump');

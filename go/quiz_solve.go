@@ -39,11 +39,12 @@ func cmdQuizSolve(args []string) error {
 		}
 	}
 
-	if !cfg.LLM.Enabled {
-		return fmt.Errorf("[llm] 配置项 enabled 为 false，请在 %s 中改为 true 后重试", configPath())
-	}
-	if cfg.LLM.APIKey == "" {
-		return fmt.Errorf("[llm] 配置项 api_key 为空，请在 %s 中填写", configPath())
+	if !cfg.LLM.Enabled || cfg.LLM.APIKey == "" {
+		reason := "[llm] 段未启用"
+		if cfg.LLM.Enabled {
+			reason = "[llm] 段的 api_key 为空"
+		}
+		return fmt.Errorf("%s。%s", reason, llmConfigHint())
 	}
 
 	var quizzes []Quiz
