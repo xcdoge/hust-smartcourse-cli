@@ -272,6 +272,24 @@ retries = 2
 凭据密钥由机器信息经 scrypt 派生，换机器后无法解密，需要重新执行 `hsc cred save`。
 会话 cookie 同样不通用，重新登录即可。
 
+### 程序会改动系统网络设置吗
+
+不会。程序的全部网络行为就是从进程内发往后端接口的 HTTP 请求，不调用系统命令，
+不修改 hosts、DNS 与系统代理，不监听端口，不安装服务，也不写注册表。
+下载与运行都不会影响无线连接。若同一网络下只有单台设备异常，应先排查网卡驱动与校园网认证客户端。
+
+唯一涉及系统的是安装 `hsc-codesign.cer`，它只用于消除 SmartScreen 的「未知发布者」提示，
+属于可选项。不安装也能正常使用，装过之后可以删除：
+
+```powershell
+Get-ChildItem Cert:\CurrentUser\Root | Where-Object { $_.Subject -like '*xcdoge*' } | Remove-Item
+```
+
+### 为什么倍速上限是 10 倍
+
+10 倍是实测跑通的上限，更高的倍速未经验证，可能触发平台的进度校验。
+默认就按 10 倍推进，`--speed` 只能下调。
+
 ## 鸣谢
 
 感谢 [智慧树自动化学习 cli](https://github.com/pjm314159/zhs) 与
