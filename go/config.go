@@ -52,6 +52,10 @@ var stateLayout = map[string]string{
 	"cred.txt":          "auth",
 	"visitor.json":      "auth",
 	"login-qr.png":      "auth",
+	"login-2fa.json":    "auth",
+	"login-2fa-cookies.json": "auth",
+	"login-captcha.gif": "auth",
+	"login-captcha.png": "auth",
 	"target.json":       "course",
 	"courses.json":      "course",
 	"course.json":       "course",
@@ -61,6 +65,7 @@ var stateLayout = map[string]string{
 	"qbank.json":        "quiz",
 	"quiz-readable.txt": "quiz",
 	"play.log":          "logs",
+	"gcli.log":          "logs",
 	"config.toml":       "", // 全局配置留在顶层
 }
 

@@ -12,6 +12,10 @@ const LAYOUT = {
   'cred.txt': 'auth',
   'visitor.json': 'auth',
   'login-qr.png': 'auth',
+  'login-2fa.json': 'auth',
+  'login-2fa-cookies.json': 'auth',
+  'login-captcha.gif': 'auth',
+  'login-captcha.png': 'auth',
   'target.json': 'course',
   'courses.json': 'course',
   'course.json': 'course',
@@ -21,6 +25,7 @@ const LAYOUT = {
   'qbank.json': 'quiz',
   'quiz-readable.txt': 'quiz',
   'play.log': 'logs',
+  'gcli.log': 'logs',
   'config.toml': '',
 };
 

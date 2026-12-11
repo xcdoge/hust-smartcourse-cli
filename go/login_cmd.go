@@ -118,7 +118,7 @@ func cmdLoginPw(args []string) error {
 			if rerr == nil {
 				outf("（自动识别: %s conf=%.3f，仅供参照）", res.Code, res.Conf)
 			}
-			outf("验证码已存 state/login-captcha.%s，请运行: hsc login --pw --code=XXXX", ext)
+			outf("验证码已存 state/auth/login-captcha.%s，请运行: hsc login --pw --code=XXXX", ext)
 			return nil
 		}
 		res, err := submitLogin(c, lt, execution, creds.Username, creds.Password, code, phoneCode)

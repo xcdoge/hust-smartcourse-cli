@@ -136,7 +136,7 @@ function exchange(jar) {
 if (manual) {
   const { jar, lt, execution } = await freshCaptcha();
   fs.writeFileSync(stateFile('login-pending.json'), JSON.stringify({ lt, execution, jar: jar.toJSON() }, null, 2));
-  console.log(`验证码已存 state/login-captcha.gif | lt=${lt.slice(0, 14)}…`);
+  console.log(`验证码已存 state/auth/login-captcha.gif | lt=${lt.slice(0, 14)}…`);
   process.exit(0);
 }
 if (codeArg) {
