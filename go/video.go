@@ -388,6 +388,7 @@ func cmdPlay(args []string) error {
 	}
 
 	ok, fail, retried, relogins := 0, 0, 0, 0
+	reloginFailed := false
 	var fails []string
 	for i, v := range todo {
 		logf("[%d/%d] %s", i+1, len(todo), truncate(v.Title, 28))
@@ -400,6 +401,11 @@ func cmdPlay(args []string) error {
 				logWarn("处理未通过（%s），尝试自动重新登录后重试", truncate(err.Error(), 60))
 				if rerr := autoRelogin(c); rerr != nil {
 					logErr("自动重新登录未成功：%v", rerr)
+					logDim("本次运行不再尝试自动登录，请手动执行 hsc login 后重新运行")
+					// 锁住重登次数：否则后续每个视频都会再触发一次登录，
+					// 卡在动态验证码时会反复发码
+					relogins = maxRelogins
+					reloginFailed = true
 				} else {
 					relogins++
 					logOK("已重新登录，继续处理")
@@ -421,9 +427,12 @@ func cmdPlay(args []string) error {
 		}
 		ok++
 	}
-	if retried > 0 || relogins > 0 {
+	switch {
+	case reloginFailed:
+		logf("完成：成功 %d，失败 %d（重试 %d 次，自动登录失败，请手动执行 hsc login）", ok, fail, retried)
+	case retried > 0 || relogins > 0:
 		logf("完成：成功 %d，失败 %d（重试 %d 次，重新登录 %d 次）", ok, fail, retried, relogins)
-	} else {
+	default:
 		logf("完成：成功 %d，失败 %d", ok, fail)
 	}
 	if len(fails) > 0 {
