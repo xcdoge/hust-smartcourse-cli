@@ -43,6 +43,7 @@ src/                   Node 版
   lib/config.mjs       config.toml 读写
   solve.mjs            自动答题
 docs/PROTOCOL.md       协议逆向笔记（登录、播放签名、交卷字段）
+docs/ERRORS.md         常见报错对照表（报错原文 → 原因 → 处理）
 test/mock-play.mjs     本地 mock 服务端，不需要真实账号
 data/captcha-model.json  验证码模型（与 go/data 下是同一份）
 ```
