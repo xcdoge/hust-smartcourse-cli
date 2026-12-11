@@ -226,6 +226,33 @@ retries = 2
 
 未配置接口时，`solve` 会直接打印可复制的 `[llm]` 片段与文件路径。
 
+## 数据与隐私
+
+程序不收集使用数据，没有遥测与统计上报，也不常驻后台，执行完即退出。
+
+本地只写 `state/` 一个目录：
+
+| 内容 | 位置 | 说明 |
+| --- | --- | --- |
+| 登录态 | `state/auth/cookies.json` | 与浏览器 cookie 等价，用于访问课程平台 |
+| 加密凭据 | `state/auth/cred.enc.json` | AES-256-GCM，密码不以明文落盘 |
+| 课程与题目 | `state/course/`、`state/quiz/` | 抓取结果与作答缓存 |
+| 运行日志 | `state/logs/` | `gcli.log` 记录每次执行，`play.log` 记录播放 |
+
+`state/` 已在 `.gitignore` 中排除，不会被提交，也不会打进发布包。
+
+凭据的加密密钥由主机名与当前用户名经 scrypt 派生，不保存在磁盘上。
+换机器或重装系统后需要重新执行 `hsc cred save`；反过来说，凭据文件被拷到别的机器也无法解密。
+
+对外只访问三类地址：
+
+- `smartcourse.hust.edu.cn`：课程平台，任务点抓取与上报
+- `pass.hust.edu.cn`：统一身份认证，仅登录时访问
+- 你配置的 LLM 接口：仅在使用 `hsc quiz solve` 时访问，默认 `api.deepseek.com`
+
+除此之外不向任何第三方发送数据。使用自动答题时，题目内容会发给你配置的接口；
+若不希望题目离开本机，把 `[llm]` 的 `enabled` 保持 `false`，改为手工填写 `answers.json`。
+
 ## 实现要点
 
 1. **播放上报需要签名**：`enc = md5([clazzId][userid][jobid][objectId][playingTime][d_yHJ!$pdA~5][duration][clipTime])`，
