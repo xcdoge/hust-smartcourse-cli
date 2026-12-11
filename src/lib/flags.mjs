@@ -13,7 +13,7 @@ const ALLOWED = {
   'scan.mjs': [],
   'play.mjs': ['--all', '--id', '--objectid', '--jobid', '--speed', '--tick', '--limit', '--dry', '--mute', '--force', '--jump', '--max'],
   'doc.mjs': ['--all', '--id'],
-  'quiz.mjs': ['--id', '--only', '--no-cache', '--clear'],
+  'quiz.mjs': ['--id', '--only', '--no-cache', '--clear', '--dry'],
   'solve.mjs': ['--only', '--no-cache', '--types'],
   'probe-session.mjs': [],
   'import-cookies.mjs': ['--check'],

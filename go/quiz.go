@@ -354,8 +354,8 @@ func submitReason(msg string) string {
 	return truncate(strings.TrimSpace(msg), 60)
 }
 
-// cmdQuizSubmit 交卷
-func cmdQuizSubmit(only int) error {
+// cmdQuizSubmit 交卷；dry 为 true 时只列答案，不提交
+func cmdQuizSubmit(only int, dry bool) error {
 	t, err := loadTarget()
 	if err != nil {
 		return err
@@ -370,14 +370,52 @@ func cmdQuizSubmit(only int) error {
 	}
 
 	okCount, skipCount, failCount := 0, 0, 0
+	dryCount, dryQ, dryBlank := 0, 0, 0
 	for _, q := range quizzes {
 		if only >= 0 && q.Index != only {
 			continue
 		}
 		ans, has := answers[fmt.Sprint(q.Index)]
 		if !has || len(ans) == 0 {
-			logf("[%d] 没有答案，跳过 %s", q.Index, truncate(q.Title, 20))
+			// dry 是给用户看的预览，整段走 stdout，避免与 stderr 交错后顺序错乱
+			if dry {
+				outf("[%d] 没有答案，跳过 %s", q.Index, truncate(q.Title, 20))
+			} else {
+				logf("[%d] 没有答案，跳过 %s", q.Index, truncate(q.Title, 20))
+			}
 			skipCount++
+			continue
+		}
+		if dry {
+			filled, missing, shown := 0, 0, 0
+			outf("[%d] %s  题目 %d", q.Index, truncate(q.Title, 24), len(q.Questions))
+			for _, qq := range q.Questions {
+				raw, ok := ans[qq.QID]
+				text := ""
+				if ok {
+					str, arr := answerAsString(raw)
+					text = str
+					if len(arr) > 0 {
+						text = strings.Join(arr, " | ")
+					}
+				}
+				if text == "" {
+					missing++
+					continue
+				}
+				filled++
+				if shown < 20 {
+					outln(fmt.Sprintf("    %s  %-6s %s", qq.QID, truncate(qq.TypeLabel, 6), truncate(text, 60)))
+					shown++
+				}
+			}
+			if filled > shown {
+				outln(fmt.Sprintf("    其余 %d 题略", filled-shown))
+			}
+			outln(fmt.Sprintf("    已答 %d，未答 %d", filled, missing))
+			dryCount++
+			dryQ += filled
+			dryBlank += missing
 			continue
 		}
 		// 交卷前先 /work/validate
@@ -499,6 +537,14 @@ func cmdQuizSubmit(only int) error {
 			logErr("[%d] 提交失败：%s", q.Index, submitReason(msg))
 		}
 		sleepSec(0.3)
+	}
+	if dry {
+		if dryCount == 0 {
+			outln("没有可提交的测验，quizzes.json 中无未完成项")
+			return nil
+		}
+		outf("预演完成：%d 份测验，已答 %d 题，未答 %d 题；去掉 --dry 即可提交", dryCount, dryQ, dryBlank)
+		return nil
 	}
 	if okCount+skipCount+failCount == 0 {
 		logf("没有可提交的测验，quizzes.json 中无未完成项")

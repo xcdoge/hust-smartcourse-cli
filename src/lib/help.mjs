@@ -226,11 +226,13 @@ export const HELP = {
 选项:
   --id=N      临时切换到第 N 门课
   --only=N    只处理第 N 份测验（dump/solve/submit/peek 都支持）
+  --dry       submit 时只列出将要提交的答案，不实际提交
   --help  显示本帮助
 
 示例:
   node src/quiz.mjs dump
   node src/quiz.mjs solve --only=0
+  node src/quiz.mjs submit --dry
   node src/quiz.mjs bank
   node src/quiz.mjs submit`,
 

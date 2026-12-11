@@ -192,13 +192,42 @@ async function submit() {
   }
   const answers = JSON.parse(fs.readFileSync(answersFile, 'utf8'));
   const only = argv.only !== undefined ? Number(argv.only) : null;
+  const dry = argv.dry !== undefined || process.argv.includes('--dry');
   const targets = only === null ? quizzes : quizzes.filter((q) => q.index === only);
   const results = [];
+  let dryCount = 0;
+  let dryQ = 0;
+  let dryBlank = 0;
   for (const q of targets) {
     const ans = answers[q.index] || answers[String(q.index)];
     if (!ans || Object.keys(ans).length === 0) {
       logln(`[${q.index}] 没有可作答题，跳过 ${q.work.title}`);
       results.push({ index: q.index, ok: false, reason: '无答案' });
+      continue;
+    }
+    if (dry) {
+      let filled = 0;
+      let missing = 0;
+      let shown = 0;
+      logln(`[${q.index}] ${q.work.title}  题目 ${q.questions.length}`);
+      for (const x of q.questions) {
+        const v = ans[x.qid] ?? ans[String(x.qid)];
+        const text = Array.isArray(v) ? v.join(' | ') : v === undefined || v === null ? '' : String(v);
+        if (!text) {
+          missing++;
+          continue;
+        }
+        filled++;
+        if (shown < 20) {
+          logln(`    ${x.qid}  ${String(x.typeLabel || '').slice(0, 6)}  ${text.slice(0, 60)}`);
+          shown++;
+        }
+      }
+      if (filled > shown) logln(`    其余 ${filled - shown} 题略`);
+      logln(`    已答 ${filled}，未答 ${missing}`);
+      dryCount++;
+      dryQ += filled;
+      dryBlank += missing;
       continue;
     }
     // 交出前先调 /work/validate（浏览器同款），拿 submitted enc
@@ -287,6 +316,11 @@ async function submit() {
     }
     results.push({ index: q.index, ok, filled, resp });
     await sleep(1500);
+  }
+  if (dry) {
+    if (dryCount === 0) logln('没有可提交的测验，quizzes.json 中无未完成项');
+    else logln(`预演完成：${dryCount} 份测验，已答 ${dryQ} 题，未答 ${dryBlank} 题；去掉 --dry 即可提交`);
+    return;
   }
   fs.writeFileSync(stateFile('quiz-submit-result.json'), JSON.stringify(results, null, 2));
   logln(`提交 ${results.filter((r) => r.ok).length}/${results.length} 成功`);

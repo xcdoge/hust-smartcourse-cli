@@ -10,6 +10,7 @@ func cmdQuiz(args []string) error {
 	sub := "dump"
 	only := -1
 	courseID := 0
+	dry := false
 	for _, a := range args {
 		switch {
 		case a == "dump" || a == "submit" || a == "peek" || a == "solve" || a == "bank":
@@ -18,6 +19,8 @@ func cmdQuiz(args []string) error {
 			courseID = atoiOr(strings.TrimPrefix(a, "--id="), 0)
 		case strings.HasPrefix(a, "--only="):
 			only = atoiOr(strings.TrimPrefix(a, "--only="), -1)
+		case a == "--dry":
+			dry = true
 		}
 	}
 	// --id 先切课程，后续子命令自然用新的 target
@@ -34,7 +37,7 @@ func cmdQuiz(args []string) error {
 	case "dump":
 		return cmdQuizDump()
 	case "submit":
-		return cmdQuizSubmit(only)
+		return cmdQuizSubmit(only, dry)
 	case "peek":
 		return cmdQuizPeek(only)
 	case "solve":

@@ -127,6 +127,7 @@ hsc doc --all                  # 文档与图片任务点
 hsc quiz dump      # 抓取题目，写入 state/quiz/quizzes.json
 hsc quiz solve     # 调用配置的接口自动作答
 hsc quiz submit    # 按 answers.json 提交，仅处理未完成的测验
+hsc quiz submit --dry   # 只列出将要提交的答案，确认无误后再去掉 --dry
 hsc quiz peek      # 查看已有批阅结果
 hsc quiz bank      # 查看题库缓存
 ```
@@ -157,7 +158,7 @@ hsc quiz bank      # 查看题库缓存
 | `hsc scan` | 扫描每章全部 tab，包含练习题 |
 | `hsc play [--all] [--speed=N] [--tick=N] [--limit=N] [--objectid=X] [--dry] [--debug]` | 视频进度上报 |
 | `hsc doc [--all] [--limit=N]` | 文档与图片任务点 |
-| `hsc quiz dump\|solve\|submit\|peek\|bank [--only=N] [--no-cache] [--clear]` | 测验五步流程 |
+| `hsc quiz dump\|solve\|submit\|peek\|bank [--only=N] [--dry] [--no-cache] [--clear]` | 测验五步流程 |
 | `hsc captcha-test` | 验证码识别自测 |
 | `hsc version` | 打印版本号 |
 | `hsc help [命令]` | 用法总览或单条命令帮助 |

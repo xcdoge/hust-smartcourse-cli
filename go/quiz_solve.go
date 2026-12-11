@@ -124,7 +124,7 @@ func cmdQuizSolve(args []string) error {
 
 	if cfg.Quiz.AutoSubmit && only < 0 {
 		logf("开始交卷")
-		return cmdQuizSubmit(-1)
+		return cmdQuizSubmit(-1, false)
 	}
 	if ok > 0 {
 		outln("检查 answers.json 后执行: hsc quiz submit")
