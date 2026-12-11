@@ -3,6 +3,14 @@ import fs from 'node:fs';
 import { CookieJar, follow } from './http.mjs';
 import { COOKIES, BASE, COURSE_ID, CLAZZ_ID } from './const.mjs';
 
+// 会话失效判定：请求被导向登录页或登出页。
+// 各命令在解析页面内容前先查这个，否则会把会话过期误报成页面结构变化。
+export function sessionExpiredReason(finalUrl) {
+  if (/passport-smartcourse\/login|pass\.hust\.edu\.cn\/cas|passport2\.chaoxing\.com/.test(finalUrl)) return 'login';
+  if (/\/logout/.test(finalUrl)) return 'logout';
+  return '';
+}
+
 export async function verify(jar) {
   // 还没配课程时跳过验证（登录/退出登录不需要课程配置）
   if (!COURSE_ID || !CLAZZ_ID) {
@@ -14,8 +22,9 @@ export async function verify(jar) {
   try {
     html = await res.text();
   } catch {}
-  const toLogin = /passport-smartcourse\/login|pass\.hust\.edu\.cn\/cas|passport2\.chaoxing\.com/.test(finalUrl);
-  const toLogout = /\/logout/.test(finalUrl);
+  const why = sessionExpiredReason(finalUrl);
+  const toLogin = why === 'login';
+  const toLogout = why === 'logout';
   const chapters = (html.match(/toOld\(/g) || []).length;
   return {
     ok: !toLogin && !toLogout && res.status === 200 && chapters > 0,

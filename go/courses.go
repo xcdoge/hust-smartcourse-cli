@@ -31,12 +31,17 @@ var (
 // 接口是 POST /mooc-ans/visit/courselistdata?courseType=1（courseType=0 会返回空）。
 func fetchCourseList(c *Client) ([]CourseItem, error) {
 	u := smartOrigin + "/mooc-smartcourse/mooc2-ans/visit/courselistdata?courseType=1"
-	_, _, body, err := c.Follow(u, map[string]string{
+	_, finalURL, body, err := c.Follow(u, map[string]string{
 		"X-Requested-With": "XMLHttpRequest",
 		"Referer":          smartOrigin + "/mooc-smartcourse/mooc2-ans/visit/interaction",
 	})
 	if err != nil {
 		return nil, err
+	}
+	// 会话失效时会被重定向到登出页或统一认证，先判这一条，
+	// 否则页面里解析不到卡片，会被误报成「平台页面结构有变」
+	if sessionExpired(finalURL) {
+		return nil, fmt.Errorf("会话已失效，先执行 hsc login")
 	}
 	html := string(body)
 	if len(html) < 500 {

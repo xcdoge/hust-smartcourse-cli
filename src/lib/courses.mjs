@@ -4,6 +4,7 @@ import path from 'node:path';
 import { CookieJar, follow } from './http.mjs';
 import { STATE, COOKIES, SMART_ORIGIN, stateFile} from './const.mjs';
 import { logln } from './color.mjs';
+import { sessionExpiredReason } from './verify.mjs';
 
 const LIST_FILE = stateFile('courses.json');
 const TARGET_FILE = stateFile('target.json');
@@ -18,10 +19,15 @@ function loadJar() {
 /** 抓课程列表（courseType=1 才有数据） */
 export async function fetchCourseList(jar = loadJar()) {
   const url = `${SMART_ORIGIN}/mooc-smartcourse/mooc2-ans/visit/courselistdata?courseType=1`;
-  const { res } = await follow(url, jar, {
+  const { res, url: finalUrl } = await follow(url, jar, {
     headers: { 'x-requested-with': 'XMLHttpRequest' },
   });
   const html = await res.text();
+  // 会话失效会被重定向到登出页或统一认证，先判这一条，
+  // 否则解析不到卡片会被误报成页面结构变化
+  if (sessionExpiredReason(finalUrl)) {
+    throw new Error('会话已失效，先执行 node src/login.mjs');
+  }
   if (res.status !== 200 || html.length < 500) {
     throw new Error(`课程列表返回异常（HTTP ${res.status}，${html.length} 字节）`);
   }

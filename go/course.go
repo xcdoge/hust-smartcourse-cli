@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 	"regexp"
-	"strings"
 	"sync"
 )
 
@@ -130,7 +129,7 @@ func fetchChapters(c *Client, t Target) ([]Chapter, int, error) {
 	if err != nil {
 		return nil, 0, err
 	}
-	if strings.Contains(finalURL, "/logout") {
+	if sessionExpired(finalURL) {
 		return nil, 0, fmt.Errorf("会话已失效，先执行 hsc login")
 	}
 	html := string(body)

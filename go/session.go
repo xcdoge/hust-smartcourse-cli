@@ -1,6 +1,9 @@
 package main
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+)
 
 // loadSession 读取登录态，失败时给出可操作的提示而不是裸路径
 func loadSession(c *Client) error {
@@ -14,4 +17,18 @@ func loadSession(c *Client) error {
 		return fmt.Errorf("未登录，请先执行 hsc login")
 	}
 	return nil
+}
+
+// sessionExpired 判断请求最终是否被导向登录相关页面。
+// 会话失效时平台会把请求跳到 /logout、passport 或 CAS 登录页；
+// 各命令若只看页面内容，会把这种情况误报成「平台页面结构有变」。
+// 实测失效会话请求 courselistdata 会 302 到 passport-smartcourse/login，
+// 再跳到 https://pass.hust.edu.cn/cas/login，因此四个标记都要判。
+func sessionExpired(finalURL string) bool {
+	for _, marker := range []string{"/logout", "passport", "pass.hust.edu.cn", "/cas/login"} {
+		if strings.Contains(finalURL, marker) {
+			return true
+		}
+	}
+	return false
 }
