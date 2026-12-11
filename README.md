@@ -19,9 +19,12 @@
 | 实现 | 目录 | 依赖 | 说明 |
 | --- | --- | --- | --- |
 | Go 版（推荐） | `go/` | 无 | 编译为约 8 MB 单文件，下载即用 |
-| Node 版 | `src/` | Node 18 以上 | 参考实现，改动文案与验证协议较快 |
+| Node 版 | `src/` | Node 18 以上 | 已冻结的参考实现，不再跟进新功能 |
 
 两者共用同一个 `state/` 目录，加密凭据格式一致，可以交替使用，不需要重新登录。
+
+Node 版已冻结，仅保留两个用途：`src/import-cookies.mjs` 在扫码与账密都被平台拦下时导入
+浏览器 cookie，`test/mock-play.mjs` 提供不需要真实账号的播放验证。其余功能以 Go 版为准。
 
 ## 安装
 
@@ -39,7 +42,7 @@ cd go
 go build -trimpath -ldflags="-s -w" -o hsc.exe .
 ```
 
-### Node 版（仅供参考，不推荐）
+### Node 版（已冻结）
 
 ```bash
 git clone https://github.com/xcdoge/hust-smartcourse-cli.git
@@ -47,12 +50,15 @@ cd hust-smartcourse-cli
 npm install
 ```
 
-Node 版同样提供交互模式，行为与 exe 一致：
+Node 版同样提供交互模式：
 
 ```bash
 npm start                        # 等价于 node src/cli.mjs
 node src/cli.mjs play --all      # 也可以直接执行单条命令
 ```
+
+该实现已停止更新，`quiz submit --dry`、抓取进度、失败明细等 1.5.5 之后的功能只在 Go 版提供。
+保留它是为了 `src/import-cookies.mjs`（导入浏览器 cookie）与 `test/mock-play.mjs`（离线验证播放上报）。
 
 Node 18 以下会报错，因为用到内置 `fetch` 与 `AbortSignal.timeout`。
 

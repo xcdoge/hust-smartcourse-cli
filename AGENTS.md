@@ -7,14 +7,18 @@
 智慧华中大课程平台（`smartcourse.hust.edu.cn`，超星泛雅内核）的任务点自动化 CLI。
 纯 HTTP 实现，不驱动浏览器。
 
-同一份能力有两个实现，**必须保持同步**：
+Go 版是唯一的维护目标；Node 版已冻结，只作协议参考。
 
 | 版本 | 目录 | 说明 |
 | --- | --- | --- |
 | Go | `go/` | 主力。单文件 exe，零运行时依赖 |
-| Node | `src/` | 参考实现，改起来快，便于验证协议 |
+| Node | `src/` | 已冻结的参考实现，不再跟进新功能 |
 
 两个版本共用 `state/` 目录和 `state/config.toml` 的格式，加密凭据互相兼容。
+
+Node 版保留的原因有两个：`src/import-cookies.mjs` 是登录被平台拦截时的备用入口，
+`test/mock-play.mjs` 是唯一不需要真实账号就能验证播放上报的手段。
+除这两项外不再修改，新功能只做 Go 版。
 
 ## 目录
 
@@ -105,7 +109,7 @@ Go 侧 `go vet`、`go test`、`go build`，Node 侧 `npm install`、`npm test`
 - Go 用 `logOK/logWarn/logErr/logDim`，Node 用 `lib/color.mjs` 的 `logln`，
   不要手写转义序列；Node 的表格输出仍用 `console.log`
 
-改文案时两个版本一起改，否则会出现"exe 是新的、Node 还是老文案"。
+改文案只改 Go 版。Node 版已冻结，两边文案不一致是预期状态。
 
 ## 状态文件
 
@@ -129,17 +133,18 @@ Go 侧 `go vet`、`go test`、`go build`，Node 侧 `npm install`、`npm test`
 
 ## 改动的常见姿势
 
+Node 版已冻结，以下涉及 `src/` 的说明只作背景参考，改代码时不需要同步。
+
 **登录入口**：对外只有 `hsc login`（Node：`node src/login.mjs`），
 `--pw` 切账密，`--qr` 显式扫码。旧名 `login-qr` / `login-pw` 只是转发，别再往里加逻辑。
 
-**加一个命令**：`go/main.go` 的 `switch` 里加分支 + 写实现文件 + 在 `src/` 里补对应用法 + 更新 README 命令表。
+**加一个命令**：`go/main.go` 的 `switch` 里加分支 + 写实现文件 + 补 `help.go` 的条目 + 更新 README 命令表。
 
 **Node 交互模式**：`src/cli.mjs` 用 readline 做提示符，命令表 `COMMANDS` 映射到脚本，
 内部 `spawnSync` 调用（这样各脚本的 `const.mjs` 初始化照常跑）。新增命令时往表里加一行。
 
-**帮助文本**：每个命令都必须支持 `--help`（不提供 `-h`）。Go 侧文本集中在 `go/help.go` 的
-`commandHelp`，`hsc help <命令>` 复用同一份；Node 侧在 `src/lib/help.mjs`，
-各脚本开头调 `maybeHelp('<名字>')`。加命令时两处都要补，否则 `--help` 会落到业务逻辑里。
+**帮助文本**：每个命令都必须支持 `--help`（不提供 `-h`）。文本集中在 `go/help.go` 的
+`commandHelp`，`hsc help <命令>` 复用同一份。漏加会让 `--help` 落到业务逻辑里。
 
 **选课与 `--id`**：`go/courses.go` 负责课程列表（POST `/mooc-ans/visit/courselistdata?courseType=1`，
 `courseType=0` 返回空）、缓存到 `state/courses.json`、按序号写 `target.json` 并重抓结构。
@@ -149,11 +154,10 @@ Go 侧 `go vet`、`go test`、`go build`，Node 侧 `npm install`、`npm test`
 **改播放逻辑**：`go/video.go` 的 `playOne`。注意三个不变量：
 判过点在 `duration - 2`；`playTime` 是毫秒；同一 dtoken 连续大跳会被限流，需要换 token 重报。
 
-**改抓题**：`go/quiz.go` 的 `parseQuiz` 和 `src/lib/quiz-parse.mjs` 要同步，
-两边都按 `id="question<qid>"` 切块。
+**改抓题**：`go/quiz.go` 的 `parseQuiz`，按 `id="question<qid>"` 切块。
 
-**改自动答题**：`go/quiz_llm.go` 的提示词和 `parseAnswer`，Node 侧在 `src/solve.mjs`，
-两边的题型归一（choice/multi/judge/fill/essay）必须一致。
+**改自动答题**：`go/quiz_llm.go` 的提示词和 `parseAnswer`，题型归一为
+choice / multi / judge / fill / essay 五种。
 
 **题库缓存**：`go/quiz_bank.go` 与 `src/lib/bank.mjs`。键是 qid，值里存题干指纹
 （防 qid 复用）和**选项文本**。复用时必须按文本反查当前字母，不能直接回放字母——
