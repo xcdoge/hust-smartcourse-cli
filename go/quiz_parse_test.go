@@ -197,3 +197,26 @@ func TestParseQuizOptionTextStripped(t *testing.T) {
 		t.Errorf("选项文本内容丢失：%q", qs[0].Options[0].Text)
 	}
 }
+
+func TestIsLoginPageText(t *testing.T) {
+	login := []string{
+		`<html><head><title>登录 - 智慧华中大</title></head><body>...</body></html>`,
+		`<html><head><title>统一身份认证平台</title></head></html>`,
+		`<html><head><title>用户登陆</title></head></html>`,
+	}
+	for _, h := range login {
+		if !isLoginPageText(h) {
+			t.Errorf("应识别为登录页：%s", h)
+		}
+	}
+	notLogin := []string{
+		`<html><head><title>作业详情</title></head></html>`,
+		``,
+		`{"status":true}`,
+	}
+	for _, h := range notLogin {
+		if isLoginPageText(h) {
+			t.Errorf("不该识别为登录页：%s", h)
+		}
+	}
+}

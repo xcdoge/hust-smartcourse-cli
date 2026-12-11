@@ -336,6 +336,24 @@ func answerAsString(a Answer) (string, []string) {
 	return "", nil
 }
 
+// isLoginPageText 判断交卷返回的 HTML 是不是登录页。
+// 会话中途失效时平台不报错，而是把登录页当结果返回，只能靠标题识别。
+func isLoginPageText(html string) bool {
+	title := html
+	if m := reTitlePage.FindStringSubmatch(html); m != nil {
+		title = strings.TrimSpace(m[1])
+	}
+	if len(title) > 200 {
+		title = title[:200]
+	}
+	for _, kw := range []string{"登录", "登陆", "统一身份认证", "认证"} {
+		if strings.Contains(title, kw) {
+			return true
+		}
+	}
+	return false
+}
+
 // submitReason 从平台返回里取出可读原因，不打整坨 JSON
 func submitReason(msg string) string {
 	var out struct {
@@ -371,6 +389,9 @@ func cmdQuizSubmit(only int, dry bool) error {
 
 	okCount, skipCount, failCount := 0, 0, 0
 	dryCount, dryQ, dryBlank := 0, 0, 0
+	relogins := 0
+	reloginFailed := false
+	needRelogin := false
 	for _, q := range quizzes {
 		if only >= 0 && q.Index != only {
 			continue
@@ -417,6 +438,20 @@ func cmdQuizSubmit(only int, dry bool) error {
 			dryQ += filled
 			dryBlank += missing
 			continue
+		}
+		// 上一份因登录态失效而失败时，先续一次登录再提交这一份
+		if needRelogin && relogins < maxRelogins {
+			needRelogin = false
+			logWarn("上一份提交失败疑似登录态失效，尝试自动重新登录")
+			if rerr := autoRelogin(c0Client()); rerr != nil {
+				logErr("自动重新登录未成功：%v", rerr)
+				logDim("本次运行不再尝试自动登录，请手动执行 hsc login 后重新运行")
+				relogins = maxRelogins
+				reloginFailed = true
+			} else {
+				relogins++
+				logOK("已重新登录，继续提交")
+			}
 		}
 		// 交卷前先 /work/validate
 		validateU := fmt.Sprintf("%s/mooc-ans/work/validate?classId=%s&courseId=%s&knowledgeId=%s&cpi=%s",
@@ -513,17 +548,23 @@ func cmdQuizSubmit(only int, dry bool) error {
 		msg := strings.TrimSpace(string(body))
 		if err != nil {
 			logErr("[%d] 提交失败：%v", q.Index, err)
+			if shouldRelogin(err) {
+				needRelogin = true
+			}
 			failCount++
 			continue
 		}
 		if strings.HasPrefix(strings.TrimSpace(msg), "<") {
 			failCount++
 			reason := "平台返回 HTML 错误页"
-			if m := regexp.MustCompile(`<title>([^<]*)</title>`).FindStringSubmatch(msg); m != nil {
+			if m := reTitlePage.FindStringSubmatch(msg); m != nil {
 				reason += "（标题 " + strings.TrimSpace(m[1]) + "）"
 			}
 			if regexp.MustCompile(`查看作业|已提交|已批阅`).MatchString(msg) {
 				reason = "作业已提交过，不能重复提交"
+			} else if isLoginPageText(msg) {
+				// 会话在交卷途中失效，平台会返回登录页
+				needRelogin = true
 			}
 			logErr("[%d] 提交失败：%s", q.Index, reason)
 			continue
@@ -550,7 +591,14 @@ func cmdQuizSubmit(only int, dry bool) error {
 		logf("没有可提交的测验，quizzes.json 中无未完成项")
 		return nil
 	}
-	logf("提交完成：成功 %d，跳过 %d，失败 %d", okCount, skipCount, failCount)
+	switch {
+	case reloginFailed:
+		logf("提交完成：成功 %d，跳过 %d，失败 %d（自动登录失败，请手动执行 hsc login 后重新运行）", okCount, skipCount, failCount)
+	case relogins > 0:
+		logf("提交完成：成功 %d，跳过 %d，失败 %d（中途重新登录 %d 次）", okCount, skipCount, failCount, relogins)
+	default:
+		logf("提交完成：成功 %d，跳过 %d，失败 %d", okCount, skipCount, failCount)
+	}
 	return nil
 }
 
