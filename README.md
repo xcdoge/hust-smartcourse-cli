@@ -57,8 +57,8 @@ npm start                        # 等价于 node src/cli.mjs
 node src/cli.mjs play --all      # 也可以直接执行单条命令
 ```
 
-该实现已停止更新，`quiz submit --dry`、抓取进度、失败明细等 1.5.5 之后的功能只在 Go 版提供。
-保留它是为了 `src/import-cookies.mjs`（导入浏览器 cookie）与 `test/mock-play.mjs`（离线验证播放上报）。
+该实现已停止更新，`quiz submit --dry`、抓取进度、失败明细、会话中途续登等
+1.5.5 之后的功能只在 Go 版提供。保留它是为了 `test/mock-play.mjs`（离线验证播放上报）。
 
 Node 18 以下会报错，因为用到内置 `fetch` 与 `AbortSignal.timeout`。
 
@@ -81,6 +81,17 @@ hsc login --force                    # 忽略现有会话，强制重新登录
 hsc check                            # 检查会话是否仍然有效
 hsc logout                           # 清除 cookie；加 --all 连同加密凭据一起清除
 ```
+
+扫码与账号密码都被平台拦下时，可以从浏览器导入 cookie：
+
+```bash
+hsc import                           # 读 state/cookie.txt 或 state/cookies.txt
+hsc import D:\cookie.txt             # 指定来源文件
+hsc import --check                   # 只校验现有登录态
+```
+
+支持 DevTools 的 Copy as cURL、JSON、应用面板表格与纯 `name=value` 四种粘贴格式。
+导入时与已有登录态合并，不会丢掉其他域名下的 cookie。
 
 登录前会先检查现有会话，仍然有效时直接返回，无需重新扫码。
 
@@ -194,6 +205,19 @@ hsc help play
 限速任务点会自动降到 1 倍， `--speed` 无效。
 
 `course` 与 `play` 会直接标出结论，例如「全部支持倍速」「3 个限 1 倍速」。
+
+## 长时间运行
+
+会话约 12 小时过期。`play`、`quiz submit` 与 `doc` 在运行中检测到会话失效时，
+会用本地加密凭据自动重新登录一次并继续，不必等跑完才发现整晚都是失败。
+
+三条限制：
+
+- 每次运行最多重登一次；失败后不再对后续任务重复尝试，避免反复发码
+- 没有 `state/auth/cred.enc.json` 时不做尝试，直接提示手动登录
+- 被要求动态验证码时立即停下
+
+单个视频失败后会等两秒自动重试一次；会话失效、任务点缺失这类不可恢复的错误不重试。
 
 ## 自动答题
 
