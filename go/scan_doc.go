@@ -2,8 +2,10 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
+	"sync"
 )
 
 type ScanRow struct {
@@ -72,6 +74,8 @@ func scanCourse(c *Client, t Target) (*ScanResult, error) {
 
 	// 并发扫每个章节的所有 tab（原来串行 6.6 秒）
 	perChapter := make([][]ScanRow, len(chapters))
+	var failMu sync.Mutex
+	var failList []string
 	parallelEachProgress(len(chapters), 8, func(i int) {
 		ch := chapters[i]
 		var rows []ScanRow
@@ -86,6 +90,12 @@ func scanCourse(c *Client, t Target) (*ScanResult, error) {
 				sleepSec(0.3 * float64(attempt+1))
 			}
 			if err != nil {
+				// 没有 mArg 说明这个 tab 本来就没有内容，不是失败
+				if !errors.Is(err, errNoCards) {
+					failMu.Lock()
+					failList = append(failList, fmt.Sprintf("章节 %s tab %d  %v", ch.KnowledgeID, num, err))
+					failMu.Unlock()
+				}
 				break
 			}
 			for _, a := range m.Attachments {
@@ -131,6 +141,7 @@ func scanCourse(c *Client, t Target) (*ScanResult, error) {
 		}
 	}
 	logf("扫描完成：视频 %d 个、文档 %d 个、其他任务点 %d 个", videos, docs, others)
+	logFailList("未扫到的章节", failList, 10)
 	return &res, nil
 }
 

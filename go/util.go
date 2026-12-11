@@ -63,8 +63,35 @@ func logWith(code, format string, args ...any) {
 	}
 }
 
-func sleepSec(sec float64) {
-	if sec <= 0 {
+// failLines 生成失败明细的展示行：超过 max 条时末尾追加一行折叠提示
+func failLines(items []string, max int) []string {
+	if len(items) == 0 {
+		return nil
+	}
+	out := make([]string, 0, max+1)
+	for i, s := range items {
+		if i >= max {
+			out = append(out, fmt.Sprintf("其余 %d 个略", len(items)-max))
+			break
+		}
+		out = append(out, s)
+	}
+	return out
+}
+
+// logFailList 打印失败明细；条目过多时折叠，避免刷屏
+func logFailList(title string, items []string, max int) {
+	lines := failLines(items, max)
+	if len(lines) == 0 {
+		return
+	}
+	logDim("%s（%d 个）：", title, len(items))
+	for _, s := range lines {
+		logDim("  %s", s)
+	}
+}
+
+func sleepSec(sec float64) {	if sec <= 0 {
 		return
 	}
 	time.Sleep(time.Duration(sec * float64(time.Second)))

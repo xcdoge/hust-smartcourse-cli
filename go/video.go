@@ -388,15 +388,21 @@ func cmdPlay(args []string) error {
 	}
 
 	ok, fail := 0, 0
+	var fails []string
 	for i, v := range todo {
-		logf("[%d/%d]", i+1, len(todo))
+		logf("[%d/%d] %s", i+1, len(todo), truncate(v.Title, 28))
 		if err := playOne(c, snap.Target, v, opts.Speed, opts.Tick, opts.Dry, opts.Debug); err != nil {
-			logErr("失败: %v", err)
+			logErr("失败：%v", err)
+			fails = append(fails, fmt.Sprintf("%s  %s  %v", v.ObjectID, truncate(v.Title, 24), err))
 			fail++
 			continue
 		}
 		ok++
 	}
 	logf("完成：成功 %d，失败 %d", ok, fail)
+	if len(fails) > 0 {
+		logFailList("失败明细", fails, 10)
+		logDim("可按 objectId 单独复查：hsc play --objectid=<id> --debug")
+	}
 	return nil
 }

@@ -2,11 +2,17 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"regexp"
 	"sync"
 )
+
+// errNoCards 表示页面里没有 mArg。
+// 章节的练习题 tab 常常不存在，服务端直接返回没有 mArg 的页面，
+// 这属于正常情况，调用方据此区分「tab 不存在」与「请求失败」。
+var errNoCards = errors.New("页面里没有 mArg")
 
 // Attachment 章节卡片里的一个任务点
 type Attachment struct {
@@ -156,7 +162,7 @@ func fetchCards(c *Client, t Target, knowledgeID string, num int) (*mArg, error)
 	}
 	raw, err := extractJSON(string(body), "mArg")
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w：%v", errNoCards, err)
 	}
 	var m mArg
 	if err := json.Unmarshal(raw, &m); err != nil {
@@ -198,6 +204,7 @@ func crawlCourse(c *Client, t Target) (*CourseSnapshot, error) {
 	results := make([]chapterResult, len(chapters))
 	var failMu sync.Mutex
 	failCount := 0
+	var failList []string
 	const workers = 8
 	parallelEachProgress(len(chapters), workers, func(i int) {
 		ch := chapters[i]
@@ -213,10 +220,8 @@ func crawlCourse(c *Client, t Target) (*CourseSnapshot, error) {
 		if err != nil {
 			failMu.Lock()
 			failCount++
+			failList = append(failList, fmt.Sprintf("章节 %s  %v", ch.KnowledgeID, err))
 			failMu.Unlock()
-			if i < 3 {
-				logf("  章节 %s 抓取失败: %v", ch.KnowledgeID, err)
-			}
 			return
 		}
 		r := chapterResult{}
@@ -261,6 +266,7 @@ func crawlCourse(c *Client, t Target) (*CourseSnapshot, error) {
 	if failCount > 0 {
 		ratio := float64(failCount) / float64(len(chapters))
 		logf("有 %d/%d 个章节抓取失败", failCount, len(chapters))
+		logFailList("失败章节", failList, 10)
 		if ratio >= 0.3 {
 			return nil, fmt.Errorf("%.0f%% 的章节抓取失败（可能触发限流），请稍后重新执行 hsc course", ratio*100)
 		}
