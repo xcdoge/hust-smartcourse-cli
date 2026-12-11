@@ -199,7 +199,7 @@ func crawlCourse(c *Client, t Target) (*CourseSnapshot, error) {
 	var failMu sync.Mutex
 	failCount := 0
 	const workers = 8
-	parallelEach(len(chapters), workers, func(i int) {
+	parallelEachProgress(len(chapters), workers, func(i int) {
 		ch := chapters[i]
 		// 服务端偶发返回没有 mArg 的页面，重试几次；一次失败就放弃会丢掉整章任务点
 		var m *mArg
@@ -247,7 +247,7 @@ func crawlCourse(c *Client, t Target) (*CourseSnapshot, error) {
 			}
 		}
 		results[i] = r
-	})
+	}, progressTick(len(chapters)))
 
 	// 按章节顺序汇总，保证输出稳定
 	for _, r := range results {

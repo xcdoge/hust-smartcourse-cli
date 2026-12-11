@@ -72,7 +72,7 @@ func scanCourse(c *Client, t Target) (*ScanResult, error) {
 
 	// 并发扫每个章节的所有 tab（原来串行 6.6 秒）
 	perChapter := make([][]ScanRow, len(chapters))
-	parallelEach(len(chapters), 8, func(i int) {
+	parallelEachProgress(len(chapters), 8, func(i int) {
 		ch := chapters[i]
 		var rows []ScanRow
 		for num := 0; num < 4; num++ {
@@ -108,7 +108,7 @@ func scanCourse(c *Client, t Target) (*ScanResult, error) {
 			}
 		}
 		perChapter[i] = rows
-	})
+	}, progressTick(len(chapters)))
 	for _, rows := range perChapter {
 		for _, r := range rows {
 			res.Types[r.Module+"/"+r.Type]++
