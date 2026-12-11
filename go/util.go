@@ -91,7 +91,8 @@ func logFailList(title string, items []string, max int) {
 	}
 }
 
-func sleepSec(sec float64) {	if sec <= 0 {
+func sleepSec(sec float64) {
+	if sec <= 0 {
 		return
 	}
 	time.Sleep(time.Duration(sec * float64(time.Second)))

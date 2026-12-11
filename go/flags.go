@@ -15,6 +15,7 @@ var perCommandFlags = map[string][]string{
 	"check":        {},
 	"logout":       {"--all"},
 	"cred":         {"--save", "--types"},
+	"import":       {"--check"},
 	"config":       {},
 	"init":         {"--no-scan", "--refresh"},
 	"course":       {},

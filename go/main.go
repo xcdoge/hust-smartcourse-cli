@@ -22,6 +22,7 @@ func usage() {
 	fmt.Println(kw("check", "检查会话是否有效"))
 	fmt.Println(kw("logout", "退出登录（--all 连凭据一起清）"))
 	fmt.Println(kw("cred", "凭据管理 save|show|status|forget"))
+	fmt.Println(kw("import", "从浏览器导入 cookie（备用登录）"))
 	fmt.Println(kw("config", "配置 show|init（自动答题的接口）"))
 
 	fmt.Println()
@@ -81,6 +82,8 @@ func runCommand(args []string) error {
 		return cmdLogin(rest)
 	case "login-qr", "login-pw": // 旧名，保留兼容
 		return cmdLogin(append([]string{"--" + strings.TrimPrefix(cmd, "login-")}, rest...))
+	case "import":
+		return cmdImport(rest)
 	case "check":
 		return cmdCheck()
 	case "logout":

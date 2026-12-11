@@ -102,8 +102,26 @@ var commandHelp = map[string]string{
   hsc cred save 2026xxxxxx
   hsc cred status`,
 
-	"config": `用法: hsc config <子命令>
+	"import": `用法: hsc import [文件] [选项]
 
+说明:
+  从浏览器导入 cookie，作为扫码与账密之外的备用登录方式。
+  平台拦截自动登录时，先在浏览器中登录课程平台，把 cookie 保存到 state/cookie.txt，
+  再执行本命令复用该会话。支持 cURL 命令、JSON、DevTools 表格与纯 name=value 四种格式。
+
+参数:
+  文件      来源文件，省略时读取 state/cookie.txt 或 state/cookies.txt 中较新的一份
+
+选项:
+  --check   只校验现有登录态，不导入
+  --help    显示本帮助
+
+示例:
+  hsc import
+  hsc import D:\cookie.txt
+  hsc import --check`,
+
+	"config": `用法: hsc config <子命令>
 说明:
   查看或生成 state/config.toml，自动答题的接口配置保存在此。
   不带子命令时显示本帮助。

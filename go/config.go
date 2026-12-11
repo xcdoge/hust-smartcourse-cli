@@ -47,26 +47,26 @@ func initPaths() error {
 
 // state/ 下按用途分子目录，避免十几个文件平铺在一起
 var stateLayout = map[string]string{
-	"cookies.json":      "auth",
-	"cred.enc.json":     "auth",
-	"cred.txt":          "auth",
-	"visitor.json":      "auth",
-	"login-qr.png":      "auth",
-	"login-2fa.json":    "auth",
+	"cookies.json":           "auth",
+	"cred.enc.json":          "auth",
+	"cred.txt":               "auth",
+	"visitor.json":           "auth",
+	"login-qr.png":           "auth",
+	"login-2fa.json":         "auth",
 	"login-2fa-cookies.json": "auth",
-	"login-captcha.gif": "auth",
-	"login-captcha.png": "auth",
-	"target.json":       "course",
-	"courses.json":      "course",
-	"course.json":       "course",
-	"scan.json":         "course",
-	"quizzes.json":      "quiz",
-	"answers.json":      "quiz",
-	"qbank.json":        "quiz",
-	"quiz-readable.txt": "quiz",
-	"play.log":          "logs",
-	"gcli.log":          "logs",
-	"config.toml":       "", // 全局配置留在顶层
+	"login-captcha.gif":      "auth",
+	"login-captcha.png":      "auth",
+	"target.json":            "course",
+	"courses.json":           "course",
+	"course.json":            "course",
+	"scan.json":              "course",
+	"quizzes.json":           "quiz",
+	"answers.json":           "quiz",
+	"qbank.json":             "quiz",
+	"quiz-readable.txt":      "quiz",
+	"play.log":               "logs",
+	"gcli.log":               "logs",
+	"config.toml":            "", // 全局配置留在顶层
 }
 
 // ensureStateDirs 创建布局中声明的所有状态子目录。

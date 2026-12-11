@@ -17,6 +17,7 @@ Node 版把 `hsc <命令>` 换成对应的 `node src/<脚本>.mjs`，报错文�
 | `扫码等待超过 3 分钟，请重新执行 hsc login` | 二维码超时 | 重新执行并扫码 |
 | `设备指纹变化，需要动态验证码（已发送）` | 换了设备或网络，平台要求二次验证 | 加 `--phone-code` 提交手机收到的验证码 |
 | `验证码多次未通过，可手动指定` | 自动识别连续失败 | 打开 `state/auth/login-captcha.gif` 后加 `--manual --code=XXXX` |
+| `已写入，但会话校验未通过` | 导入的 cookie 不完整或已过期 | 在浏览器里重新登录后导出，尽量同时包含 `hust.edu.cn` 与 `smartcourse.hust.edu.cn` |
 
 ### 课程与快照
 

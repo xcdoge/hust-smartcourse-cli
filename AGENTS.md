@@ -16,9 +16,8 @@ Go 版是唯一的维护目标；Node 版已冻结，只作协议参考。
 
 两个版本共用 `state/` 目录和 `state/config.toml` 的格式，加密凭据互相兼容。
 
-Node 版保留的原因有两个：`src/import-cookies.mjs` 是登录被平台拦截时的备用入口，
-`test/mock-play.mjs` 是唯一不需要真实账号就能验证播放上报的手段。
-除这两项外不再修改，新功能只做 Go 版。
+Node 版保留的理由只剩一个：`test/mock-play.mjs` 是不需要真实账号就能验证播放上报的手段。
+cookie 导入已在 Go 侧实现为 `hsc import`，不再依赖 Node 版。其余功能只做 Go 版。
 
 ## 目录
 
@@ -37,6 +36,7 @@ go/                    Go 版（module 名是 hsc）
   quiz_llm.go          LLM 调用与答案解析
   quiz_solve.go        自动答题
   config_toml.go       state/config.toml 读写
+  import_cmd.go        从浏览器导入 cookie（备用登录）
   creds.go / cred_cmd.go 凭据加密
   data/captcha-model.json  验证码模型（go:embed）
 src/                   Node 版

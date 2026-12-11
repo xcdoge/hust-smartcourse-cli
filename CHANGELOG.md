@@ -8,6 +8,9 @@
 
 新增
 
+- `hsc import`：从浏览器导入 cookie，作为扫码与账密之外的备用登录方式。
+  支持 cURL 命令、JSON、DevTools 表格与纯 `name=value` 四种格式，
+  导入时与已有登录态合并，不会丢掉其他域名下的 cookie；`--check` 只校验不导入
 - `hsc quiz submit --dry`：列出将要提交的每道题的答案，只预览不提交，
   确认无误后再去掉 `--dry`
 - `course` 与 `scan` 抓取时显示进度条，每约 10% 打一条。

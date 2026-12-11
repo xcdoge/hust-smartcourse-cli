@@ -23,8 +23,8 @@
 
 两者共用同一个 `state/` 目录，加密凭据格式一致，可以交替使用，不需要重新登录。
 
-Node 版已冻结，仅保留两个用途：`src/import-cookies.mjs` 在扫码与账密都被平台拦下时导入
-浏览器 cookie，`test/mock-play.mjs` 提供不需要真实账号的播放验证。其余功能以 Go 版为准。
+Node 版已冻结，仅保留 `test/mock-play.mjs` 用于不经真实账号验证播放上报。
+cookie 导入已由 Go 版的 `hsc import` 提供。其余功能以 Go 版为准。
 
 ## 安装
 
@@ -158,6 +158,7 @@ hsc quiz bank      # 查看题库缓存
 | `hsc check` | 检查会话，失效时返回非零退出码 |
 | `hsc logout [--all]` | 退出登录 |
 | `hsc cred save\|show\|status\|forget` | 加密凭据管理 |
+| `hsc import [文件] [--check]` | 从浏览器导入 cookie（备用登录） |
 | `hsc config [show\|init]` | 查看或重新生成 `state/config.toml` |
 | `hsc init [序号\|链接] [--no-scan] [--refresh]` | 列出课程并按序号选课 |
 | `hsc course` | 抓取课程结构 |
