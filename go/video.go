@@ -387,11 +387,19 @@ func cmdPlay(args []string) error {
 		logf("--speed=%g 只对支持倍速的任务点生效", opts.Speed)
 	}
 
-	ok, fail := 0, 0
+	ok, fail, retried := 0, 0, 0
 	var fails []string
 	for i, v := range todo {
 		logf("[%d/%d] %s", i+1, len(todo), truncate(v.Title, 28))
-		if err := playOne(c, snap.Target, v, opts.Speed, opts.Tick, opts.Dry, opts.Debug); err != nil {
+		err := playOne(c, snap.Target, v, opts.Speed, opts.Tick, opts.Dry, opts.Debug)
+		if err != nil && !opts.Dry && playErrRetryable(err) {
+			// 多半是瞬时抖动或 dtoken 失效，等两秒再试一次再决定失败
+			logWarn("失败：%v；两秒后重试一次", err)
+			sleepSec(2)
+			retried++
+			err = playOne(c, snap.Target, v, opts.Speed, opts.Tick, opts.Dry, opts.Debug)
+		}
+		if err != nil {
 			logErr("失败：%v", err)
 			fails = append(fails, fmt.Sprintf("%s  %s  %v", v.ObjectID, truncate(v.Title, 24), err))
 			fail++
@@ -399,10 +407,31 @@ func cmdPlay(args []string) error {
 		}
 		ok++
 	}
-	logf("完成：成功 %d，失败 %d", ok, fail)
+	if retried > 0 {
+		logf("完成：成功 %d，失败 %d（其中 %d 个重试后通过或失败）", ok, fail, retried)
+	} else {
+		logf("完成：成功 %d，失败 %d", ok, fail)
+	}
 	if len(fails) > 0 {
 		logFailList("失败明细", fails, 10)
 		logDim("可按 objectId 单独复查：hsc play --objectid=<id> --debug")
 	}
 	return nil
+}
+
+// playErrRetryable 判断播放错误是否值得自动重试。
+// 会话失效、登录态缺失、任务点不存在这类问题重试也不会变好，直接记为失败。
+func playErrRetryable(err error) bool {
+	if err == nil {
+		return false
+	}
+	s := err.Error()
+	for _, fatal := range []string{
+		"会话", "登录", "未找到 objectId", "reportUrl", "缺少课程快照", "时长异常",
+	} {
+		if strings.Contains(s, fatal) {
+			return false
+		}
+	}
+	return true
 }
