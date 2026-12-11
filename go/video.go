@@ -387,17 +387,31 @@ func cmdPlay(args []string) error {
 		logf("--speed=%g 只对支持倍速的任务点生效", opts.Speed)
 	}
 
-	ok, fail, retried := 0, 0, 0
+	ok, fail, retried, relogins := 0, 0, 0, 0
 	var fails []string
 	for i, v := range todo {
 		logf("[%d/%d] %s", i+1, len(todo), truncate(v.Title, 28))
 		err := playOne(c, snap.Target, v, opts.Speed, opts.Tick, opts.Dry, opts.Debug)
-		if err != nil && !opts.Dry && playErrRetryable(err) {
-			// 多半是瞬时抖动或 dtoken 失效，等两秒再试一次再决定失败
-			logWarn("失败：%v；两秒后重试一次", err)
-			sleepSec(2)
-			retried++
-			err = playOne(c, snap.Target, v, opts.Speed, opts.Tick, opts.Dry, opts.Debug)
+		if err != nil && !opts.Dry {
+			switch {
+			case shouldRelogin(err) && relogins < maxRelogins:
+				// 会话中途失效时，上报会被静默拒绝，表现为本视频始终不通过。
+				// 用本地凭据续一次登录再重试，避免整晚跑下来全是失败。
+				logWarn("处理未通过（%s），尝试自动重新登录后重试", truncate(err.Error(), 60))
+				if rerr := autoRelogin(c); rerr != nil {
+					logErr("自动重新登录未成功：%v", rerr)
+				} else {
+					relogins++
+					logOK("已重新登录，继续处理")
+					err = playOne(c, snap.Target, v, opts.Speed, opts.Tick, opts.Dry, opts.Debug)
+				}
+			case playErrRetryable(err):
+				// 多半是瞬时抖动或 dtoken 失效，等两秒再试一次再决定失败
+				logWarn("失败：%v；两秒后重试一次", err)
+				sleepSec(2)
+				retried++
+				err = playOne(c, snap.Target, v, opts.Speed, opts.Tick, opts.Dry, opts.Debug)
+			}
 		}
 		if err != nil {
 			logErr("失败：%v", err)
@@ -407,8 +421,8 @@ func cmdPlay(args []string) error {
 		}
 		ok++
 	}
-	if retried > 0 {
-		logf("完成：成功 %d，失败 %d（其中 %d 个重试后通过或失败）", ok, fail, retried)
+	if retried > 0 || relogins > 0 {
+		logf("完成：成功 %d，失败 %d（重试 %d 次，重新登录 %d 次）", ok, fail, retried, relogins)
 	} else {
 		logf("完成：成功 %d，失败 %d", ok, fail)
 	}
@@ -418,6 +432,21 @@ func cmdPlay(args []string) error {
 	}
 	return nil
 }
+
+// shouldRelogin 判断这次失败是否值得用重新登录来排除。
+// 实测会话失效时状态接口仍会返回视频参数，但每次上报都被静默拒绝，
+// 最终表现为「多次上报仍未通过」，所以这条也要算进来。
+func shouldRelogin(err error) bool {
+	if err == nil {
+		return false
+	}
+	s := err.Error()
+	return isSessionLost(err) || strings.Contains(s, "多次上报仍未通过")
+}
+
+// maxRelogins 单次运行内允许的自动重登次数。
+// 平台对短时间内反复登录会做风控，所以只续一次。
+const maxRelogins = 1
 
 // playErrRetryable 判断播放错误是否值得自动重试。
 // 会话失效、登录态缺失、任务点不存在这类问题重试也不会变好，直接记为失败。

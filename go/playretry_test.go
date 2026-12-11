@@ -43,3 +43,56 @@ func TestPlayErrRetryableNil(t *testing.T) {
 		t.Error("没有错误时不该触发重试")
 	}
 }
+
+func TestIsSessionLost(t *testing.T) {
+	lost := []string{
+		"会话已失效，先执行 hsc login",
+		"会话无效（被重定向到 x），请重新执行 hsc login",
+		"未登录，请先执行 hsc login",
+		"登录态损坏，请重新执行 hsc login",
+	}
+	for _, msg := range lost {
+		if !isSessionLost(errors.New(msg)) {
+			t.Errorf("应判定为会话失效：%s", msg)
+		}
+	}
+	notLost := []string{
+		"dial tcp: connection reset by peer",
+		"多次上报仍未通过，请稍后重新执行 hsc play --objectid=<id>",
+		"任务点时长异常：0",
+	}
+	for _, msg := range notLost {
+		if isSessionLost(errors.New(msg)) {
+			t.Errorf("不该判定为会话失效：%s", msg)
+		}
+	}
+	if isSessionLost(nil) {
+		t.Error("没有错误时不该判定为会话失效")
+	}
+}
+
+func TestShouldRelogin(t *testing.T) {
+	yes := []string{
+		"会话已失效，先执行 hsc login",
+		"未登录，请先执行 hsc login",
+		"多次上报仍未通过，请稍后重新执行 hsc play --objectid=<id>",
+	}
+	for _, msg := range yes {
+		if !shouldRelogin(errors.New(msg)) {
+			t.Errorf("应触发重新登录：%s", msg)
+		}
+	}
+	no := []string{
+		"dial tcp: connection reset by peer",
+		"任务点时长异常：0",
+		"未获取到 reportUrl（status 与 mArg.defaults 均为空）",
+	}
+	for _, msg := range no {
+		if shouldRelogin(errors.New(msg)) {
+			t.Errorf("不该触发重新登录：%s", msg)
+		}
+	}
+	if shouldRelogin(nil) {
+		t.Error("没有错误时不该触发重新登录")
+	}
+}

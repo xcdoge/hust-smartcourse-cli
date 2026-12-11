@@ -49,6 +49,31 @@ func finishLogin(c *Client, t Target) error {
 	return nil
 }
 
+// autoRelogin 供长任务在会话中途失效时使用：用本地加密凭据重新登录一次，
+// 成功后把新的 cookie 重新载入当前 client。调用方负责限制次数。
+func autoRelogin(c *Client) error {
+	if !fileExists(statePath("cred.enc.json")) {
+		return fmt.Errorf("没有可用的加密凭据，需手动执行 hsc login --pw")
+	}
+	if err := cmdLoginPw(nil); err != nil {
+		return err
+	}
+	if err := c.Jar.Load(); err != nil {
+		return fmt.Errorf("重新登录成功但读取登录态失败：%w", err)
+	}
+	return nil
+}
+
+// isSessionLost 判断错误是否由会话失效引起，这类错误值得重新登录后再试。
+// 文案里只要提到「会话」或「登录」，就说明登录态本身有问题。
+func isSessionLost(err error) bool {
+	if err == nil {
+		return false
+	}
+	s := err.Error()
+	return strings.Contains(s, "会话") || strings.Contains(s, "登录")
+}
+
 // cmdLoginPw 账密登录（自动识别验证码 + 重试）
 func cmdLoginPw(args []string) error {
 	t, _ := loadTargetIfExists()
