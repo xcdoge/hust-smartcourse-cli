@@ -277,7 +277,8 @@ retries = 2
 
 ## 常见问题
 
-报错对照与使用疑问都整理在 [docs/FAQ.md](docs/FAQ.md)。
+报错对照与使用疑问都整理在 [docs/FAQ.md](docs/FAQ.md)。仍未解决的问题，可在
+[Issues](https://github.com/xcdoge/hust-smartcourse-cli/issues) 中反馈。
 
 ## 鸣谢
 
