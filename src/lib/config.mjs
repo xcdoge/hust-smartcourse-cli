@@ -12,9 +12,9 @@ export const DEFAULT_CONFIG_TOML = `# hsc 配置
 [llm]
 # 改成 true 才会真正调用接口
 enabled = false
-base_url = "https://api.openai.com/v1"
+base_url = "https://api.deepseek.com"
 api_key = ""
-model = "gpt-4o-mini"
+model = "deepseek-flash"
 temperature = 0.2
 max_tokens = 4096
 timeout_seconds = 60
@@ -50,9 +50,9 @@ export function loadConfig() {
   const cfg = {
     llm: {
       enabled: llm.enabled === true,
-      base_url: llm.base_url || 'https://api.openai.com/v1',
+      base_url: llm.base_url || 'https://api.deepseek.com',
       api_key: llm.api_key || '',
-      model: llm.model || 'gpt-4o-mini',
+      model: llm.model || 'deepseek-flash',
       temperature: typeof llm.temperature === 'number' ? llm.temperature : 0.2,
       max_tokens: llm.max_tokens || 4096,
       timeout_seconds: llm.timeout_seconds || 60,

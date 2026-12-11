@@ -39,9 +39,9 @@ const defaultConfigTOML = `# hsc 配置
 [llm]
 # 改成 true 才会真正调用接口
 enabled = false
-base_url = "https://api.openai.com/v1"
+base_url = "https://api.deepseek.com"
 api_key = ""
-model = "gpt-4o-mini"
+model = "deepseek-flash"
 temperature = 0.2
 max_tokens = 4096
 timeout_seconds = 60
@@ -82,10 +82,10 @@ func loadConfig() (*Config, bool, error) {
 		return nil, created, fmt.Errorf("state/%s 解析失败：%w", configName, err)
 	}
 	if c.LLM.BaseURL == "" {
-		c.LLM.BaseURL = "https://api.openai.com/v1"
+		c.LLM.BaseURL = "https://api.deepseek.com"
 	}
 	if c.LLM.Model == "" {
-		c.LLM.Model = "gpt-4o-mini"
+		c.LLM.Model = "deepseek-flash"
 	}
 	if c.LLM.MaxTokens <= 0 {
 		c.LLM.MaxTokens = 4096
@@ -167,9 +167,9 @@ func llmConfigHint() string {
 		"",
 		"  [llm]",
 		"  enabled  = true",
-		"  base_url = \"https://api.deepseek.com/v1\"",
+		"  base_url = \"https://api.deepseek.com\"",
 		"  api_key  = \"sk-...\"",
-		"  model    = \"deepseek-chat\"",
+		"  model    = \"deepseek-flash\"",
 		"",
 		"任何兼容 OpenAI 接口的服务都可以，执行 hsc config 可查看当前值与文件位置。",
 	}
