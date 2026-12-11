@@ -5,7 +5,24 @@ on:
   pull_request:
 
 jobs:
-  test:
+  go:
+    name: Go 测试与构建
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: go
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go/go.mod
+          cache-dependency-path: go/go.sum
+      - run: go vet ./...
+      - run: go test ./...
+      - run: go build -trimpath -ldflags="-s -w" -o /tmp/hsc .
+
+  node:
+    name: Node 测试与语法检查
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -14,3 +31,8 @@ jobs:
           node-version: 20
       - run: npm install
       - run: npm test
+      - name: 语法检查
+        run: |
+          for f in src/*.mjs src/lib/*.mjs; do
+            node --check "$f"
+          done

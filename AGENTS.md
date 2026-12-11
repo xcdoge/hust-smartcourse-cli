@@ -70,6 +70,10 @@ export GOCACHE=$GOPATH/cache
 export GOTMPDIR=$GOPATH/tmp
 ```
 
+CI 在 `.github/workflows/ci.yml`，push 与 pull request 时执行同样的检查：
+Go 侧 `go vet`、`go test`、`go build`，Node 侧 `npm install`、`npm test`
+与全部 `*.mjs` 的语法检查。
+
 ## 文案约定
 
 命令行输出必须**朴素**，这条是硬要求：
