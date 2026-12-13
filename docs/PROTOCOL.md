@@ -217,7 +217,72 @@ upgrade-insecure-requests: 1
 
 ---
 
-## 四、会话与限流
+## 四、作业模块
+
+与章节测验是两套东西：作业挂在「全部任务」列表里，与章节无关。
+实测存在章节为空、作业照常布置的课程（线代这类），`scan` 在这类课上会先报「暂无章节内容」，
+根本走不到作业那一步。
+
+### 作业列表
+
+`GET /mooc-smartcourse/mooc-ans/mooc2/work/all-task`
+
+不需要任何参数，靠会话识别用户，返回该账号全部课程的作业（跨课程混合）。
+
+```html
+<li onclick="goTask(this);" data="完整URL">
+  <p class="overHidden2 fl">标题</p>
+  <span class="stuStatus statusbg">未提交</span>
+  <span class="courseName">《课程名》</span>
+  <div class="time notOver">剩余671小时34分钟</div>
+</li>
+```
+
+`data` 属性是完整地址，已含 `courseId`、`classId`、`cpi`、`workId`、`answerId`、`enc`，
+直接请求即可，不用自己拼参数。
+
+状态取值：`未提交`、`待重做`、`已完成`。只有前两种还能作答。
+
+### 作业作答页
+
+路径 `/mooc-ans/mooc2/work/task?...`，页面标题「作业作答」，约 95 KB。
+
+题目结构与测验页完全不同：
+
+```html
+<div class="padBom50 questionLi fontLabel singleQuesId" typeName="论述题" id="question662911" data="662911">
+  <h3 class="mark_name colorDeep fontLabel workTextWrap">1. <span class="colorShallow">(论述题, 20分)</span>
+    <p>题干正文</p>
+  </h3>
+  <input type="hidden" id="answertype662912" name="answertype662912" value="6" />
+</div>
+```
+
+题型编码在 `answertype` 隐藏域里（`6` 为论述题），也可能只体现在 `typeName` 属性上。
+
+注意 `answertype` 的后缀数字与 `question` 的 id **可能不一致**（上例 662911 对 662912），
+按 qid 精确匹配会漏掉，解析时不要用这条对应关系。
+
+### 两套解析器不能通用
+
+| | 测验页 | 作业页 |
+| --- | --- | --- |
+| 题目容器 | `div.quesDetail` | `div.questionLi` |
+| 题目标识 | `id="question<qid>"` | `id="question<qid>"` + `typeName` 属性 |
+| 题干 | 独立节点 | `h3.mark_name` 内 |
+| 题型来源 | 隐藏域 | `typeName` 属性与隐藏域 |
+
+用测验的 `parseQuiz` 解析作业页只会得到一条错误结果（抓到的是作业说明全文）。
+作业页需要单独的解析器。
+
+### 提交
+
+接口未探明，也没有实现。该平台布置的作业多为手写拍照上传，
+自动化提交没有实际意义；`hsc work dump` 只做只读抓取。
+
+---
+
+## 五、会话与限流
 
 | 现象 | 原因 |
 | --- | --- |
