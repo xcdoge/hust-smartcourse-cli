@@ -172,6 +172,11 @@ func playTimeSeconds(v VideoPoint) float64 {
 
 // playOne 把一个视频刷到通过
 func playOne(c *Client, t Target, v VideoPoint, speed float64, tickSec float64, dry bool, debug bool) error {
+	// dry 只是预览，不必刷新参数也不必查状态，否则每集白跑两次请求
+	if dry {
+		logf("  (dry-run，不实际上报)")
+		return nil
+	}
 	// 先拉一次最新参数：otherInfo/attDurationEnc/playTime 都可能已经变了
 	// HSC_SKIP_REFRESH=1 可跳过（仅用于调试/测试）
 	skipRefresh := os.Getenv("HSC_SKIP_REFRESH") != ""
@@ -215,11 +220,6 @@ func playOne(c *Client, t Target, v VideoPoint, speed float64, tickSec float64, 
 	if debug {
 		logf("  %s", describeReport(c, t, v, v.PlayTime, rt))
 	}
-	if dry {
-		logf("  (dry-run，不实际上报)")
-		return nil
-	}
-
 	// 每次上报推进 speed*tick 秒，两次上报之间等 tick 秒——这样倍速才和真实节奏成比例。
 	// 循环里不 sleep 的话，服务端会看到「1 秒内前进几百秒」，直接判刷量。
 	if tickSec <= 0 {
@@ -423,6 +423,9 @@ func cmdPlay(args []string) error {
 		ok++
 	}
 	switch {
+	case opts.Dry:
+		// 预演不计成功，也不该说重试
+		logf("预演完成：%d 个视频，未实际播放", ok+fail)
 	case reloginFailed:
 		logf("完成：成功 %d，失败 %d（重试 %d 次，自动登录失败，请手动执行 hsc login）", ok, fail, retried)
 	case retried > 0 || relogins > 0:
