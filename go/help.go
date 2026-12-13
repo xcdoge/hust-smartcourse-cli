@@ -99,7 +99,7 @@ var commandHelp = map[string]string{
   --help   显示本帮助
 
 示例:
-  hsc cred save 2026xxxxxx
+  hsc cred save 2026xxxxxx "<密码>"
   hsc cred status`,
 
 	"import": `用法: hsc import [文件] [选项]

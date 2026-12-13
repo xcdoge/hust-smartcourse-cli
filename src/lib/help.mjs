@@ -92,7 +92,7 @@ export const HELP = {
   --help   显示本帮助
 
 示例:
-  node src/cred.mjs save 2026xxxxxx
+  node src/cred.mjs save 2026xxxxxx "<密码>"
   node src/cred.mjs status`,
 
   config: `用法: node src/config.mjs <子命令>
