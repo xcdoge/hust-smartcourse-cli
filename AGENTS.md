@@ -111,6 +111,63 @@ Go 侧 `go vet`、`go test`、`go build`，Node 侧 `npm install`、`npm test`
 
 改文案只改 Go 版。Node 版已冻结，两边文案不一致是预期状态。
 
+## 文档维护
+
+两份文档随代码同步演进：`docs/PROTOCOL.md` 记录平台协议，`docs/FAQ.md` 收纳报错与疑问。
+代码行为变化时，同一次改动里把对应描述一并改掉，不要留到下一次。
+
+### 改之前对照代码核实
+
+文档里的端点、参数、报错原文、状态文件路径，必须是**当前代码里真实存在**的，
+不能凭记忆写：
+
+```bash
+grep -rhn 'Errorf("' go/*.go | grep -v _test        # 报错原文
+grep -rn 'smartOrigin\|ssoService\|courselistdata' go/*.go   # 端点
+grep -n 'stateLayout' -A 25 go/config.go            # 状态文件路径
+```
+
+- PROTOCOL 只写**平台协议**。程序为什么这么设计、踩过什么坑属于 AGENTS，不要混进去
+- 只写 main 上已有的功能。研究分支的接口与命令不进这两份文档
+- 文档引用的源码文件（`go/xxx.go`、`tools/xxx.py`）必须真实存在，改名或删除时同步更新
+- Node 已冻结，需要引用其文件时注明「已冻结，仅作参考」
+
+### 脱敏
+
+文档会公开，实测数据按下表处理：
+
+| 类型 | 处理 |
+| --- | --- |
+| 课程 ID、班级 ID、学号 | 保留末几位或写占位符，如 `clazzId=…0001` |
+| 题目 ID（qid、workId） | 换成 `111`、`112` 这类虚构值 |
+| 真实课程名、教师名 | 换成「某课程」「测试课程」 |
+| 账号、cookie 值 | 一律不出现 |
+| 时长、字节数等统计值 | 可以保留，不构成个人标识 |
+
+提交前扫一遍真实值：
+
+```bash
+grep -rn '1731000\|185190\|U2026' docs/ README.md
+```
+
+### 提交前检查
+
+```bash
+python -c "
+import io
+for p in ('docs/PROTOCOL.md','docs/FAQ.md'):
+    t=io.open(p,encoding='utf-8').read()
+    bad=[hex(ord(c)) for c in t if ord(c) in (0xad,0x200b,0xfeff)]
+    print(p,'行数',t.count(chr(10))+1,'围栏',t.count(chr(96)*3),'不可见字符',bad or '无')
+"
+```
+
+三条硬要求：
+
+- 代码围栏数量必须是偶数，否则渲染会错乱
+- 不可见字符必须为 0。0xad 软连字符、0x200b 零宽空格在粘贴表格时容易混入
+- 换行必须是 LF
+
 ## 状态文件
 
 `state/` 全部不入库（`.gitignore` 已排除），按用途分子目录：
