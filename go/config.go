@@ -115,10 +115,6 @@ func statePath(parts ...string) string {
 	return filepath.Join(append([]string{stateDir}, parts...)...)
 }
 
-func dataPath(parts ...string) string {
-	return filepath.Join(append([]string{rootDir, "data"}, parts...)...)
-}
-
 // loadTargetIfExists 允许没有 target.json（登录阶段不需要课程配置）
 func loadTargetIfExists() (Target, bool) {
 	t, err := loadTarget()
