@@ -126,7 +126,7 @@ func pickCookieSource() string {
 func verifyImported(c *Client) error {
 	list, err := fetchCourseList(c)
 	if err != nil {
-		return fmt.Errorf("已写入，但会话校验未通过：%w", err)
+		return fmt.Errorf("已写入，但会话校验未通过：%w。浏览器导出的 cookie 可能不完整，请确认同时包含 hust.edu.cn 与 smartcourse.hust.edu.cn 两个域名后重新导出", err)
 	}
 	logOK("会话有效，课程列表返回 %d 门课程", len(list))
 	return nil
@@ -193,8 +193,8 @@ func parseCookieJSON(t string) (map[string]map[string]string, error) {
 	if len(kv) == 0 {
 		return nil, fmt.Errorf("JSON 中没有可用的 cookie")
 	}
-	out["smartcourse.hust.edu.cn"] = kv
-	return out, nil
+	// 扁平的 name=value 同样按字段名推断域名归属
+	return groupCookieByHost(kv), nil
 }
 
 func parseCookieKV(text string) (map[string]map[string]string, error) {
@@ -242,5 +242,5 @@ func parseCookieKV(text string) (map[string]map[string]string, error) {
 	if len(kv) == 0 {
 		return nil, fmt.Errorf("没有从内容里解析出任何 name=value")
 	}
-	return map[string]map[string]string{"smartcourse.hust.edu.cn": kv}, nil
+	return groupCookieByHost(kv), nil
 }

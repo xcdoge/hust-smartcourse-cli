@@ -162,3 +162,53 @@ func TestMergeCookieMapsEmptyOld(t *testing.T) {
 		t.Error("空旧值时结果应等于新增内容")
 	}
 }
+
+func TestGroupCookieByHost(t *testing.T) {
+	kv := map[string]string{
+		"CASTGC":       "cas-ticket", // 认证域
+		"Language":     "zh_CN",      // 认证域
+		"1731UID":      "123",        // hust 域
+		"_uid":         "456",        // hust 域
+		"p_auth_token": "tok",        // hust 域
+		"JSESSIONID":   "sess",       // 课程平台
+		"cdmhsession":  "cdmh",       // 课程平台
+		"fanyamoocs":   "fanya",      // 课程平台
+	}
+	got := groupCookieByHost(kv)
+
+	if got[hostPass]["CASTGC"] != "cas-ticket" {
+		t.Errorf("CASTGC 应归到 %s，实际分组：%v", hostPass, got)
+	}
+	if got[hostPass]["Language"] != "zh_CN" {
+		t.Errorf("Language 应归到 %s", hostPass)
+	}
+	for _, k := range []string{"1731UID", "_uid", "p_auth_token"} {
+		if got[hostHust][k] == "" {
+			t.Errorf("%s 应归到 %s，实际分组：%v", k, hostHust, got)
+		}
+	}
+	for _, k := range []string{"JSESSIONID", "cdmhsession", "fanyamoocs"} {
+		if got[hostSmartCourse][k] == "" {
+			t.Errorf("%s 应归到 %s", k, hostSmartCourse)
+		}
+	}
+}
+
+func TestGroupCookieByHostTotals(t *testing.T) {
+	// 分组不能丢字段
+	kv := map[string]string{
+		"CASTGC": "a", "1731UID": "b", "_uid": "c", "JSESSIONID": "d", "unknown_key": "e",
+	}
+	got := groupCookieByHost(kv)
+	total := 0
+	for _, m := range got {
+		total += len(m)
+	}
+	if total != len(kv) {
+		t.Errorf("分组后共 %d 个，原 %d 个，有字段丢失", total, len(kv))
+	}
+	// 未知字段归课程平台
+	if got[hostSmartCourse]["unknown_key"] != "e" {
+		t.Error("未知字段应归到课程平台域")
+	}
+}
