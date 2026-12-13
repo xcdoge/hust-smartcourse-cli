@@ -291,6 +291,7 @@ func playOne(c *Client, t Target, v VideoPoint, speed float64, tickSec float64, 
 type playOpts struct {
 	All      bool
 	Speed    float64
+	SpeedSet bool // 用户是否显式传了 --speed，用于区分「默认最高倍速」与「自己指定」
 	Tick     float64
 	Limit    int
 	ObjectID string
@@ -315,6 +316,7 @@ func cmdPlay(args []string) error {
 			opts.ID = atoiOr(strings.TrimPrefix(a, "--id="), 0)
 		case strings.HasPrefix(a, "--speed="):
 			opts.Speed = atofOr(strings.TrimPrefix(a, "--speed="), 0)
+			opts.SpeedSet = true
 		case strings.HasPrefix(a, "--tick="):
 			opts.Tick = atofOr(strings.TrimPrefix(a, "--tick="), 10)
 		case strings.HasPrefix(a, "--limit="):
@@ -376,16 +378,21 @@ func cmdPlay(args []string) error {
 		}
 	}
 	logf("待处理 %d 个，合计 %.2f 小时", len(todo), float64(totalMin)/3600)
-	if limitedTodo == 0 {
+	switch {
+	case limitedTodo == 0:
+		// 未指定 --speed 时说「按 N 倍推进」，不暗示用户传过参数
 		logOK("倍速：按 %g 倍推进", opts.Speed)
-	} else if limitedTodo == len(todo) {
-		logWarn("倍速：全部限 1 倍速，--speed 不生效")
-	} else {
-		logWarn("倍速：%d 个限 1 倍速（按 1 倍播），%d 个支持", limitedTodo, len(todo)-limitedTodo)
+	case limitedTodo == len(todo):
+		// 全部限速时不要提默认倍速，那组数字对这门课没有意义
+		if opts.SpeedSet {
+			logWarn("倍速：该课程限 1 倍速，--speed=%g 不生效", opts.Speed)
+		} else {
+			logWarn("倍速：该课程限 1 倍速")
+		}
+	default:
+		logWarn("倍速：%d 个限 1 倍速，%d 个按 %g 倍推进", limitedTodo, len(todo)-limitedTodo, opts.Speed)
 	}
-	if limitedTodo > 0 && opts.Speed > 1 {
-		logf("--speed=%g 只对支持倍速的任务点生效", opts.Speed)
-	}
+	// 混合场景已在上一行说明各有多少个，不再补充 --speed 的适用范围
 
 	ok, fail, retried, relogins := 0, 0, 0, 0
 	reloginFailed := false
