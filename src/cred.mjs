@@ -61,8 +61,9 @@ switch (cmd) {
       break;
     }
     console.log(`来源: ${c.source === 'enc' ? '加密文件' : '明文 cred.txt'}`);
-    console.log('账号:', c.username);
-    console.log('密码:', c.password);
+    // 终端输出会进历史与滚动缓冲，账号只留前四位，密码一律打码
+    console.log('账号:', c.username.length > 4 ? `${c.username.slice(0, 4)}***` : `${c.username}***`);
+    console.log('密码:', c.password ? '****' : '（空）');
     break;
   }
   case 'status':

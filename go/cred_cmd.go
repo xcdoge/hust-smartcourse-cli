@@ -40,8 +40,14 @@ func cmdCred(args []string) error {
 			src = "加密文件"
 		}
 		outf("来源：%s", src)
-		fmt.Println("账号: " + c.Username)
-		fmt.Println("密码: " + c.Password)
+		// 凭据文件本身是加密的，但终端输出会进历史、录屏与滚动缓冲，
+		// 这里一律打码，只保留账号前四位用于确认存的是哪个号
+		fmt.Println("账号: " + maskUser(c.Username))
+		if c.Password == "" {
+			fmt.Println("密码: （空）")
+		} else {
+			fmt.Println("密码: ****")
+		}
 		return nil
 	case "", "status":
 		return credStatus()
