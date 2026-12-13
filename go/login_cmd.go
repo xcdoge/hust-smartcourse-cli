@@ -237,18 +237,24 @@ func cmdLoginQR(args []string) error {
 
 // cmdCheck 会话体检
 func cmdCheck() error {
-	t, err := loadTarget()
-	if err != nil {
-		return err
-	}
 	c, err := sessionClient()
 	if err != nil {
 		return err
 	}
-	chapters, size, err := verifySite(c, t)
+	// 有课程配置时用章节页验证，更接近真实使用场景
+	if t, terr := loadTarget(); terr == nil {
+		chapters, size, err := verifySite(c, t)
+		if err != nil {
+			return err
+		}
+		outf("会话有效，章节页 %d 字节，%d 个章节", size, chapters)
+		return nil
+	}
+	// 刚登录、还没选课时用课程列表验证，这条不需要 target
+	list, err := fetchCourseList(c)
 	if err != nil {
 		return err
 	}
-	outf("会话有效，章节页 %d 字节，%d 个章节", size, chapters)
+	outf("会话有效，课程列表返回 %d 门课程", len(list))
 	return nil
 }
