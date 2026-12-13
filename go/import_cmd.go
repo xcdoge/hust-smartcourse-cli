@@ -50,7 +50,11 @@ func cmdImport(args []string) error {
 	}
 	raw, err := os.ReadFile(path)
 	if err != nil {
-		return fmt.Errorf("读不到 %s：%w；把浏览器的 cookie 存成该文件后重新执行", path, err)
+		// 最常见的是文件还没放，这时不要把 Go 的英文原始错误一并抛出
+		if os.IsNotExist(err) {
+			return fmt.Errorf("未找到 cookie 文件 %s；请将浏览器的 cookie 保存到该文件后重新执行", path)
+		}
+		return fmt.Errorf("无法读取 cookie 文件 %s：%v", path, err)
 	}
 	data, err := parseCookieText(string(raw))
 	if err != nil {
