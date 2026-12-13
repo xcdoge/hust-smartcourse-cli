@@ -69,6 +69,9 @@ func scanCourse(c *Client, t Target) (*ScanResult, error) {
 		return nil, err
 	}
 	logf("章节 %d 个", len(chapters))
+	if len(chapters) == 0 {
+		return nil, errNoChapters(t)
+	}
 
 	res := ScanResult{CourseID: t.CourseID, Chapters: len(chapters), Types: map[string]int{}}
 

@@ -42,7 +42,7 @@ Node 版把 `hsc <命令>` 换成对应的 `node src/<脚本>.mjs`，报错文�
 
 | 报错 | 原因 | 处理 |
 | --- | --- | --- |
-| `缺少 state/quizzes.json，先执行 hsc quiz dump` | 还没有抓题 | 执行 `hsc quiz dump` |
+| `缺少 state/quizzes.json，先执行 hsc quiz dump` | 还没有抓取题目 | 执行 `hsc quiz dump` |
 | `缺少 state/quiz/answers.json` | 没有答案 | 执行 `hsc quiz solve`，或手工填写 |
 | `接口返回 HTTP 401` | `api_key` 无效或未填写 | 检查 `state/config.toml` 的 `[llm]` 段 |
 | `接口返回非 JSON` | `base_url` 填错，返回了网页 | DeepSeek 用 `https://api.deepseek.com`，不要带多余路径 |

@@ -219,7 +219,7 @@ var browserHeaders = map[string]string{
 	"Referer":                   smartOrigin + "/ananas/modules/work/index.html?v=1",
 }
 
-// cmdQuizDump 抓题
+// cmdQuizDump 抓取题目
 func cmdQuizDump() error {
 	t, err := loadTarget()
 	if err != nil {

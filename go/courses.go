@@ -47,7 +47,13 @@ func fetchCourseList(c *Client) ([]CourseItem, error) {
 	if len(html) < 500 {
 		return nil, fmt.Errorf("课程列表返回内容过短（%d 字节），可能会话失效", len(html))
 	}
+	return parseCourseList(html)
+}
 
+// parseCourseList 从课程列表页解析出课程项。
+// 同一门课可以有多个教学班（courseId 相同、clazzId 不同），
+// 按 courseId 去重会丢掉后面的班级，因此按 courseId/clazzId 组合去重。
+func parseCourseList(html string) ([]CourseItem, error) {
 	var out []CourseItem
 	seen := map[string]bool{}
 
@@ -64,9 +70,6 @@ func fetchCourseList(c *Client) ([]CourseItem, error) {
 			continue
 		}
 		courseID := mm[1]
-		if seen[courseID] {
-			continue
-		}
 		item := CourseItem{CourseID: courseID}
 		if mm := reClazzID.FindStringSubmatch(block); mm != nil {
 			item.ClazzID = mm[1]
@@ -83,17 +86,24 @@ func fetchCourseList(c *Client) ([]CourseItem, error) {
 		if item.ClazzID == "" || item.CPI == "" {
 			continue
 		}
-		seen[courseID] = true
+		// 同一门课可以有多个教学班（courseId 相同、clazzId 不同），
+		// 比如同一门课的线下班与线上班，只按 courseId 去重会丢掉后一个
+		key := courseID + "/" + item.ClazzID
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
 		out = append(out, item)
 	}
 
 	// 兜底：卡片结构变了就按链接抓
 	if len(out) == 0 {
 		for _, m := range reStuMiddle.FindAllStringSubmatch(html, -1) {
-			if seen[m[1]] {
+			key := m[1] + "/" + m[2]
+			if seen[key] {
 				continue
 			}
-			seen[m[1]] = true
+			seen[key] = true
 			out = append(out, CourseItem{CourseID: m[1], ClazzID: m[2], CPI: m[3]})
 		}
 	}
@@ -174,8 +184,23 @@ func switchCourseOpt(c *Client, id int, withScan bool) (Target, error) {
 	return t, nil
 }
 
-// printCourseList 打印课程列表（按显示宽度对齐，中文算两格）
+// printCourseList 打印课程列表（按显示宽度对齐，中文算两格）。
+// 同一门课有多个教学班时增加「班级」列，用 clazzId 末四位区分。
 func printCourseList(list []CourseItem, current Target) {
+	nameCount := map[string]int{}
+	for _, it := range list {
+		if it.Name != "" {
+			nameCount[it.Name]++
+		}
+	}
+	showClazz := false
+	for _, n := range nameCount {
+		if n > 1 {
+			showClazz = true
+			break
+		}
+	}
+
 	nameW, teacherW := 8, 6
 	for _, it := range list {
 		if w := displayWidth(it.Name); w > nameW {
@@ -191,8 +216,13 @@ func printCourseList(list []CourseItem, current Target) {
 	if teacherW > 16 {
 		teacherW = 16
 	}
+	const clazzW = 8
 
-	hdr := padDisplay("序号", 6) + padDisplay("课程", nameW+2) + padDisplay("教师", teacherW+2) + "状态"
+	hdr := padDisplay("序号", 6) + padDisplay("课程", nameW+2) + padDisplay("教师", teacherW+2)
+	if showClazz {
+		hdr += padDisplay("班级", clazzW)
+	}
+	hdr += "状态"
 	fmt.Println(cyan(strings.TrimRight(hdr, " ")))
 
 	for _, it := range list {
@@ -203,11 +233,23 @@ func printCourseList(list []CourseItem, current Target) {
 		line := dim(padDisplay(fmt.Sprint(it.Index), 6)) +
 			bold(padDisplay(trimDisplay(name, nameW), nameW+2)) +
 			dim(padDisplay(trimDisplay(it.Teacher, teacherW), teacherW+2))
-		if it.CourseID == current.CourseID {
+		if showClazz {
+			line += dim(padDisplay(clazzLabel(it.ClazzID), clazzW))
+		}
+		// 必须同时比 clazzId：同一门课的线下班与录播班 courseId 相同
+		if it.CourseID == current.CourseID && it.ClazzID == current.ClazzID {
 			line += green("← 当前")
 		}
 		fmt.Println(strings.TrimRight(line, " "))
 	}
+}
+
+// clazzLabel 取班级编号末四位，便于区分同一门课的不同教学班
+func clazzLabel(id string) string {
+	if len(id) <= 4 {
+		return id
+	}
+	return "…" + id[len(id)-4:]
 }
 
 // displayWidth 估算终端显示宽度：CJK / 全角算 2

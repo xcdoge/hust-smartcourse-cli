@@ -185,6 +185,16 @@ func cmdCourse() error {
 	return err
 }
 
+// errNoChapters 课程没有解析到任何章节：线下课一类课程只有框架页，
+// 没有任何任务点，继续跑只会得到一份空快照。
+func errNoChapters(t Target) error {
+	name := t.Name
+	if name == "" {
+		name = t.CourseID
+	}
+	return fmt.Errorf("课程「%s」没有解析到章节，可能是线下课或尚未开始的课程；请重新执行 hsc init 选择其他课程", truncate(name, 24))
+}
+
 // crawlCourse 抓课程结构并写入 state/course.json
 func crawlCourse(c *Client, t Target) (*CourseSnapshot, error) {
 	chapters, size, err := fetchChapters(c, t)
@@ -192,6 +202,9 @@ func crawlCourse(c *Client, t Target) (*CourseSnapshot, error) {
 		return nil, err
 	}
 	logf("章节列表页 %d 字节，解析出 %d 个章节", size, len(chapters))
+	if len(chapters) == 0 {
+		return nil, errNoChapters(t)
+	}
 
 	snap := CourseSnapshot{Target: t, Chapters: chapters}
 

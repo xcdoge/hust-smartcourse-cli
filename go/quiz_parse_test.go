@@ -220,3 +220,22 @@ func TestIsLoginPageText(t *testing.T) {
 		}
 	}
 }
+
+func TestErrNoChapters(t *testing.T) {
+	err := errNoChapters(Target{Name: "测试课程"})
+	msg := err.Error()
+	if !strings.Contains(msg, "没有解析到章节") {
+		t.Errorf("错误信息应说明没有章节：%s", msg)
+	}
+	if !strings.Contains(msg, "hsc init") {
+		t.Errorf("错误信息应提示重新选择课程：%s", msg)
+	}
+	if !strings.Contains(msg, "测试课程") {
+		t.Errorf("错误信息应带上课程名：%s", msg)
+	}
+	// 名称为空时退回用 courseId
+	err2 := errNoChapters(Target{CourseID: "5000000001"})
+	if !strings.Contains(err2.Error(), "5000000001") {
+		t.Errorf("无课程名时应显示 courseId：%s", err2.Error())
+	}
+}

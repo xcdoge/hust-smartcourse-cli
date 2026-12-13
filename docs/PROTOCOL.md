@@ -180,7 +180,7 @@ GET /mooc-ans/job/document?jobid=&knowledgeid=&courseid=&clazzid=
 
 ## 三、章节测验
 
-### 抓题
+### 抓取题目
 
 `/mooc-ans/api/work?api=1&workId=…&jobid=…&originJobId=…&needRedirect=true&skipHeader=true&knowledgeid=…&ktoken=…&cpi=…&ut=s&clazzId=…&enc=…&utenc=…&mooc2=1&courseid=…`
 
