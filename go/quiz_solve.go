@@ -24,17 +24,12 @@ func cmdQuizSolve(args []string) error {
 		outf("已生成默认配置 %s", configPath())
 	}
 
-	for _, a := range args {
-		switch {
-		case a == "--no-cache":
-			noCache = true
-		case strings.HasPrefix(a, "--only="):
-			only = atoiOr(strings.TrimPrefix(a, "--only="), -1)
-		case strings.HasPrefix(a, "--types="):
-			for _, t := range strings.Split(strings.TrimPrefix(a, "--types="), ",") {
-				if t = strings.TrimSpace(t); t != "" {
-					typeFilter[t] = true
-				}
+	noCache = hasFlag(args, "--no-cache")
+	only = intFlag(args, "--only", -1)
+	if types := strFlag(args, "--types", ""); types != "" {
+		for _, t := range strings.Split(types, ",") {
+			if t = strings.TrimSpace(t); t != "" {
+				typeFilter[t] = true
 			}
 		}
 	}

@@ -57,3 +57,56 @@ func validateFlags(cmd string, args []string) error {
 	}
 	return nil
 }
+
+// hasFlag 判断开关是否出现，如 hasFlag(args, "--dry")
+func hasFlag(args []string, name string) bool {
+	for _, a := range args {
+		if a == name {
+			return true
+		}
+	}
+	return false
+}
+
+// hasPrefixFlag 判断是否出现以某前缀开头的参数，用于区分「没传」与「传了空值」
+func hasPrefixFlag(args []string, prefix string) bool {
+	for _, a := range args {
+		if strings.HasPrefix(a, prefix) {
+			return true
+		}
+	}
+	return false
+}
+
+// intFlag 取 --name=N 的整数，未出现时返回 def
+func intFlag(args []string, name string, def int) int {
+	v := def
+	for _, a := range args {
+		if strings.HasPrefix(a, name+"=") {
+			v = atoiOr(strings.TrimPrefix(a, name+"="), def)
+		}
+	}
+	return v
+}
+
+// floatFlag 取 --name=N 的浮点数，未出现时返回 def
+func floatFlag(args []string, name string, def float64) float64 {
+	v := def
+	for _, a := range args {
+		if strings.HasPrefix(a, name+"=") {
+			v = atofOr(strings.TrimPrefix(a, name+"="), def)
+		}
+	}
+	return v
+}
+
+// strFlag 取 --name=VALUE 的字符串，未出现时返回 def
+func strFlag(args []string, name string, def string) string {
+	v := def
+	for _, a := range args {
+		if strings.HasPrefix(a, name+"=") {
+			v = strings.TrimPrefix(a, name+"=")
+		}
+	}
+	return v
+}

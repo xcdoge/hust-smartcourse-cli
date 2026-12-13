@@ -115,6 +115,12 @@ func statePath(parts ...string) string {
 	return filepath.Join(append([]string{stateDir}, parts...)...)
 }
 
+// snapshotCourseMismatch 判断快照是否属于另一门课。
+// 快照里没记 courseId 时视为未知，不判为不符。
+func snapshotCourseMismatch(snapCourseID string, t Target) bool {
+	return snapCourseID != "" && snapCourseID != t.CourseID
+}
+
 // loadTargetIfExists 允许没有 target.json（登录阶段不需要课程配置）
 func loadTargetIfExists() (Target, bool) {
 	t, err := loadTarget()

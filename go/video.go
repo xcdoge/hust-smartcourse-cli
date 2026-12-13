@@ -302,29 +302,17 @@ type playOpts struct {
 
 func cmdPlay(args []string) error {
 	// Speed 为 0 表示未指定：支持倍速的任务点按默认最高倍速推进
-	opts := playOpts{All: true, Speed: 0, Tick: 10, Limit: 0}
-	for _, a := range args {
-		switch {
-		case a == "--all":
-			opts.All = true
-		case a == "--dry":
-			opts.Dry = true
-		case a == "--debug":
-			opts.Debug = true
-			debugReport = true
-		case strings.HasPrefix(a, "--id="):
-			opts.ID = atoiOr(strings.TrimPrefix(a, "--id="), 0)
-		case strings.HasPrefix(a, "--speed="):
-			opts.Speed = atofOr(strings.TrimPrefix(a, "--speed="), 0)
-			opts.SpeedSet = true
-		case strings.HasPrefix(a, "--tick="):
-			opts.Tick = atofOr(strings.TrimPrefix(a, "--tick="), 10)
-		case strings.HasPrefix(a, "--limit="):
-			opts.Limit = atoiOr(strings.TrimPrefix(a, "--limit="), 0)
-		case strings.HasPrefix(a, "--objectid="):
-			opts.ObjectID = strings.TrimPrefix(a, "--objectid=")
-		}
-	}
+	// --all 对 play 是默认行为，不单列分支
+	opts := playOpts{All: true, Tick: 10}
+	opts.Dry = hasFlag(args, "--dry")
+	opts.Debug = hasFlag(args, "--debug")
+	debugReport = opts.Debug
+	opts.ID = intFlag(args, "--id", 0)
+	opts.Speed = floatFlag(args, "--speed", 0)
+	opts.SpeedSet = hasPrefixFlag(args, "--speed=")
+	opts.Tick = floatFlag(args, "--tick", 10)
+	opts.Limit = intFlag(args, "--limit", 0)
+	opts.ObjectID = strFlag(args, "--objectid", "")
 
 	// 未指定就用默认最高倍速；超过上限按上限处理
 	if opts.Speed <= 0 {
@@ -340,11 +328,11 @@ func cmdPlay(args []string) error {
 		return fmt.Errorf("缺少课程快照，请先执行 hsc course")
 	}
 	// 快照可能是另一门课的（切课后没重抓），拿它去播放会一直报失败
-	if cur, ok := loadTargetIfExists(); ok && snap.Target.CourseID != "" && snap.Target.CourseID != cur.CourseID {
+	if cur, ok := loadTargetIfExists(); ok && snapshotCourseMismatch(snap.Target.CourseID, cur) {
 		return fmt.Errorf("课程快照属于另一门课（courseId %s），请先执行 hsc course", snap.Target.CourseID)
 	}
-	c := newClient(NewJar())
-	if err := loadSession(c); err != nil {
+	c, err := sessionClient()
+	if err != nil {
 		return err
 	}
 	if opts.ID > 0 {

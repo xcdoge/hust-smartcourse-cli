@@ -82,23 +82,9 @@ func cmdLoginPw(args []string) error {
 		return err
 	}
 
-	codeFlag := ""
-	phoneCode := ""
-	manual := false
-	for _, a := range args {
-		if strings.HasPrefix(a, "--phone-code=") {
-			phoneCode = strings.TrimPrefix(a, "--phone-code=")
-		}
-		if strings.HasPrefix(a, "--code=") {
-			codeFlag = strings.TrimPrefix(a, "--code=")
-		}
-		if a == "--manual" {
-			manual = true
-		}
-		if a == "--save" {
-			defer func() {}()
-		}
-	}
+	codeFlag := strFlag(args, "--code", "")
+	phoneCode := strFlag(args, "--phone-code", "")
+	manual := hasFlag(args, "--manual")
 
 	c := newLoggedClient()
 	lt, execution, err := fetchLoginPage(c)
@@ -255,8 +241,8 @@ func cmdCheck() error {
 	if err != nil {
 		return err
 	}
-	c := newClient(NewJar())
-	if err := loadSession(c); err != nil {
+	c, err := sessionClient()
+	if err != nil {
 		return err
 	}
 	chapters, size, err := verifySite(c, t)

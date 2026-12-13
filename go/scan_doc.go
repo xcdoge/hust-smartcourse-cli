@@ -39,7 +39,7 @@ func loadScanFor(t Target) (*ScanResult, error) {
 	if err := readJSON(statePath("scan.json"), &res); err != nil {
 		return nil, fmt.Errorf("缺少 state/scan.json，先执行 hsc scan")
 	}
-	if res.CourseID != "" && res.CourseID != t.CourseID {
+	if snapshotCourseMismatch(res.CourseID, t) {
 		return nil, fmt.Errorf("扫描快照属于另一门课（courseId %s，当前 %s），请先执行 hsc scan",
 			res.CourseID, t.CourseID)
 	}
@@ -52,8 +52,8 @@ func cmdScan() error {
 	if err != nil {
 		return err
 	}
-	c := newClient(NewJar())
-	if err := loadSession(c); err != nil {
+	c, err := sessionClient()
+	if err != nil {
 		return err
 	}
 	if _, err := scanCourse(c, t); err != nil {
@@ -182,12 +182,7 @@ func isDocPoint(r ScanRow) bool {
 
 // cmdDoc 完成文档/图片任务点
 func cmdDoc(args []string) error {
-	force := false
-	for _, a := range args {
-		if a == "--all" {
-			force = true
-		}
-	}
+	force := hasFlag(args, "--all")
 	t, err := loadTarget()
 	if err != nil {
 		return err
@@ -196,8 +191,8 @@ func cmdDoc(args []string) error {
 	if err != nil {
 		return err
 	}
-	c := newClient(NewJar())
-	if err := loadSession(c); err != nil {
+	c, err := sessionClient()
+	if err != nil {
 		return err
 	}
 	total := 0

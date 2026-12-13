@@ -5,6 +5,15 @@ import (
 	"strings"
 )
 
+// sessionClient 建一个已加载登录态的客户端。绝大部分命令都从这两步开始。
+func sessionClient() (*Client, error) {
+	c := newClient(NewJar())
+	if err := loadSession(c); err != nil {
+		return nil, err
+	}
+	return c, nil
+}
+
 // loadSession 读取登录态，失败时给出可操作的提示而不是裸路径
 func loadSession(c *Client) error {
 	if !fileExists(statePath("cookies.json")) {

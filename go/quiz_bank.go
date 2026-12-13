@@ -144,12 +144,7 @@ func storeAnswer(b Bank, q Question, kind string, ans any) {
 
 // cmdQuizBank 查看或清空题库缓存
 func cmdQuizBank(args []string) error {
-	clear := false
-	for _, a := range args {
-		if a == "--clear" || a == "-c" {
-			clear = true
-		}
-	}
+	clear := hasFlag(args, "--clear")
 	if clear {
 		if err := saveBank(Bank{}); err != nil {
 			return err

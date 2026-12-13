@@ -10,12 +10,7 @@ import (
 //	hsc logout         只清登录态（cookie），保留加密凭据
 //	hsc logout --all   连凭据一起清掉（等于彻底登出 + 忘掉账号）
 func cmdLogout(args []string) error {
-	all := false
-	for _, a := range args {
-		if a == "--all" {
-			all = true
-		}
-	}
+	all := hasFlag(args, "--all")
 
 	// ① 有会话的话，顺带通知 CAS 注销（失败不影响本地清理）
 	jar := NewJar()

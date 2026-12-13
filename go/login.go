@@ -9,17 +9,9 @@ import "fmt"
 //	hsc login --pw         账号密码
 //	hsc login --pw --manual [--code=NNNN]
 func cmdLogin(args []string) error {
-	pw, qr, force := false, false, false
-	for _, a := range args {
-		switch a {
-		case "--pw", "--password":
-			pw = true
-		case "--qr":
-			qr = true
-		case "--force":
-			force = true
-		}
-	}
+	pw := hasFlag(args, "--pw") || hasFlag(args, "--password")
+	qr := hasFlag(args, "--qr")
+	force := hasFlag(args, "--force")
 	if pw && qr {
 		return fmt.Errorf("--pw 与 --qr 只能选择一个")
 	}

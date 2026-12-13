@@ -178,8 +178,8 @@ func cmdCourse() error {
 	if err != nil {
 		return err
 	}
-	c := newClient(NewJar())
-	if err := loadSession(c); err != nil {
+	c, err := sessionClient()
+	if err != nil {
 		return err
 	}
 	_, err = crawlCourse(c, t)

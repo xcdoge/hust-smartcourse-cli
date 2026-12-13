@@ -229,8 +229,8 @@ func cmdQuizDump() error {
 	if err != nil {
 		return err
 	}
-	c := newClient(NewJar())
-	if err := loadSession(c); err != nil {
+	c, err := sessionClient()
+	if err != nil {
 		return err
 	}
 
@@ -354,6 +354,90 @@ func isLoginPageText(html string) bool {
 	return false
 }
 
+// buildAnswerForm 把一份测验的答案填进表单，返回表单与已填题数。
+// 隐藏域、answerwqbid 与每题答案都在这里处理；enc 由调用方在 validate 之后补上。
+func buildAnswerForm(q Quiz, ans map[string]Answer) (url.Values, int) {
+	form := url.Values{}
+	for k, v := range q.Hidden {
+		form.Set(k, v)
+	}
+	form.Set("pyFlag", "")
+
+	var qids []string
+	for _, qq := range q.Questions {
+		if qq.QID != "" {
+			qids = append(qids, qq.QID)
+		}
+	}
+	form.Set("answerwqbid", strings.Join(qids, ",")+",")
+
+	filled := 0
+	for _, qq := range q.Questions {
+		raw, ok := ans[qq.QID]
+		if !ok {
+			continue
+		}
+		str, arr := answerAsString(raw)
+		if str == "" && len(arr) == 0 {
+			continue
+		}
+		if qq.QType == 2 || strings.Contains(qq.TypeLabel, "填空") {
+			parts := arr
+			if len(parts) == 0 {
+				parts = strings.Split(str, "||")
+			}
+			type item struct {
+				Content string `json:"content"`
+				Name    string `json:"name"`
+			}
+			var items []item
+			for i, p := range parts {
+				items = append(items, item{Content: p, Name: fmt.Sprint(i + 1)})
+				form.Set(fmt.Sprintf("answerEditor%s%d", qq.QID, i+1), p)
+			}
+			b, _ := json.Marshal(items)
+			form.Set("answer"+qq.QID, string(b))
+		} else if len(arr) > 0 {
+			form.Set("answer"+qq.QID, strings.Join(arr, ""))
+		} else {
+			form.Set("answer"+qq.QID, str)
+		}
+		// answertype 必须沿用页面隐藏域，不要用推断的题型覆盖
+		if form.Get("answertype"+qq.QID) == "" {
+			form.Set("answertype"+qq.QID, fmt.Sprint(qq.QType))
+		}
+		filled++
+	}
+	return form, filled
+}
+
+// resolveSubmitAction 把页面给的 form action 归一成 /mooc-ans/work/ 下的端点。
+// 页面会给出三种形态，按页面路径直接 resolve 相对地址会拼成 404 的 /api/ 路径。
+func resolveSubmitAction(q Quiz) string {
+	action := q.Action
+	switch {
+	case action == "":
+		return smartOrigin + "/mooc-ans/work/addStudentWorkNewWeb"
+	case strings.HasPrefix(action, "addStudentWorkNewWeb"):
+		return smartOrigin + "/mooc-ans/work/" + action
+	case strings.Contains(action, "/mooc-ans/api/addStudentWorkNewWeb"):
+		action = strings.Replace(action, "/mooc-ans/api/addStudentWorkNewWeb",
+			"/mooc-ans/work/addStudentWorkNewWeb", 1)
+		return resolveURL(q.PageURL, action)
+	default:
+		return resolveURL(q.PageURL, action)
+	}
+}
+
+// submitEndpoint 在端点后追加交卷的固定参数
+func submitEndpoint(action string) string {
+	sep := "?"
+	if strings.Contains(action, "?") {
+		sep = "&"
+	}
+	return action + sep + "ua=pc&formType=post&saveStatus=1&pos=&version=1"
+}
+
 // submitReason 从平台返回里取出可读原因，不打整坨 JSON
 func submitReason(msg string) string {
 	var out struct {
@@ -464,79 +548,11 @@ func cmdQuizSubmit(only int, dry bool) error {
 			}
 		}
 
-		form := url.Values{}
-		for k, v := range q.Hidden {
-			form.Set(k, v)
-		}
-		form.Set("enc", vEnc)
-		form.Set("pyFlag", "")
-		var qids []string
-		for _, qq := range q.Questions {
-			if qq.QID != "" {
-				qids = append(qids, qq.QID)
-			}
-		}
-		form.Set("answerwqbid", strings.Join(qids, ",")+",")
+		vEncSet := vEnc
+		form, filled := buildAnswerForm(q, ans)
+		form.Set("enc", vEncSet)
 
-		filled := 0
-		for _, qq := range q.Questions {
-			raw, ok := ans[qq.QID]
-			if !ok {
-				continue
-			}
-			str, arr := answerAsString(raw)
-			if str == "" && len(arr) == 0 {
-				continue
-			}
-			isBlank := qq.QType == 2 || strings.Contains(qq.TypeLabel, "填空")
-			if isBlank {
-				parts := arr
-				if len(parts) == 0 {
-					parts = strings.Split(str, "||")
-				}
-				type item struct {
-					Content string `json:"content"`
-					Name    string `json:"name"`
-				}
-				var items []item
-				for i, p := range parts {
-					items = append(items, item{Content: p, Name: fmt.Sprint(i + 1)})
-					form.Set(fmt.Sprintf("answerEditor%s%d", qq.QID, i+1), p)
-				}
-				b, _ := json.Marshal(items)
-				form.Set("answer"+qq.QID, string(b))
-			} else {
-				if len(arr) > 0 {
-					form.Set("answer"+qq.QID, strings.Join(arr, ""))
-				} else {
-					form.Set("answer"+qq.QID, str)
-				}
-			}
-			if form.Get("answertype"+qq.QID) == "" {
-				form.Set("answertype"+qq.QID, fmt.Sprint(qq.QType))
-			}
-			filled++
-		}
-
-		// 页面的 form action 有三种形态，必须落到 /mooc-ans/work/ 而不是 /mooc-ans/api/
-		// （后者是 404，练习题页面给的就是相对地址，按页面路径解析会拼错）
-		action := q.Action
-		switch {
-		case action == "":
-			action = smartOrigin + "/mooc-ans/work/addStudentWorkNewWeb"
-		case strings.HasPrefix(action, "addStudentWorkNewWeb"):
-			action = smartOrigin + "/mooc-ans/work/" + action
-		case strings.Contains(action, "/mooc-ans/api/addStudentWorkNewWeb"):
-			action = strings.Replace(action, "/mooc-ans/api/addStudentWorkNewWeb", "/mooc-ans/work/addStudentWorkNewWeb", 1)
-			action = resolveURL(q.PageURL, action)
-		default:
-			action = resolveURL(q.PageURL, action)
-		}
-		sep := "?"
-		if strings.Contains(action, "?") {
-			sep = "&"
-		}
-		action += sep + "ua=pc&formType=post&saveStatus=1&pos=&version=1"
+		action := submitEndpoint(resolveSubmitAction(q))
 
 		c := c0Client()
 		_, body, err := c.Do("POST", action, form, map[string]string{
