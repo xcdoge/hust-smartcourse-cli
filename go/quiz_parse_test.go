@@ -222,7 +222,8 @@ func TestIsLoginPageText(t *testing.T) {
 }
 
 func TestErrNoChapters(t *testing.T) {
-	err := errNoChapters(Target{Name: "测试课程"})
+	// 页面结构正常但没有章节
+	err := errNoChapters(Target{Name: "测试课程"}, "<html><body>什么都没有</body></html>")
 	msg := err.Error()
 	if !strings.Contains(msg, "没有解析到章节") {
 		t.Errorf("错误信息应说明没有章节：%s", msg)
@@ -234,8 +235,21 @@ func TestErrNoChapters(t *testing.T) {
 		t.Errorf("错误信息应带上课程名：%s", msg)
 	}
 	// 名称为空时退回用 courseId
-	err2 := errNoChapters(Target{CourseID: "5000000001"})
+	err2 := errNoChapters(Target{CourseID: "5000000001"}, "")
 	if !strings.Contains(err2.Error(), "5000000001") {
 		t.Errorf("无课程名时应显示 courseId：%s", err2.Error())
+	}
+}
+
+func TestErrNoChaptersRecognizesEmptyPage(t *testing.T) {
+	// 平台对没有线上内容的课程返回「暂无章节内容」占位页
+	html := `<div class="fanyaChapter"><div class="chapter_body xs_table"><div class="nodata">暂无章节内容</div></div></div>`
+	err := errNoChapters(Target{Name: "测试课程"}, html)
+	msg := err.Error()
+	if !strings.Contains(msg, "暂无章节内容") {
+		t.Errorf("应准确指出平台返回了暂无章节内容：%s", msg)
+	}
+	if strings.Contains(msg, "可能是线下课") {
+		t.Errorf("确定没有内容时不该再给模糊推测：%s", msg)
 	}
 }

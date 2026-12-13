@@ -64,13 +64,13 @@ func cmdScan() error {
 
 // scanCourse 扫描全部章节的全部 tab，写入 state/scan.json
 func scanCourse(c *Client, t Target) (*ScanResult, error) {
-	chapters, _, err := fetchChapters(c, t)
+	chapters, html, err := fetchChapters(c, t)
 	if err != nil {
 		return nil, err
 	}
 	logf("章节 %d 个", len(chapters))
 	if len(chapters) == 0 {
-		return nil, errNoChapters(t)
+		return nil, errNoChapters(t, html)
 	}
 
 	res := ScanResult{CourseID: t.CourseID, Chapters: len(chapters), Types: map[string]int{}}

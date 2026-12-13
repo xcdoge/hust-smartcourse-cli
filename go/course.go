@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"regexp"
+	"strings"
 	"sync"
 )
 
@@ -127,16 +128,16 @@ func extractJSON(html, marker string) ([]byte, error) {
 var reToOld = regexp.MustCompile(`toOld\('(\d+)',\s*'(\d+)'`)
 var reChapterTitle = regexp.MustCompile(`title="([^"]{1,120})"`)
 
-// fetchChapters 从章节列表页解析章节
-func fetchChapters(c *Client, t Target) ([]Chapter, int, error) {
+// fetchChapters 从章节列表页解析章节，同时把页面原文返回给调用方判断空页面原因
+func fetchChapters(c *Client, t Target) ([]Chapter, string, error) {
 	u := fmt.Sprintf("%s/mooc-smartcourse/mooc2-ans/mycourse/studentcourse?courseid=%s&clazzid=%s",
 		smartOrigin, t.CourseID, t.ClazzID)
 	_, finalURL, body, err := c.Follow(u, nil)
 	if err != nil {
-		return nil, 0, err
+		return nil, "", err
 	}
 	if sessionExpired(finalURL) {
-		return nil, 0, fmt.Errorf("会话已失效，先执行 hsc login")
+		return nil, "", fmt.Errorf("会话已失效，先执行 hsc login")
 	}
 	html := string(body)
 	var out []Chapter
@@ -149,7 +150,7 @@ func fetchChapters(c *Client, t Target) ([]Chapter, int, error) {
 		seen[kid] = true
 		out = append(out, Chapter{KnowledgeID: kid})
 	}
-	return out, len(body), nil
+	return out, html, nil
 }
 
 // fetchCards 拉某一章节某个 tab 页的 mArg
@@ -185,25 +186,28 @@ func cmdCourse() error {
 	return err
 }
 
-// errNoChapters 课程没有解析到任何章节：线下课一类课程只有框架页，
-// 没有任何任务点，继续跑只会得到一份空快照。
-func errNoChapters(t Target) error {
+// errNoChapters 课程没有解析到任何章节。平台对没有线上内容的课程会返回
+// 一个只有表头与「暂无章节内容」占位的页面，这种情况与页面结构异常要分开说。
+func errNoChapters(t Target, html string) error {
 	name := t.Name
 	if name == "" {
 		name = t.CourseID
+	}
+	if strings.Contains(html, "暂无章节内容") {
+		return fmt.Errorf("课程「%s」暂无章节内容，平台上没有线上任务点；如果需要录播，请在 hsc init 中选择其他教学班", truncate(name, 24))
 	}
 	return fmt.Errorf("课程「%s」没有解析到章节，可能是线下课或尚未开始的课程；请重新执行 hsc init 选择其他课程", truncate(name, 24))
 }
 
 // crawlCourse 抓课程结构并写入 state/course.json
 func crawlCourse(c *Client, t Target) (*CourseSnapshot, error) {
-	chapters, size, err := fetchChapters(c, t)
+	chapters, html, err := fetchChapters(c, t)
 	if err != nil {
 		return nil, err
 	}
-	logf("章节列表页 %d 字节，解析出 %d 个章节", size, len(chapters))
+	logf("章节列表页 %d 字节，解析出 %d 个章节", len(html), len(chapters))
 	if len(chapters) == 0 {
-		return nil, errNoChapters(t)
+		return nil, errNoChapters(t, html)
 	}
 
 	snap := CourseSnapshot{Target: t, Chapters: chapters}
