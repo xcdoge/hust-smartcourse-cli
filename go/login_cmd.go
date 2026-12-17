@@ -173,7 +173,7 @@ func cmdLoginPw(args []string) error {
 				if phoneCode != "" {
 					return fmt.Errorf("动态验证码未通过，可能已过期；请重新执行 hsc login 获取新的验证码")
 				}
-				logf("  平台要求动态验证码，验证码已发送")
+				logf("平台要求动态验证码，验证码已发送")
 				return fmt.Errorf("终端疑似发生变化，平台要求动态验证码（验证码已发送）\n" +
 					"  hsc login --pw --phone-code=xxxxxx\n" +
 					"  或改用扫码，不受设备校验影响：hsc login --qr")
