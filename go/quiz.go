@@ -265,7 +265,7 @@ func cmdQuizDump() error {
 			continue
 		}
 		if strings.TrimSpace(title) == "500" || len(html) < 3000 {
-			logf("  跳过（平台返回错误页，标题 %s，%d 字节） %s", firstNonEmpty(title, "空"), len(html), truncate(r.Title, 20))
+			logf("跳过（平台返回错误页，标题 %s，%d 字节） %s", firstNonEmpty(title, "空"), len(html), truncate(r.Title, 20))
 			continue
 		}
 		if os.Getenv("HSC_DUMP_QUIZ_HTML") != "" {

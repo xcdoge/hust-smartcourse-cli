@@ -165,7 +165,7 @@ func cmdQuizBank(args []string) error {
 	outf("题库共 %d 题  %s", len(b), bankPath())
 	for _, k := range []string{"choice", "multi", "judge", "fill", "essay"} {
 		if n := count[k]; n > 0 {
-			fmt.Printf("  %-7s %d\n", k, n)
+			fmt.Printf("%-7s %d\n", k, n)
 		}
 	}
 	fmt.Println("清空: hsc quiz bank --clear    跳过缓存作答: hsc quiz solve --no-cache")

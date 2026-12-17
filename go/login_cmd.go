@@ -161,7 +161,7 @@ func cmdLoginPw(args []string) error {
 		}
 		logf("第%d次  识别 %s  conf=%.3f  位数 %d", attempt, res.Code, res.Conf, res.Count)
 		if res.Count != 4 || res.Conf < minCaptchaConf {
-			logf("  置信度或位数不足，请更换一张")
+			logf("置信度或位数不足，请更换一张")
 			continue
 		}
 		out, err := submitLogin(c, lt, execution, creds.Username, creds.Password, res.Code, phoneCode)
@@ -178,7 +178,7 @@ func cmdLoginPw(args []string) error {
 					"  hsc login --pw --phone-code=xxxxxx\n" +
 					"  或改用扫码，不受设备校验影响：hsc login --qr")
 			}
-			logf("  服务端拒绝: %s", out.Message)
+			logf("服务端拒绝: %s", out.Message)
 			continue
 		}
 		return finishLogin(c, t)
@@ -212,18 +212,18 @@ func cmdLoginQR(args []string) error {
 			"Referer":          casURL + "/login",
 		})
 		if err != nil {
-			logf("  请求异常: %v", err)
+			logf("请求异常: %v", err)
 		} else if len(strings.TrimSpace(string(body))) > 0 {
 			var r struct {
 				RedirectURL string `json:"redirect_url"`
 			}
 			if json.Unmarshal(body, &r) == nil && r.RedirectURL != "" {
-				logf("  已扫码")
+				logf("已扫码")
 				redirect = r.RedirectURL
 				break
 			}
 		} else if i%5 == 0 {
-			logf("  %d/%d 等待扫码", i, 60)
+			logf("%d/%d 等待扫码", i, 60)
 		}
 		sleepSec(3)
 	}

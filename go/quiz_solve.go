@@ -89,7 +89,7 @@ func cmdQuizSolve(args []string) error {
 					raw, _ := jsonMarshal(cached)
 					answers[key][qq.QID] = Answer(raw)
 					ok++
-					logf("  %s %s -> %s（题库）", dim(qq.QID), kindColor(kind), bold(fmtAns(cached)))
+					logf("%s %s -> %s（题库）", dim(qq.QID), kindColor(kind), bold(fmtAns(cached)))
 					continue
 				}
 			}
@@ -97,14 +97,14 @@ func cmdQuizSolve(args []string) error {
 			ans, err := solveOne(cfg, qq, kind)
 			if err != nil {
 				failed++
-				logErr("  %s 失败：%v", dim(qq.QID), err)
+				logErr("%s 失败：%v", dim(qq.QID), err)
 				continue
 			}
 			storeAnswer(bank, qq, kind, ans)
 			raw, _ := jsonMarshal(ans)
 			answers[key][qq.QID] = Answer(raw)
 			ok++
-			logf("  %s %s -> %s", dim(qq.QID), kindColor(kind), bold(fmtAns(ans)))
+			logf("%s %s -> %s", dim(qq.QID), kindColor(kind), bold(fmtAns(ans)))
 			sleepSec(float64(cfg.Quiz.DelayMs) / 1000.0)
 		}
 	}
@@ -142,7 +142,7 @@ func solveOne(cfg *Config, q Question, kind string) (any, error) {
 			// 输出被 max_tokens 截断时自动放宽，后续题目也沿用这个上限
 			if strings.Contains(err.Error(), "finish_reason=length") && cfg.LLM.MaxTokens < 8192 {
 				cfg.LLM.MaxTokens *= 2
-				logf("  输出被截断，将 max_tokens 调整为 %d 后重试", cfg.LLM.MaxTokens)
+				logf("输出被截断，将 max_tokens 调整为 %d 后重试", cfg.LLM.MaxTokens)
 			}
 			sleepSec(1)
 			continue

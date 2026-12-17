@@ -73,10 +73,10 @@ func credStatus() error {
 		if _, err := loadEncryptedCreds(); err == nil {
 			var cf credFile
 			_ = readJSON(statePath(encCredFile), &cf)
-			fmt.Printf("  保存于 %s  账号 %s\n", cf.SavedAt, cf.User)
-			fmt.Println("  可解密 : 是")
+			fmt.Printf("保存于 %s  账号 %s\n", cf.SavedAt, cf.User)
+			fmt.Println("可解密 : 是")
 		} else {
-			fmt.Println("  可解密 : 否（更换机器或用户后无法解密）")
+			fmt.Println("可解密 : 否（更换机器或用户后无法解密）")
 		}
 	}
 	return nil

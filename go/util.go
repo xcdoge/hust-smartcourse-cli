@@ -94,7 +94,7 @@ func logFailList(title string, items []string, max int) {
 	}
 	logDim("%s（%d 个）：", title, len(items))
 	for _, s := range lines {
-		logDim("  %s", s)
+		logDim("%s", s)
 	}
 }
 

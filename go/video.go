@@ -166,7 +166,7 @@ func report(c *Client, t Target, v VideoPoint, st *videoStatus, playingTime, cli
 	}
 	_ = json.Unmarshal(body, &out)
 	if debugReport {
-		logf("  返回 %s", truncate(string(body), 200))
+		logf("返回 %s", truncate(string(body), 200))
 	}
 	return out.IsPassed, nil
 }
@@ -205,7 +205,7 @@ func playTimeSeconds(v VideoPoint) float64 {
 func playOne(c *Client, t Target, v VideoPoint, speed float64, tickSec float64, dry bool, debug bool) error {
 	// dry 只是预演，不需刷新参数或查询状态，否则每个视频会发出两次无效请求
 	if dry {
-		logf("  (dry-run，不实际上报)")
+		logf("(dry-run，不实际上报)")
 		return nil
 	}
 	// 先获取一次最新参数：otherInfo/attDurationEnc/playTime 都可能已经变化
@@ -214,11 +214,11 @@ func playOne(c *Client, t Target, v VideoPoint, speed float64, tickSec float64, 
 	if !skipRefresh {
 		if fresh, err := refreshedVideo(c, t, v); err == nil {
 			if fresh.PlayTime != v.PlayTime || fresh.OtherInfo != v.OtherInfo {
-				logf("  参数已更新 playTime %.0f -> %.0f", v.PlayTime, fresh.PlayTime)
+				logf("参数已更新 playTime %.0f -> %.0f", v.PlayTime, fresh.PlayTime)
 			}
 			v = fresh
 			if v.IsPassed {
-				logf("  服务端标记已通过，跳过")
+				logf("服务端标记已通过，跳过")
 				return nil
 			}
 		}
@@ -249,7 +249,7 @@ func playOne(c *Client, t Target, v VideoPoint, speed float64, tickSec float64, 
 		speed = 1
 	}
 	if debug {
-		logf("  %s", describeReport(c, t, v, v.PlayTime, rt))
+		logf("%s", describeReport(c, t, v, v.PlayTime, rt))
 	}
 	// 每次上报推进 speed*tick 秒，两次上报之间等 tick 秒——这样倍速才和真实节奏成比例。
 	// 循环里不 sleep 的话，服务端会看到「1 秒内前进几百秒」，直接判刷量。
@@ -276,7 +276,7 @@ func playOne(c *Client, t Target, v VideoPoint, speed float64, tickSec float64, 
 			return err
 		}
 		if debug {
-			logf("  上报 %.0f/%.0f -> isPassed=%v", played, dur, passed)
+			logf("上报 %.0f/%.0f -> isPassed=%v", played, dur, passed)
 		}
 		if mark := int(played / target * 10); mark > lastMark {
 			lastMark = mark
