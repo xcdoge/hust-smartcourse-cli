@@ -4,10 +4,17 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
 )
+
+var ansiEscapeRe = regexp.MustCompile(`\x1b\[[0-9;]*[A-Za-z]`)
+
+// stripANSI 去掉终端颜色控制序列。写日志文件前必须调用，
+// 否则进度条等带颜色的文案会把 ESC 字节一起写进日志，看着像一堆方框。
+func stripANSI(s string) string { return ansiEscapeRe.ReplaceAllString(s, "") }
 
 func truncate(s string, n int) string {
 	r := []rune(s)
@@ -58,7 +65,7 @@ func logWith(code, format string, args ...any) {
 	}
 	fmt.Fprintln(os.Stderr, line)
 	if f, err := os.OpenFile(statePath("gcli.log"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644); err == nil {
-		_, _ = f.WriteString("[" + ts + "] " + msg + "\n")
+		_, _ = f.WriteString("[" + ts + "] " + stripANSI(msg) + "\n")
 		_ = f.Close()
 	}
 }
