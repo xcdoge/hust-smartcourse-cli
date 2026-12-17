@@ -1,7 +1,5 @@
 # hust-smartcourse-cli
 
-[![Node](https://img.shields.io/badge/node-%3E%3D18-brightgreen.svg)](https://nodejs.org/)
-[![Go](https://img.shields.io/badge/go-%3E%3D1.27-00ADD8.svg)](https://go.dev/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Downloads](https://img.shields.io/github/downloads/xcdoge/hust-smartcourse-cli/total?label=downloads)
 
@@ -14,7 +12,21 @@
 
 ---
 
-### 与浏览器脚本的区别
+## 第一次使用（Windows）
+
+1. 在 [Releases](https://github.com/xcdoge/hust-smartcourse-cli/releases) 下载 `hsc-windows-amd64.exe`，绝大多数 Windows 电脑选这个即可。
+2. 双击运行，出现 `hsc>` 提示符。在提示符后直接输入命令名，例如 `login`，不需要写 `hsc` 前缀。
+3. 输入 `login` 登录：本地没有保存凭据时会给出二维码，用企业微信扫码；也可以输入 `login --pw` 使用账号密码登录。
+4. 输入 `init` 查看课程列表，再用 `init <序号>` 选课。选课后会自动刷新课程快照。
+5. 之后用 `play --all` 播放视频、`doc --all` 处理文档任务点；全部完成后输入 `q` 退出。
+
+`state/` 建在当前工作目录下：双击 exe 时就是 exe 所在的文件夹，在终端里执行时就是终端的当前目录。
+移动 exe 时请把 `state/` 一起移动，也不要放在 `Program Files` 等没有写入权限的目录。
+Windows 对自签名 exe 的提示与解除方法见「Windows 提示未知发布者」。
+
+下文以终端写法 `hsc ...` 展示示例；在 `hsc>` 提示符下输入时省略 `hsc` 即可。
+
+## 与浏览器脚本的区别
 
 常见的做法是在浏览器中安装油猴脚本，通过模拟点击「下一节」完成视频播放。两者目标相同，
 能力边界不同：
@@ -46,7 +58,14 @@ cookie 导入已由 Go 版的 `hsc import` 提供。其余功能以 Go 版为准
 
 ### Go 版（推荐）
 
-从 [Releases](https://github.com/xcdoge/hust-smartcourse-cli/releases) 下载对应平台的 `hsc-*` 文件即可使用。
+从 [Releases](https://github.com/xcdoge/hust-smartcourse-cli/releases) 下载对应平台的 `hsc-*` 文件即可使用：
+
+| 系统 | 文件 |
+| --- | --- |
+| Windows 64 位 | `hsc-windows-amd64.exe` |
+| Linux 64 位 | `hsc-linux-amd64` |
+| macOS（Apple 芯片） | `hsc-darwin-arm64` |
+| macOS（Intel） | `hsc-darwin-amd64` |
 
 双击 exe 会进入交互模式：打印用法后停在 `hsc>` 提示符，输入命令回车执行，输入 `q`、`quit` 或 `exit` 退出，
 因此窗口不会立即关闭。在终端中带参数执行时按普通命令行方式运行：`hsc.exe play --all`。
