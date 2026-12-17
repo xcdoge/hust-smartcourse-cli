@@ -77,9 +77,9 @@ func cmdCaptchaTest() error {
 			wrong = append(wrong, fmt.Sprintf("%s 期望 %s 得 %s", key, want, got))
 		}
 	}
-	fmt.Printf("样本 %d 张\n", len(files))
-	fmt.Printf("单字准确率: %d/%d = %.1f%%\n", digitOK, digitTotal, float64(digitOK)*100/float64(digitTotal))
-	fmt.Printf("整张准确率: %d/%d = %.1f%%\n", whole, len(files), float64(whole)*100/float64(len(files)))
+	fmt.Printf("样本 %d 张；单字准确率：%d/%d = %.1f%%；整张准确率：%d/%d = %.1f%%\n",
+		len(files), digitOK, digitTotal, float64(digitOK)*100/float64(digitTotal),
+		whole, len(files), float64(whole)*100/float64(len(files)))
 	for i, w := range wrong {
 		if i >= 8 {
 			fmt.Printf("... 另有 %d 条\n", len(wrong)-8)

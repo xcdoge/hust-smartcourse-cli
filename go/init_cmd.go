@@ -41,8 +41,7 @@ func cmdInit(args []string) error {
 		if err := writeJSON(statePath("target.json"), t); err != nil {
 			return err
 		}
-		outf("已选择课程")
-		fmt.Printf("courseId = %s\nclazzId  = %s\ncpi      = %s\n", t.CourseID, t.ClazzID, firstNonEmpty(t.CPI, "-"))
+		outf("已选择课程：courseId=%s，clazzId=%s，cpi=%s", t.CourseID, t.ClazzID, firstNonEmpty(t.CPI, "-"))
 		// 与按序号选课保持一致：选课后立即抓取结构，以免用户还需手动执行一条命令
 		if !hasSession {
 			fmt.Println()

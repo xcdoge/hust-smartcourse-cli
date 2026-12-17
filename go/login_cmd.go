@@ -248,8 +248,8 @@ func cmdCheck() error {
 		if err != nil {
 			return err
 		}
-		outf("会话有效，章节页 %d 字节，%d 个章节", size, chapters)
-		outf("当前课程：%s（班级 %s）", firstNonEmpty(t.Name, t.CourseID), clazzLabel(t.ClazzID))
+		outf("会话有效，章节页 %d 字节，%d 个章节；当前课程：%s（班级 %s）",
+			size, chapters, firstNonEmpty(t.Name, t.CourseID), clazzLabel(t.ClazzID))
 		return nil
 	}
 	// 刚登录、还没选课时用课程列表验证，这条不需要 target
@@ -257,7 +257,6 @@ func cmdCheck() error {
 	if err != nil {
 		return err
 	}
-	outf("会话有效，课程列表返回 %d 门课程", len(list))
-	outf("当前课程：未选择（执行 hsc init 选择课程）")
+	outf("会话有效，课程列表返回 %d 门课程；当前课程：未选择（执行 hsc init 选择课程）", len(list))
 	return nil
 }

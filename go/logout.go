@@ -44,9 +44,10 @@ func cmdLogout(args []string) error {
 		outln("无登录态可清除")
 		return nil
 	}
-	outln("已清除：" + joinStrings(removed, "、"))
+	msg := "已清除：" + joinStrings(removed, "、")
 	if !all {
-		outln("凭据保留；如需清除，请加 --all")
+		msg += "；凭据保留，如需清除请加 --all"
 	}
+	outln(msg)
 	return nil
 }

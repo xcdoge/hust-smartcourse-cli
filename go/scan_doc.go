@@ -162,10 +162,11 @@ func scanCourse(c *Client, t Target) (*ScanResult, error) {
 			others++
 		}
 	}
-	logf("扫描完成：视频 %d 个、文档 %d 个、其他任务点 %d 个", videos, docs, others)
+	msg := fmt.Sprintf("扫描完成：视频 %d 个、文档 %d 个、其他任务点 %d 个", videos, docs, others)
 	if res.TaskTotal > 0 {
-		logf("已完成任务点 %d/%d（%d%%）", res.TaskDone, res.TaskTotal, res.TaskDone*100/res.TaskTotal)
+		msg += fmt.Sprintf("；已完成任务点 %d/%d（%d%%）", res.TaskDone, res.TaskTotal, res.TaskDone*100/res.TaskTotal)
 	}
+	logf("%s", msg)
 	logFailList("未扫描到的章节", failList, 10)
 	return &res, nil
 }
