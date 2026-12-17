@@ -195,12 +195,37 @@ func submitLogin(c *Client, lt, execution, username, password, code, phoneCode s
 }
 
 func extractHidden(html, id string) string {
-	re := regexp.MustCompile(`id="` + id + `">([^<]*)<`)
-	m := re.FindStringSubmatch(html)
-	if len(m) > 1 {
-		return m[1]
+	marker := `id="` + id + `"`
+	i := strings.Index(html, marker)
+	if i < 0 {
+		return ""
 	}
-	return ""
+	// 错误文案里常嵌有 <span> 等标签，只取到下一个 < 会把句子截断。
+	// 这里按标签名找到该元素的结束标签，再剥掉内部标签取全文。
+	open := strings.LastIndexByte(html[:i], '<')
+	if open < 0 {
+		return ""
+	}
+	gt := strings.IndexByte(html[open:], '>')
+	if gt < 0 {
+		return ""
+	}
+	nameEnd := open + 1
+	for nameEnd < len(html) && html[nameEnd] != ' ' && html[nameEnd] != '\t' &&
+		html[nameEnd] != '\n' && html[nameEnd] != '>' && html[nameEnd] != '/' {
+		nameEnd++
+	}
+	tag := html[open+1 : nameEnd]
+	if tag == "" {
+		return ""
+	}
+	inner := html[open+gt+1:]
+	closing := "</" + strings.ToLower(tag) + ">"
+	k := strings.Index(strings.ToLower(inner), closing)
+	if k < 0 {
+		return ""
+	}
+	return stripTags(inner[:k])
 }
 
 // exchangeTicket 用已有 CAS 会话换超星的 service ticket

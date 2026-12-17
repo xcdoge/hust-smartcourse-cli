@@ -22,8 +22,8 @@ var (
 	reCardID     = regexp.MustCompile(`id="c_([0-9]+)"`)
 	reClazzID    = regexp.MustCompile(`class="clazzId"[^>]*value="([0-9]+)"`)
 	rePersonID   = regexp.MustCompile(`class="curPersonId"[^>]*value="([0-9]+)"`)
-	reCourseName = regexp.MustCompile(`class="course-name[^"]*"[^>]*>\s*([^<]{1,80})`)
-	reTeacher    = regexp.MustCompile(`class="line2 color3"[^>]*>\s*([^<]{1,40})`)
+	reCourseName = regexp.MustCompile(`class="course-name[^"]*"[^>]*>\s*([^<]+)`)
+	reTeacher    = regexp.MustCompile(`class="line2 color3"[^>]*>\s*([^<]+)`)
 	reStuMiddle  = regexp.MustCompile(`stucoursemiddle\?courseid=([0-9]+)&clazzid=([0-9]+)&cpi=([0-9]+)`)
 )
 

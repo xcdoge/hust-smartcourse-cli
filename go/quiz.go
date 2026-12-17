@@ -103,8 +103,8 @@ func parseQuiz(html string) []Question {
 		titleHTML := ""
 		if m := reTitle.FindStringSubmatch(h); m != nil {
 			titleHTML = m[1]
-		} else if len(h) > 800 {
-			titleHTML = h[:800]
+		} else if rs := []rune(h); len(rs) > 800 {
+			titleHTML = string(rs[:800])
 		} else {
 			titleHTML = h
 		}
@@ -343,8 +343,8 @@ func isLoginPageText(html string) bool {
 	if m := reTitlePage.FindStringSubmatch(html); m != nil {
 		title = strings.TrimSpace(m[1])
 	}
-	if len(title) > 200 {
-		title = title[:200]
+	if rs := []rune(title); len(rs) > 200 {
+		title = string(rs[:200])
 	}
 	for _, kw := range []string{"登录", "登陆", "统一身份认证", "认证"} {
 		if strings.Contains(title, kw) {
