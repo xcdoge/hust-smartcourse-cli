@@ -143,10 +143,10 @@ hsc course   # 章节、视频、文档、测验，写入 state/course/course.js
 hsc scan     # 逐章扫描全部 tab，包含练习题，写入 state/course/scan.json
 ```
 
-`course` 只读取学习材料所在的 tab，练习题位于另一个 tab，因此需要 `scan` 才能覆盖完整。
+`course` 只读取视频学习材料所在的 tab，练习题位于另一个 tab，因此需要 `scan` 才能覆盖完整。
 `quiz` 与 `doc` 读取 `scan` 的结果。
 
-`course` 汇总里的「学习材料内作业 N 个」只统计 `num=0` 学习材料 tab 内的作业，不包含练习题 tab；总任务点以 `scan` 结果为准。
+`course` 汇总里的「视频学习材料内作业 N 个」只统计 `num=0` 视频学习材料 tab 内的作业，不包含练习题 tab；总任务点以 `scan` 结果为准。
 
 `scan` 结束时额外打印一行平台计算的「已完成任务点 x/y（n%）」。该数值按任务点个数计算，
 章节测验同样计为一个任务点；仅依据视频的 `isPassed` 会遗漏章节测验，因此不以其推算进度。
@@ -318,7 +318,7 @@ retries = 2
    其中 `userid` 取 cookie 中的 `_uid`，不是链接里的 `cpi`，用错会被服务端静默忽略。
 2. **判过点在 `duration - 2` 秒处**，报满 100% 反而无效。进度必须单调递增，
    两次上报之间要按 `tick` 间隔等待，否则服务端判定为非法跳转。
-3. **章节卡片接口的 `num` 是 tab 序号**，`num=0` 为学习材料，`num=1` 为练习题，
+3. **章节卡片接口的 `num` 是 tab 序号**，`num=0` 为视频学习材料，`num=1` 为练习题，
    只抓取 `num=0` 会遗漏练习题，因此需要 `scan`。`num=0` 的附件中同样可能有 `workid` 测验。
 
 完整协议记录见 [docs/PROTOCOL.md](docs/PROTOCOL.md)，包含 CAS 登录、验证码、播放签名与交卷字段。
