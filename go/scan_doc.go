@@ -109,8 +109,8 @@ func scanCourse(c *Client, t Target) (*ScanResult, error) {
 				if m, err = fetchCards(c, t, ch.KnowledgeID, num); err == nil {
 					break
 				}
-				if errors.Is(err, errNoCards) {
-					break // 这个 tab 本来就没有内容，不重试、不等待
+				if num > 0 && errors.Is(err, errNoCards) {
+					break // 学习材料 tab 之外的页面没有 mArg 是正常情况，不重试、不等待
 				}
 				sleepSec(0.3 * float64(attempt+1))
 			}
