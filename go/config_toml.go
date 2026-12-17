@@ -163,7 +163,7 @@ func maskKey(k string) string {
 // llmConfigHint 自动答题未配置时的指引：给出现成的配置片段与文件位置
 func llmConfigHint() string {
 	lines := []string{
-		"在 " + configPath() + " 中按下面填写后重试：",
+		"在 " + configPath() + " 中按以下内容填写后重试：",
 		"",
 		"  [llm]",
 		"  enabled  = true",
@@ -171,7 +171,7 @@ func llmConfigHint() string {
 		"  api_key  = \"sk-...\"",
 		"  model    = \"deepseek-flash\"",
 		"",
-		"任何兼容 OpenAI 接口的服务都可以，执行 hsc config 可查看当前值与文件位置。",
+		"任何兼容 OpenAI 接口的服务均可使用；执行 hsc config 可查看当前值与文件位置。",
 	}
 	return strings.Join(lines, "\n")
 }

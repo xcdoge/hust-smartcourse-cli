@@ -203,7 +203,7 @@ func playTimeSeconds(v VideoPoint) float64 {
 
 // playOne 把一个视频刷到通过
 func playOne(c *Client, t Target, v VideoPoint, speed float64, tickSec float64, dry bool, debug bool) error {
-	// dry 只是预览，不必刷新参数也不必查状态，否则每集白跑两次请求
+	// dry 只是预演，不需刷新参数或查询状态，否则每个视频会发出两次无效请求
 	if dry {
 		logf("  (dry-run，不实际上报)")
 		return nil
@@ -243,7 +243,7 @@ func playOne(c *Client, t Target, v VideoPoint, speed float64, tickSec float64, 
 	}
 	logf("%s  %s  rt=%.2f  %s", bold(truncate(v.Title, 40)), dim(fmt.Sprintf("%.0fs", dur)), rt, tag)
 
-	// 限速课倍速没用，直接按 1 倍跑，别让用户白等一晚上
+	// 限速课程无法使用倍速，直接按 1 倍速播放，避免用户无效等待
 	if speedLimited(v.OtherInfo) && speed > 1 {
 		logWarn("该任务点限 1 倍速，忽略 --speed=%g", speed)
 		speed = 1
@@ -363,7 +363,7 @@ func cmdPlay(args []string) error {
 	if err := readJSON(statePath("course.json"), &snap); err != nil {
 		return fmt.Errorf("缺少课程快照，请先执行 hsc course")
 	}
-	// 快照可能是另一门课的（切课后没重抓），拿它去播放会一直报失败
+	// 快照可能属于另一门课程（切课后未重新抓取），以此播放会持续失败
 	if cur, ok := loadTargetIfExists(); ok && snapshotCourseMismatch(snap.Target.CourseID, cur) {
 		return fmt.Errorf("课程快照属于另一门课（courseId %s），请先执行 hsc course", snap.Target.CourseID)
 	}
@@ -440,7 +440,7 @@ func cmdPlay(args []string) error {
 			switch {
 			case shouldRelogin(err) && relogins < maxRelogins:
 				// 会话中途失效时，上报会被静默拒绝，表现为本视频始终不通过。
-				// 用本地凭据续一次登录再重试，避免整晚跑下来全是失败。
+				// 用本地凭据重新登录一次后重试，避免整晚运行全部失败。
 				logWarn("处理未通过（%s），尝试自动重新登录后重试", truncate(err.Error(), 60))
 				if rerr := autoRelogin(c); rerr != nil {
 					logErr("自动重新登录未成功：%v", rerr)
@@ -455,7 +455,7 @@ func cmdPlay(args []string) error {
 					err = playOne(c, snap.Target, v, opts.Speed, opts.Tick, opts.Dry, opts.Debug)
 				}
 			case playErrRetryable(err):
-				// 多半是瞬时抖动或 dtoken 失效，等两秒再试一次再决定失败
+				// 可能是瞬时抖动或 dtoken 失效，等待两秒后重试一次再决定是否记为失败
 				logWarn("失败：%v；两秒后重试一次", err)
 				sleepSec(2)
 				retried++

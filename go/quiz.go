@@ -337,7 +337,7 @@ func answerAsString(a Answer) (string, []string) {
 }
 
 // isLoginPageText 判断交卷返回的 HTML 是不是登录页。
-// 会话中途失效时平台不报错，而是把登录页当结果返回，只能靠标题识别。
+// 会话中途失效时平台不报错，而是把登录页当结果返回，只能依据标题识别。
 func isLoginPageText(html string) bool {
 	title := html
 	if m := reTitlePage.FindStringSubmatch(html); m != nil {

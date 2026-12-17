@@ -43,7 +43,7 @@ func cmdInit(args []string) error {
 		}
 		outf("已选择课程")
 		fmt.Printf("  courseId = %s\n  clazzId  = %s\n  cpi      = %s\n", t.CourseID, t.ClazzID, firstNonEmpty(t.CPI, "-"))
-		// 与按序号选课保持一致：选完就抓结构，省得用户还要手动跑一条命令
+		// 与按序号选课保持一致：选课后立即抓取结构，以免用户还需手动执行一条命令
 		if !hasSession {
 			fmt.Println("\n未登录，先执行 hsc login 再抓取课程结构")
 			return nil

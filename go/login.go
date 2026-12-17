@@ -15,7 +15,7 @@ func cmdLogin(args []string) error {
 	if pw && qr {
 		return fmt.Errorf("--pw 与 --qr 只能选择一个")
 	}
-	// 先探一次会话，避免扫码或密码登录白等一轮
+	// 先检查一次会话，避免扫码或密码登录的无谓等待
 	if !force && alreadyLoggedIn() {
 		outln("已登录，会话仍然有效，无需重新登录")
 		fmt.Println("如需强制重新登录，请加 --force")

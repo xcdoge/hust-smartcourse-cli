@@ -297,7 +297,7 @@ func crawlCourse(c *Client, t Target) (*CourseSnapshot, error) {
 			passed += v.AttDuration
 		}
 	}
-	// 抓空了就别覆盖已有快照，否则下一次 play 会以为这门课没任务点
+	// 抓取结果为空时不要覆盖已有快照，否则下一次 play 会误认为该课程没有任务点
 	if len(snap.Videos) == 0 && len(snap.Works) == 0 {
 		return nil, fmt.Errorf("未抓到任务点，原有快照未覆盖；请重新执行 hsc course，仍为空则执行 hsc login")
 	}

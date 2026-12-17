@@ -6,7 +6,7 @@ import (
 	"os"
 )
 
-// isInteractive 判断是不是在真实终端里跑（双击 exe / 开 cmd 窗口 = 是；管道/重定向 = 否）
+// isInteractive 判断是否在真实终端中运行（双击 exe / 打开 cmd 窗口 = 是；管道/重定向 = 否）
 func isInteractive() bool {
 	if os.Getenv("HSC_FORCE_TTY") != "" {
 		return true // 调试用：强制走交互路径

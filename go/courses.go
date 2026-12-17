@@ -147,7 +147,7 @@ func switchCourseOpt(c *Client, id int, withScan bool) (Target, error) {
 		if e := readJSON(statePath("courses.json"), &cached); e != nil || len(cached) == 0 {
 			return Target{}, err
 		}
-		logf("列表刷新失败，用缓存（%d 门）", len(cached))
+		logf("列表刷新失败，使用缓存（%d 门）", len(cached))
 		list = cached
 	}
 	if id < 1 || id > len(list) {
@@ -165,7 +165,7 @@ func switchCourseOpt(c *Client, id int, withScan bool) (Target, error) {
 	}
 	logf("已切换到 [%d] %s", item.Index, firstNonEmpty(item.Name, item.CourseID))
 
-	// 快照是别的课的，重抓一份；顺手把练习题那层也扫了，省得用户忘了跑 scan
+	// 快照属于其他课程时重新抓取一份；同时扫描练习题，以免用户忘记执行 scan
 	if _, err := ensureCourseReady(c, t, withScan); err != nil {
 		return t, fmt.Errorf("切换课程后抓取失败：%w", err)
 	}
@@ -173,7 +173,7 @@ func switchCourseOpt(c *Client, id int, withScan bool) (Target, error) {
 }
 
 // ensureCourseReady 确保当前 target 有对应的课程快照。
-// 缺了或属于别的课就抓一份；withScan 时顺带扫描练习题。
+// 缺失或属于其他课程时重新抓取一份；withScan 时同时扫描练习题。
 // 按序号选课与按链接选课都走这里，避免两条路径行为不一致。
 func ensureCourseReady(c *Client, t Target, withScan bool) (CourseSnapshot, error) {
 	var snap CourseSnapshot

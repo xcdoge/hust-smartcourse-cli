@@ -76,7 +76,7 @@ func credStatus() error {
 			fmt.Printf("  保存于 %s  账号 %s\n", cf.SavedAt, cf.User)
 			fmt.Println("  可解密 : 是")
 		} else {
-			fmt.Println("  可解密 : 否（换机器或换用户后不可解）")
+			fmt.Println("  可解密 : 否（更换机器或用户后无法解密）")
 		}
 	}
 	return nil

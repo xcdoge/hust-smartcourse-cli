@@ -5,7 +5,7 @@ import (
 	"sync/atomic"
 )
 
-// parallelEach 并发执行 fn(i, item)，最多 workers 个同时在跑。
+// parallelEach 并发执行 fn(i, item)，最多 workers 个同时执行。
 // 单个任务出错不影响其他任务（错误由 fn 自己记录）。
 func parallelEach(n, workers int, fn func(i int)) {
 	parallelEachProgress(n, workers, fn, nil)
