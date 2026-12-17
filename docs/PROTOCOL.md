@@ -194,6 +194,16 @@ GET /mooc-smartcourse/mooc2-ans/mycourse/studentcourse?courseid=…&clazzid=…
 章节区只有一个 `nodata` 占位。识别这句话即可确定「课程没有线上任务点」，
 不必再去猜页面结构是否变化。
 
+有内容的页面顶部有平台自己算的「已完成任务点」：
+
+```html
+已完成任务点: <span style="color:#00B368">6</span>/8
+<div class="catalog_ressbar_width" style="width:75%"></div>
+```
+
+它按任务点**个数**算，视频、文档、章节测验各占一个；进度条宽度就是这个比值。
+章节测验在卡片附件里的 `isPassed` 不适用，不能用它判断测验是否已做。
+
 ### 章节卡片
 
 ```http

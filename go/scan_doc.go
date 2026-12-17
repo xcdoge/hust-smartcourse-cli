@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"regexp"
 	"strings"
 	"sync"
 )
@@ -27,10 +28,25 @@ type ScanRow struct {
 }
 
 type ScanResult struct {
-	CourseID string         `json:"courseId"`
-	Chapters int            `json:"chapters"`
-	Types    map[string]int `json:"typeCount"`
-	Rows     []ScanRow      `json:"rows"`
+	CourseID  string         `json:"courseId"`
+	Chapters  int            `json:"chapters"`
+	Types     map[string]int `json:"typeCount"`
+	Rows      []ScanRow      `json:"rows"`
+	TaskDone  int            `json:"taskDone"`  // 已完成任务点，取自章节页顶部
+	TaskTotal int            `json:"taskTotal"` // 任务点总数
+}
+
+// reTaskPointProgress 匹配章节页顶部的「已完成任务点: <span>6</span>/8」。
+var reTaskPointProgress = regexp.MustCompile(`已完成任务点[:：]\s*(?:<span[^>]*>\s*)?(\d+)\s*(?:</span>\s*)?/\s*(\d+)`)
+
+// parseTaskPointProgress 解析平台自己在章节页上算的「已完成任务点数」。
+// 它按任务点个数计，章节测验也算在内；只看视频的 isPassed 会漏掉测验。
+func parseTaskPointProgress(html string) (done, total int, ok bool) {
+	m := reTaskPointProgress.FindStringSubmatch(html)
+	if m == nil {
+		return 0, 0, false
+	}
+	return atoiOr(m[1], 0), atoiOr(m[2], 0), true
 }
 
 // loadScanFor 读取 scan.json，并校验它属于当前课程
@@ -74,6 +90,9 @@ func scanCourse(c *Client, t Target) (*ScanResult, error) {
 	}
 
 	res := ScanResult{CourseID: t.CourseID, Chapters: len(chapters), Types: map[string]int{}}
+	if done, total, ok := parseTaskPointProgress(html); ok {
+		res.TaskDone, res.TaskTotal = done, total
+	}
 
 	// 并发扫每个章节的所有 tab（原来串行 6.6 秒）
 	perChapter := make([][]ScanRow, len(chapters))
@@ -144,6 +163,9 @@ func scanCourse(c *Client, t Target) (*ScanResult, error) {
 		}
 	}
 	logf("扫描完成：视频 %d 个、文档 %d 个、其他任务点 %d 个", videos, docs, others)
+	if res.TaskTotal > 0 {
+		logf("已完成任务点 %d/%d（%d%%）", res.TaskDone, res.TaskTotal, res.TaskDone*100/res.TaskTotal)
+	}
 	logFailList("未扫到的章节", failList, 10)
 	return &res, nil
 }
