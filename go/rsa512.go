@@ -16,7 +16,7 @@ import (
 func encryptPKCS1v15(pub *rsa.PublicKey, msg []byte) ([]byte, error) {
 	k := (pub.N.BitLen() + 7) / 8
 	if len(msg) > k-11 {
-		return nil, fmt.Errorf("消息太长（%d 字节），密钥只有 %d 位", len(msg), pub.N.BitLen())
+		return nil, fmt.Errorf("消息过长（%d 字节），密钥仅为 %d 位", len(msg), pub.N.BitLen())
 	}
 	psLen := k - len(msg) - 3
 	ps := make([]byte, psLen)

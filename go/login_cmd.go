@@ -161,7 +161,7 @@ func cmdLoginPw(args []string) error {
 		}
 		logf("第%d次  识别 %s  conf=%.3f  位数 %d", attempt, res.Code, res.Conf, res.Count)
 		if res.Count != 4 || res.Conf < minCaptchaConf {
-			logf("  置信度或位数不足，换一张")
+			logf("  置信度或位数不足，请更换一张")
 			continue
 		}
 		out, err := submitLogin(c, lt, execution, creds.Username, creds.Password, res.Code, phoneCode)

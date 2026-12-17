@@ -54,7 +54,7 @@ func cmdCred(args []string) error {
 	case "forget":
 		removed := forgetCreds()
 		if len(removed) == 0 {
-			outln("本来就没有凭据文件")
+			outln("当前没有凭据文件")
 			return nil
 		}
 		outln("已删除: " + joinStrings(removed, ", "))

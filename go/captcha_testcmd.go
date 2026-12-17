@@ -79,7 +79,7 @@ func cmdCaptchaTest() error {
 	fmt.Printf("整张准确率: %d/%d = %.1f%%\n", whole, len(files), float64(whole)*100/float64(len(files)))
 	for i, w := range wrong {
 		if i >= 8 {
-			fmt.Printf("  ... 还有 %d 条\n", len(wrong)-8)
+			fmt.Printf("  ... 另有 %d 条\n", len(wrong)-8)
 			break
 		}
 		fmt.Println("  " + w)

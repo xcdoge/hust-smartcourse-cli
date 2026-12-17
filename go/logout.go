@@ -47,7 +47,7 @@ func cmdLogout(args []string) error {
 	}
 	outln("已清除：" + joinStrings(removed, "、"))
 	if !all {
-		fmt.Println("凭据保留，清除时加 --all")
+		fmt.Println("凭据保留；如需清除，请加 --all")
 	}
 	return nil
 }

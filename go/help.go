@@ -241,7 +241,7 @@ var commandHelp = map[string]string{
 
 说明:
   章节测验与练习题的五步流程：抓取、作答、提交、查分、复用题库。
-  答过的题会存入 state/quiz/qbank.json，再次作答同一门课时直接复用，无需调用接口；
+  已作答的题目会存入 state/quiz/qbank.json，再次作答同一门课时直接复用，无需调用接口；
   选项类题目保存的是选项文本，复用时会按文本反查当前选项，选项顺序变化也不会匹配错误。
   自动答题需要在 state/config.toml 的 [llm] 段配置接口，执行 hsc config 查看当前值与字段说明。
   不带子命令时显示本帮助。
@@ -255,7 +255,7 @@ var commandHelp = map[string]string{
 
 选项:
   --id=N      临时切换到第 N 门课
-  --only=N    只处理第 N 份测验（dump/solve/submit/peek 都支持）
+  --only=N    只处理第 N 份测验（dump / solve / submit / peek 均支持）
   --dry       submit 时只列出将要提交的答案，不实际提交
   --help  显示本帮助
 

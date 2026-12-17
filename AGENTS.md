@@ -32,7 +32,7 @@ go/                    Go 版（module 名是 hsc）
   scan_doc.go          全量扫描 + 文档任务点
   video.go             播放上报
   video_refresh.go     开播前刷新章节参数
-  quiz.go              测验抓题 / 交卷
+  quiz.go              测验抓取题目 / 交卷
   quiz_llm.go          LLM 调用与答案解析
   quiz_solve.go        自动答题
   config_toml.go       state/config.toml 读写
@@ -62,7 +62,7 @@ go test ./...              # 目前有 playTime 单位换算的用例
 
 # Node
 npm install
-npm test                   # 起 mock 服务端跑播放逻辑，不需要账号
+npm test                   # 启动 mock 服务端运行播放逻辑，不需要账号
 node --check src/xxx.mjs   # 改完先过一遍语法
 ```
 
@@ -127,7 +127,7 @@ grep -rn 'smartOrigin\|ssoService\|courselistdata' go/*.go   # 端点
 grep -n 'stateLayout' -A 25 go/config.go            # 状态文件路径
 ```
 
-- PROTOCOL 只写**平台协议**。程序为什么这么设计、踩过什么坑属于 AGENTS，不要混进去
+- PROTOCOL 只写**平台协议**。设计考量与此前遇到的问题记录属于 AGENTS，不要混进去
 - 只写 main 上已有的功能。研究分支的接口与命令不进这两份文档
 - 文档引用的源码文件（`go/xxx.go`、`tools/xxx.py`）必须真实存在，改名或删除时同步更新
 - Node 已冻结，需要引用其文件时注明「已冻结，仅作参考」
@@ -182,7 +182,7 @@ for p in ('docs/PROTOCOL.md','docs/FAQ.md'):
 | `quiz/quizzes.json` / `quiz/answers.json` / `quiz/qbank.json` | 题目、答案、题库 |
 | `logs/play.log` | 播放日志 |
 
-路径统一走 `statePath(name)`（Go）/ `stateFile(name)`（Node），**不要在别处手搓 `state/xxx`**。
+路径统一走 `statePath(name)`（Go）/ `stateFile(name)`（Node），**不要在别处手工拼接 `state/xxx`**。
 新增文件时先往这两张布局表里加一行，迁移逻辑会自动搬运旧文件。
 
 **任何情况下都不要把这些文件提交进仓库，也不要打进发布包。**
@@ -193,12 +193,12 @@ for p in ('docs/PROTOCOL.md','docs/FAQ.md'):
 Node 版已冻结，以下涉及 `src/` 的说明只作背景参考，改代码时不需要同步。
 
 **登录入口**：对外只有 `hsc login`（Node：`node src/login.mjs`），
-`--pw` 切账密，`--qr` 显式扫码。旧名 `login-qr` / `login-pw` 只是转发，别再往里加逻辑。
+`--pw` 切账密，`--qr` 显式扫码。旧名 `login-qr` / `login-pw` 只是转发，不要再往里添加逻辑。
 
 **加一个命令**：`go/main.go` 的 `switch` 里加分支 + 写实现文件 + 补 `help.go` 的条目 + 更新 README 命令表。
 
 **Node 交互模式**：`src/cli.mjs` 用 readline 做提示符，命令表 `COMMANDS` 映射到脚本，
-内部 `spawnSync` 调用（这样各脚本的 `const.mjs` 初始化照常跑）。新增命令时往表里加一行。
+内部 `spawnSync` 调用（这样各脚本的 `const.mjs` 初始化仍会正常执行）。新增命令时在表中添加一行。
 
 **帮助文本**：每个命令都必须支持 `--help`（不提供 `-h`）。文本集中在 `go/help.go` 的
 `commandHelp`，`hsc help <命令>` 复用同一份。漏加会让 `--help` 落到业务逻辑里。
@@ -211,7 +211,7 @@ Node 版已冻结，以下涉及 `src/` 的说明只作背景参考，改代码�
 **改播放逻辑**：`go/video.go` 的 `playOne`。注意三个不变量：
 判过点在 `duration - 2`；`playTime` 是毫秒；同一 dtoken 连续大跳会被限流，需要换 token 重报。
 
-**改抓题**：`go/quiz.go` 的 `parseQuiz`，按 `id="question<qid>"` 切块。
+**修改抓取题目**：`go/quiz.go` 的 `parseQuiz`，按 `id="question<qid>"` 切块。
 
 **改自动答题**：`go/quiz_llm.go` 的提示词和 `parseAnswer`，题型归一为
 choice / multi / judge / fill / essay 五种。
@@ -220,34 +220,34 @@ choice / multi / judge / fill / essay 五种。
 （防 qid 复用）和**选项文本**。复用时必须按文本反查当前字母，不能直接回放字母——
 老师可以开选项乱序，字母是位置标签。
 
-## 已知约束（踩过的坑，别再踩）
+## 已知约束（经验与注意事项）
 
 1. **`playTime` 是毫秒，`attDuration` 是秒**。混用会让部分观看的视频从 349000 起报，
    服务端判定为非法跳转，所有上报静默失败（返回 200 但 `isPassed=false`）。
 2. **上报的 `userid` 用 cookie 里的 `_uid`**，不是 URL 里的 `cpi`。用错同样静默失败。
 3. **章节卡片接口的 `num` 是 tab 序号**（0 学习材料、1 练习题），不是分页。只抓 0 会漏练习题。
 4. **`mArg` 前面有一句 `mArg = "";`**，解析时要按 `mArg\s*=\s*\{` 定位。
-5. **`http.Client` 必须挂 Jar**，否则 `CASTGC` 这类 Set-Cookie 不落罐，换票拿不到会话。
-6. **Go 1.24+ 拒绝 512 位 RSA**，CAS 发的正是 512 位，见 `go/rsa512.go` 的手写填充。
+5. **`http.Client` 必须设置 Jar**，否则 `CASTGC` 这类 Set-Cookie 不会写入 cookie jar，换取票据时无法取得会话。
+6. **Go 1.24+ 拒绝 512 位 RSA**，CAS 发的正是 512 位，见 `go/rsa512.go` 中手工实现的填充。
 7. **填空的 `answertype` 沿用页面隐藏域**（2），不要用自己推断的题型码覆盖。
 8. **`type Answer` 必须是别名 `= json.RawMessage`**，定义类型会被编码成 base64。
 9. **`rt_1` 的课只能 1 倍速**。`otherInfo` 里 `rt_1` 表示限速，服务端会校验「进度 ≈ 真实流逝时间」，
-   别把 `--speed` 传进去硬跑；`speedLimited()` 负责判定，`play` 会自动降到 1 倍。
+   不要把 `--speed` 传入强行运行；`speedLimited()` 负责判定，`play` 会自动降到 1 倍。
    支持倍速的课默认就按 `maxPlaySpeed`（10 倍）推进，`--speed` 只能下调，
-   超过 10 会被夹住。
-10. **上报循环必须按 tick 间隔 sleep**。一口气把进度推到底，服务端看到「1 秒内前进几百秒」
+   超过 10 会被限制。
+10. **上报循环必须按 tick 间隔 sleep**。一次性把进度推到底，服务端检测到「1 秒内前进几百秒」
    会全部拒绝，表现为所有 `isPassed=false`。步长是 `speed*tick`，间隔是 `tick` 秒。
 11. **交卷地址不能直接 resolve 相对路径**。练习题页面的表单 action 是
     `addStudentWorkNewWeb?...`（相对地址），按页面路径 `/mooc-ans/api/work` 解析会拼成
     `/mooc-ans/api/addStudentWorkNewWeb`，这是 404，表现为交卷返回一堆 HTML。
     正确端点是 `/mooc-ans/work/addStudentWorkNewWeb`。单元检测题给的是带 `/api/` 的完整路径，
-    同样要替换成 `/work/`。三种形态分别处理，别只写一个 replace。
+    同样要替换成 `/work/`。三种形态分别处理，不要只写一个 replace。
 12. **抓卡片要重试**。`/mooc-ans/knowledge/cards` 偶发返回没有 `mArg` 的页面（并发打过去更容易触发），
     一次失败就丢整章任务点。现在 `crawlCourse` 与 `scan` 都重试 3 次，失败超 30% 直接报错。
 13. **切课前必须刷新课程列表**。序号是相对「用户刚看到的列表」的，退课/加课会改变顺序，
     用缓存会把序号对应到另一门课。
 14. **作业页面的标题能区分状态**：`做作业` 可作答、`查看作业` 已提交、`查看已批阅作业` 已出分、
-    `500` 是平台自己崩了。抓题和交卷前都要按标题过滤，否则会往已批阅的作业里重复提交。
+    `500` 是平台自身异常。抓取题目和交卷前都要按标题过滤，否则会向已批阅的作业重复提交。
 
 ## 提交与发布
 
@@ -259,7 +259,7 @@ choice / multi / judge / fill / essay 五种。
 
 | 可以做 | 不可以做 |
 | --- | --- |
-| 改代码、跑测试、构建、签名、打源码包 | `git push`（任何分支、任何 tag） |
+| 修改代码、运行测试、构建、签名、打包源码 | `git push`（任何分支、任何 tag） |
 | 写 CHANGELOG 与发布说明，`git commit` | 创建或修改 GitHub Release |
 | 只读查询远端（`git ls-remote`、GET release） | 上传或删除 Release 附件 |
 
@@ -305,7 +305,7 @@ GOOS=darwin  GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o ../dist/hsc-dar
 GOOS=darwin  GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o ../dist/hsc-darwin-amd64 .
 # 3. 打源码包（排除 state/ dist/ .git/ *.exe *.log）
 python tools/pack.py vX.Y.Z   # 顶层目录固定为 hust-smartcourse-cli-vX.Y.Z
-                              # 别手工 zip，之前出过顶层目录叫 stage/ 的包
+                              # 不要手工打包 zip，此前曾出现顶层目录为 stage/ 的包
 # 4. 签名、写 CHANGELOG 与发布说明，提交到本地
 ```
 
@@ -335,7 +335,7 @@ git -C repo config --local https.proxy http://127.0.0.1:7890
 
 代理端口变化时改这两项即可，不要依赖环境变量：git **不读** `HTTP_PROXY` / `HTTPS_PROXY`，
 直连的表现是 `RPC failed; curl 56 Recv failure: Connection was reset` 或
-`schannel: failed to receive handshake`，看起来像「连不上」但其实是没走代理。
+`schannel: failed to receive handshake`，看似「无法连接」，实际是请求未走代理。
 
 新克隆的仓库没有这份配置，需要重新写入一次。
 

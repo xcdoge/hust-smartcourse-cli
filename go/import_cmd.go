@@ -143,7 +143,7 @@ func parseCookieText(raw string) (map[string]map[string]string, error) {
 	if strings.HasPrefix(strings.ToLower(t), "curl") || reCurlCookie.MatchString(t) {
 		m := reCurlCookie.FindStringSubmatch(t)
 		if m == nil {
-			return nil, fmt.Errorf("这段 cURL 里没有 cookie 头")
+			return nil, fmt.Errorf("这段 cURL 命令中没有 cookie 头")
 		}
 		return parseCookieKV(m[1])
 	}
@@ -240,7 +240,7 @@ func parseCookieKV(text string) (map[string]map[string]string, error) {
 		}
 	}
 	if len(kv) == 0 {
-		return nil, fmt.Errorf("没有从内容里解析出任何 name=value")
+		return nil, fmt.Errorf("未从内容中解析出任何 name=value")
 	}
 	return groupCookieByHost(kv), nil
 }

@@ -49,10 +49,10 @@ func emptyReason(cr chatResponse) string {
 		why += "，finish_reason=" + c.FinishReason
 	}
 	if c.FinishReason == "length" {
-		why += "（输出被 max_tokens 截断，调大 [llm] max_tokens 或换非推理模型)"
+		why += "（输出被 max_tokens 截断，增大 [llm] max_tokens，或改用非推理模型)"
 	}
 	if c.Message.ReasoningContent != "" {
-		why += "（只有 reasoning_content，模型把答案放在思考区了）"
+		why += "（只有 reasoning_content，模型将答案放在思考区）"
 	}
 	return why
 }

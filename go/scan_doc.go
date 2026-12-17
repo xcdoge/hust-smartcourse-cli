@@ -166,7 +166,7 @@ func scanCourse(c *Client, t Target) (*ScanResult, error) {
 	if res.TaskTotal > 0 {
 		logf("已完成任务点 %d/%d（%d%%）", res.TaskDone, res.TaskTotal, res.TaskDone*100/res.TaskTotal)
 	}
-	logFailList("未扫到的章节", failList, 10)
+	logFailList("未扫描到的章节", failList, 10)
 	return &res, nil
 }
 

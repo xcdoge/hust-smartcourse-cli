@@ -23,16 +23,16 @@ CAS 是 HUST 定制版 Apereo，前端脚本 `login_stander_new.js`：
 1. `POST /cas/rsa` 返回 512 位 RSA 公钥（base64 SPKI）
 2. 前端用 `JSEncrypt`（PKCS#1 v1.5）分别加密账号、密码，填入 `#ul` / `#pl`
 3. 表单提交到 `/cas/login?service=...`，成功返回 `302 ...?ticket=ST-xxx`
-4. 跟随 ticket 完成 SSO，拿到 `smartcourse` 域下的会话 cookie
+4. 跟随 ticket 完成 SSO，取得 `smartcourse` 域下的会话 cookie
 
-Go 侧见 `go/cas.go` 与 `go/rsa512.go`（Go 1.24+ 拒绝 512 位密钥，填充是手写的）。
+Go 侧见 `go/cas.go` 与 `go/rsa512.go`（Go 1.24+ 拒绝 512 位密钥，填充为手工实现）。
 
-### 踩坑记录
+### 已知问题
 
-- **图形验证码是强校验的**（早期结论「不校验」是错的）：`/cas/code` 返回一张**多帧动图**，
-  填错会直接返回 `id="errormsghide">验证码错误`，跟密码错误是两种不同提示
+- **图形验证码是强校验的**（早期结论「不校验」有误）：`/cas/code` 返回一张**多帧动图**，
+  填错会直接返回 `id="errormsghide">验证码错误`，与密码错误是两种不同的提示
 - **验证码识别**：
-  1. GIF 多帧解码后取**交集**去噪（静止的数字在多帧都黑 → `cnt > 1` 才算墨迹）
+  1. GIF 多帧解码后取**交集**去噪（静止的数字在多帧均为黑色 → `cnt > 1` 才计为墨迹）
   2. 按**列投影**切出 4 个数字块（比按写死的 x 偏移更稳健）
   3. 每块裁紧包围盒、居中补到 24×24（**不缩放**，Go 与 Python 两边结果一致）
   4. 与标注样本做 1-NN（汉明距离），**允许 ±1 像素平移**取最小距离，
@@ -46,33 +46,33 @@ Go 侧见 `go/cas.go` 与 `go/rsa512.go`（Go 1.24+ 拒绝 512 位密钥，填�
   | 3-NN 投票 | 94.4% | 79.3% |
   | **1-NN + ±1 平移容差** | **97.8%** | **91.5%** |
 
-  配合「低置信度就换图、失败就重试」的策略，连续多次自动化登录全部一次命中。
+  配合「低置信度时更换图片、失败时重试」的策略，连续多次自动化登录均一次通过。
   实现见 `go/captcha.go` 与 `go/data/captcha-model.json`（`go:embed` 编译进二进制）。
   重建码本的方法见 `tools/build-model.py`（抓图 → 人工标注 → 生成模型）。
-- **失败计数**：连续 5 次锁 1 分钟，不封号
-- **扫码登录可行，但必须「先拿会话、再换票」**（见下一节）
+- **失败计数**：连续 5 次锁定 1 分钟，不封禁账号
+- **扫码登录可行，但必须「先取得会话、再换取票据」**（见下一节）
 
 ### 账密登录（已验证，但需要验证码）
 
 ```
 ① GET  /cas/login              ← 不带 service！从页面抠 lt / execution
-② GET  /cas/code               ← 拿验证码动图（多帧 GIF）
-③ POST /cas/rsa                ← 拿公钥
+② GET  /cas/code               ← 获取验证码动图（多帧 GIF）
+③ POST /cas/rsa                ← 获取公钥
 ④ POST /cas/login              ← 字段见下
       ua=<JSON> visitorId=<32hex> rsa="" ul pl code phoneCode lt execution _eventId=submit
       成功判据：302 → http://one.hust.edu.cn/
-⑤ GET  /cas/login?service=<超星> → 302 带 ticket → 进站
+⑤ GET  /cas/login?service=<超星> → 302 带 ticket → 进入平台
 ```
 
 `ul` / `pl` 用 RSA PKCS#1 v1.5 + base64；`ua` 是浏览器指纹 JSON；
 `visitorId` 持久化复用即可，存于 `state/auth/visitor.json`。
 
 如果账号开了两步验证，响应会是 200 且页面含 `id="phoneCode"`，
-此时要再带企业微信验证码提交一次。程序检测到这一情形会停下，不会重复发送验证码。
+此时要再带企业微信验证码提交一次。程序检测到这一情形会停止，不会重复发送验证码。
 
-### 扫码登录：两步走（已验证）
+### 扫码登录：两步流程（已验证）
 
-CAS 的扫码**根本不发 service ticket**，它只给一个 `pass.hust.edu.cn` 的 CAS 会话：
+CAS 的扫码**不发放 service ticket**，它只给一个 `pass.hust.edu.cn` 的 CAS 会话：
 
 ```
 ① 二维码内容：https://pass.hust.edu.cn/cas/qyQrLogin?uuid=<32位hex>&service=
@@ -84,27 +84,27 @@ CAS 的扫码**根本不发 service ticket**，它只给一个 `pass.hust.edu.cn
         同时 Set-Cookie: CASTGC=…      ← 这才是真正的登录凭证
 ③ GET redirect_url（用同一个 cookie jar）
 ④ 换票：GET /cas/login?service=<超星 SSO 地址>   → 302 带 ?ticket=ST-…
-⑤ 跟随 ticket 进入 smartcourse，拿到业务 cookie
+⑤ 跟随 ticket 进入 smartcourse，取得业务 cookie
 ```
 
-**三个必须注意的点**（每一个都让第一版失败过）：
+**三个必须注意的点**（均曾导致第一版失败）：
 
-| 坑 | 后果 |
+| 问题 | 后果 |
 | --- | --- |
-| `service` 不能填 | 填了就拿不到会话，`redirect_url` 变成裸 service 地址 |
-| 轮询必须**保存 Set-Cookie** | `CASTGC` 就是轮询响应里下发的；只发不收会话就丢了 |
-| 换票要单独再请求一次 | 扫码拿的是 CAS 会话，不是某一个系统的 ticket |
+| `service` 不能填 | 填写后无法取得会话，`redirect_url` 变为 service 地址本身 |
+| 轮询必须**保存 Set-Cookie** | `CASTGC` 就是轮询响应里下发的；只发送不接收，会话会丢失 |
+| 换票要单独再请求一次 | 扫码取得的是 CAS 会话，并非某一个系统的 ticket |
 
 超星的 SSO service 是：`http://smartcourse.hust.edu.cn/fyportal-smartcourse/sso/hust`
 （注意是 **http**，不是 https）。见 `go/config.go` 的 `ssoService`。
 
-- **cookie 完整性**：`document.cookie` 拿不到 HttpOnly 的 `jrose-mooc-ans`、`_d`、
-  `1731enc` 等，少了这些门户会 302 到 `/mh-smartcourse/logout`。
+- **cookie 完整性**：`document.cookie` 无法读取 HttpOnly 的 `jrose-mooc-ans`、`_d`、
+  `1731enc` 等，缺少这些 cookie 时门户会 302 到 `/mh-smartcourse/logout`。
   手工导入时必须从**网络面板的请求头**里整行复制。
 
 ### cookie 分三个域名
 
-平台把 cookie 分散在三个域下，跨域请求时需要各自带上：
+平台把 cookie 分散在三个域下，跨域请求时需要各自携带：
 
 | 域名 | 主要内容 |
 | --- | --- |
@@ -138,9 +138,9 @@ POST /mooc-smartcourse/mooc2-ans/visit/courselistdata?courseType=1
 **同一门课可以有多个教学班**：`courseId` 相同而 `clazzId` 不同。
 实测存在同一门课同时开设线下班与线上录播班的情况，线下班的章节页为空，
 录播班有课程内容。去重键必须用 `courseId + clazzId` 的组合，只按 `courseId`
-去重会丢掉后一个班级。
+去重会丢失后一个班级。
 
-列表本身不提供班级名称，也不标注哪个是线下班，只能靠 `clazzId` 末几位区分。
+列表本身不提供班级名称，也不标注哪个是线下班，只能依据 `clazzId` 末几位区分。
 
 ### 学分、课时与学习进度
 
@@ -159,8 +159,8 @@ GET /fyportal-smartcourse/fyportal/wfw/courselist/getStudyCourse
 ```
 
 每个课程条目是 `li.w_couritem`，属性 `cid`（courseId）、`classid`（clazzId）、
-`personId`（cpi）、`kcenc`。学分与课时在
-`<dd class="myxueke_dd">学分：2.5</dd>`、`<dd class="myxueke_dd">课时： 40课时</dd>` 里，
+`personId`（cpi）、`kcenc`。学分与课时位于
+`<dd class="myxueke_dd">学分：2.5</dd>`、`<dd class="myxueke_dd">课时： 40课时</dd>` 中，
 学分可能为空。
 
 ```http
@@ -183,16 +183,16 @@ GET /mooc-smartcourse/mooc2-ans/mycourse/studentcourse?courseid=…&clazzid=…
 章节以 `toOld('<courseid>','<knowledgeid>')` 的形式内联在 HTML 里，
 统计该模式的出现次数即为章节数。
 
-正常课程页约 34 KB 起步（样式与脚本占大头），章节多时可达 300 KB 以上。
-**没有线上内容的课程**返回一个约 16 KB 的空壳，可见文本只有一句：
+正常课程页约 34 KB 起步（样式与脚本占大部分），章节多时可达 300 KB 以上。
+**没有线上内容的课程**返回一个约 16 KB 的**空页面**，可见文本只有一句：
 
 ```
 已完成任务点: 0 /0  目录  状态  暂无章节内容
 ```
 
 结构上仍有 `fanyaChapter` 外壳与表头，但缺 `chapter_item` 与 `catalog_name`，
-章节区只有一个 `nodata` 占位。识别这句话即可确定「课程没有线上任务点」，
-不必再去猜页面结构是否变化。
+章节区只有一个 `nodata` 占位。识别这句话即可确定「课程暂无线上任务点」，
+无需再推测页面结构是否变化。
 
 有内容的页面顶部有平台计算的「已完成任务点」：
 
@@ -230,10 +230,10 @@ GET /mooc-ans/knowledge/cards?clazzid=…&courseid=…&knowledgeid=…&num=<tab>
 
 `tools/deobf-generic.mjs`：
 
-1. 用**字符串感知**的括号匹配抠出 `function _0x????(){var _0x????=[...]}` 数组函数
-2. 从文件开头的 `var _0xAAAA=_0xBBBB;` 拿到访问器，从其函数体解析下标偏移（`-0x123` 之类）
+1. 用**字符串感知**的括号匹配提取 `function _0x????(){var _0x????=[...]}` 数组函数
+2. 从文件开头的 `var _0xAAAA=_0xBBBB;` 取得访问器，从其函数体解析下标偏移（`-0x123` 之类）
 3. 直接 `new Function` 执行文件自带的旋转 IIFE（精确）——失败时回退到
-   「按标识符密度打分」暴力试旋转
+   「按标识符密度打分」暴力尝试旋转
 4. 把所有 `_0x????(0xNNN)` 引用替换成字面量
 
 > `videojs-ext.min.js` 的旋转量是 **198**（脚本自动求出）。
@@ -280,20 +280,20 @@ enc = md5(
 )
 ```
 
-### 关键细节（都是实测出来的）
+### 关键细节（均经实测）
 
 | 细节 | 结论 |
 | --- | --- |
 | `userid` | 取 cookie 里的 `_uid`，**不是** URL 里的 `cpi`；用错会静默失败 |
 | `playTime` 单位 | 毫秒；`attDuration` 是秒，混用会让部分视频从错误进度起报 |
-| `otherInfo` | 内嵌 `&courseId=…`，**不能 URL 编码**，要原样拼进查询串 |
-| `rt` | 必须与课程配置一致；取自 `otherInfo` 的 `rt_d`(→0.9) / `rt_1`(→1)。传错直接 `403 code=6` |
+| `otherInfo` | 内嵌 `&courseId=…`，**不能 URL 编码**，要原样拼接到查询串中 |
+| `rt` | 必须与课程配置一致；取自 `otherInfo` 的 `rt_d`(→0.9) / `rt_1`(→1)。传错直接返回 `403 code=6` |
 | `otherInfo` 里的 `-enc_xxx` | 是课程访问口令，原样透传 |
-| `playTime` | 服务端会**被最后一次上报值覆盖**，不是取最大值 |
+| `playTime` | 服务端会**被最后一次上报值覆盖**，并非取最大值 |
 | `headOffset` | 才是历史最大进度 |
 | 判过点 | 在 `duration - 2` 附近；**报满 100% 反而判无效** |
-| 上报节奏 | 必须按 tick 间隔 sleep（步长 `speed*tick`），一口气推到底会被判非法跳转 |
-| 限速 | `rt_1` 的课会校验「上报进度 ≈ 真实流逝时间」，1.5 倍都过不了 |
+| 上报节奏 | 必须按 tick 间隔 sleep（步长 `speed*tick`），连续快速推进会被判为非法跳转 |
+| 限速 | `rt_1` 的课会校验「上报进度 ≈ 真实流逝时间」，1.5 倍也无法通过 |
 
 ### 文档/图片任务点
 
@@ -305,7 +305,7 @@ GET /mooc-ans/job/document?jobid=&knowledgeid=&courseid=&clazzid=
 → {"msg":"添加考核点成功","status":true}    // 再次调用返回「考核点已经完成」
 ```
 
-`jtoken` 就在附件对象里。
+`jtoken` 位于附件对象中。
 
 ---
 
@@ -319,7 +319,7 @@ GET /mooc-ans/api/work?api=1&workId=…&jobid=…&originJobId=…&needRedirect=t
     &utenc=…&mooc2=1&courseid=…
 ```
 
-这个接口的 **WAF 会检查 `Sec-Fetch-*` 头**，缺失直接 403。补齐：
+这个接口的 **WAF 会检查 `Sec-Fetch-*` 头**，缺失时直接返回 403。补齐如下：
 
 ```
 sec-fetch-dest: iframe
@@ -346,27 +346,27 @@ upgrade-insecure-requests: 1
 
 > 交卷地址不能直接 resolve 相对路径。页面给的 action 是 `addStudentWorkNewWeb?...`
 > 这样的相对地址，按页面路径 `/mooc-ans/api/work` 解析会拼成
-> `/mooc-ans/api/addStudentWorkNewWeb`，那是 404，表现为交卷返回一堆 HTML。
+> `/mooc-ans/api/addStudentWorkNewWeb`，该地址返回 404，表现为交卷返回一个 HTML 页面。
 > 正确端点是 `/mooc-ans/work/addStudentWorkNewWeb`，三种形态分别处理。
 
-> 血泪教训：`answertype<qid>` 必须**沿用页面里的隐藏域值**
-> （填空=2 / 单选=0 / 多选=1 / 判断=3），不要用自己推断的题型覆盖。
+> 注意：`answertype<qid>` 必须**沿用页面里的隐藏域值**
+> （填空=2 / 单选=0 / 多选=1 / 判断=3），不要用自行推断的题型覆盖。
 > 覆盖成 4（简答）后，服务端仍返回 `success`，
-> 但批阅页「我的答案」是空的、得 0 分——**提交成功不等于填进去了**。
+> 但批阅页「我的答案」为空、得 0 分——**提交成功不等于已填入答案**。
 
 ### 判分状态
 
 - 批阅页标题 `查看已批阅作业` + 有「本次成绩」= 已批阅
-- 标题 `查看作业` = 还没批；此时填空/简答一律显示 0 分，是**占位符**，不是真 0
-- 含简答题的测验要等人工批改，整份会一直挂着
+- 标题 `查看作业` = 尚未批阅；此时填空/简答一律显示 0 分，是**占位符**，并非实际的 0 分
+- 含简答题的测验需等待人工批改，整份会一直处于待批阅状态
 
 ---
 
 ## 五、作业模块
 
-与章节测验是两套东西：作业挂在「全部任务」列表里，与章节无关。
-实测存在章节为空、作业照常布置的课程，`scan` 在这类课上会先报「暂无章节内容」，
-根本走不到作业那一步。
+与章节测验是两套不同的模块：作业挂在「全部任务」列表里，与章节无关。
+实测存在章节为空、作业仍照常布置的课程，`scan` 在这类课上会先报「暂无章节内容」，
+无法进入作业模块。
 
 ### 作业列表
 
@@ -374,7 +374,7 @@ upgrade-insecure-requests: 1
 GET /mooc-smartcourse/mooc-ans/mooc2/work/all-task
 ```
 
-不需要任何参数，靠会话识别用户，返回该账号全部课程的作业（跨课程混合）。
+不需要任何参数，通过会话识别用户，返回该账号全部课程的作业（跨课程混合）。
 
 ```html
 <li onclick="goTask(this);" data="完整URL">
@@ -386,9 +386,9 @@ GET /mooc-smartcourse/mooc-ans/mooc2/work/all-task
 ```
 
 `data` 属性是完整地址，已含 `courseId`、`classId`、`cpi`、`workId`、`answerId`、`enc`，
-直接请求即可，不用自己拼参数。
+直接请求即可，无需自行拼接参数。
 
-状态取值：`未提交`、`待重做`、`已完成`。只有前两种还能作答。
+状态取值：`未提交`、`待重做`、`已完成`。只有前两种仍可作答。
 
 ### 作业作答页
 
@@ -408,7 +408,7 @@ GET /mooc-smartcourse/mooc-ans/mooc2/work/all-task
 题型编码在 `answertype` 隐藏域里（`6` 为论述题），也可能只体现在 `typeName` 属性上。
 
 注意 `answertype` 的后缀数字与 `question` 的 id **可能不一致**（上例 111 对 112），
-按 qid 精确匹配会漏掉，解析时不要用这条对应关系。
+按 qid 精确匹配会遗漏，解析时不要用这条对应关系。
 
 ### 两套解析器不能通用
 
@@ -419,7 +419,7 @@ GET /mooc-smartcourse/mooc-ans/mooc2/work/all-task
 | 题干 | 独立节点 | `h3.mark_name` 内 |
 | 题型来源 | 隐藏域 | `typeName` 属性与隐藏域 |
 
-用测验的解析器解析作业页只会得到一条错误结果（抓到的是作业说明全文）。
+用测验的解析器解析作业页只会得到一条错误结果（抓取到的是作业说明全文）。
 作业页需要单独的解析器。
 
 ### 状态
@@ -436,11 +436,11 @@ GET /mooc-smartcourse/mooc-ans/mooc2/work/all-task
 | 302 到 `/mh-smartcourse/logout` | cookie 残缺或会话过期（约 12 小时） |
 | 302 到 `passport-smartcourse/login` 再跳 CAS | 登录态失效，重新执行 `hsc login` |
 | 403 `【9011】…code=6` | `rt` 参数与课程不符 |
-| 同一个 `dtoken` 连续跳报后被忽略 | 限流；换新 `dtoken` 隔几秒再报即可 |
-| 课程首页只有几百字节 | 它是 JS 壳，校验会话要用**章节列表页** |
-| 章节页约 16 KB 且含「暂无章节内容」 | 课程没有线上任务点，不是会话问题 |
+| 同一个 `dtoken` 连续跳报后被忽略 | 限流；更换新的 `dtoken`，间隔数秒后再上报即可 |
+| 课程首页只有几百字节 | 它是 JS 外壳，校验会话须使用**章节列表页** |
+| 章节页约 16 KB 且含「暂无章节内容」 | 课程暂无线上任务点，并非会话问题 |
 
 会话失效不一定报错：播放过程中失效时，状态接口仍返回参数，
 但每次上报都返回 200 并带 `isPassed=false`，表现为「多次上报仍未通过」。
-探测会话是否有效，认的是最终 URL 是否落在 `/logout`、`passport`、
+判断会话是否有效，取决于最终 URL 是否落在 `/logout`、`passport`、
 `pass.hust.edu.cn`、`/cas/login` 这几处。

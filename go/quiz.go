@@ -600,7 +600,7 @@ func cmdQuizSubmit(only int, dry bool) error {
 			outln("没有可提交的测验，quizzes.json 中无未完成项")
 			return nil
 		}
-		outf("预演完成：%d 份测验，已答 %d 题，未答 %d 题；去掉 --dry 即可提交", dryCount, dryQ, dryBlank)
+		outf("预演完成：%d 份测验，已答 %d 题，未答 %d 题；去掉 --dry 后即可提交", dryCount, dryQ, dryBlank)
 		return nil
 	}
 	if okCount+skipCount+failCount == 0 {

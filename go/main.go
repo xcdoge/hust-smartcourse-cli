@@ -20,15 +20,15 @@ func usage() {
 	fmt.Println(kw("login", "扫码登录（默认）"))
 	fmt.Println(kw("login --pw", "账号密码登录，自动识别验证码"))
 	fmt.Println(kw("check", "检查会话是否有效"))
-	fmt.Println(kw("logout", "退出登录（--all 连凭据一起清）"))
+	fmt.Println(kw("logout", "退出登录（--all 同时清除凭据）"))
 	fmt.Println(kw("cred", "凭据管理 save|show|status|forget"))
 	fmt.Println(kw("import", "从浏览器导入 cookie（备用登录）"))
 	fmt.Println(kw("config", "配置 show|init（自动答题的接口）"))
 
 	fmt.Println()
 	fmt.Println(bold("课程"))
-	fmt.Println(kw("init", "列课程并按序号选课，自动抓结构 + 扫描"))
-	fmt.Println(kw("course", "抓课程结构：章节、视频、文档、测验"))
+	fmt.Println(kw("init", "列出课程并按序号选课，自动抓取结构并扫描"))
+	fmt.Println(kw("course", "抓取课程结构：章节、视频、文档、测验"))
 	fmt.Println(kw("scan", "扫描每章全部 tab，包含练习题"))
 
 	fmt.Println()

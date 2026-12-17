@@ -310,7 +310,7 @@ func playOne(c *Client, t Target, v VideoPoint, speed float64, tickSec float64, 
 			continue
 		}
 		if passed, err := report(c, t, v, st2, dur*0.97, dur, rt); err == nil && passed {
-			logOK("换 token 后通过")
+			logOK("更换 token 后通过")
 			return nil
 		}
 		sleepSec(3)

@@ -18,7 +18,7 @@ func cmdLogin(args []string) error {
 	// 先探一次会话，避免扫码或密码登录白等一轮
 	if !force && alreadyLoggedIn() {
 		outln("已登录，会话仍然有效，无需重新登录")
-		fmt.Println("需要强制重新登录时加 --force")
+		fmt.Println("如需强制重新登录，请加 --force")
 		return nil
 	}
 	if pw {
