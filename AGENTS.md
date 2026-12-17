@@ -295,6 +295,7 @@ node tools/version-state.mjs      # 打印本地/远端 tag、release、附件�
 发版流程，前四步由代理完成：
 
 ```bash
+# 0. 整理 dist/：上一版的源码包与发布说明移到 dist/archive/
 # 1. 改 go/main.go 里 const version 和 package.json 的 version
 # 2. 交叉编译四个平台到 dist/
 cd go
@@ -307,6 +308,11 @@ python tools/pack.py vX.Y.Z   # 顶层目录固定为 hust-smartcourse-cli-vX.Y.
                               # 别手工 zip，之前出过顶层目录叫 stage/ 的包
 # 4. 签名、写 CHANGELOG 与发布说明，提交到本地
 ```
+
+**发版前先清理或归档旧版产物**：`dist/` 顶层只保留当前版本要上传的文件。
+上一版的 `hust-smartcourse-cli-v*.zip` 与 `RELEASE_v*.md` 移到 `dist/archive/`（或删除）；
+四个 `hsc-*` 二进制文件名不带版本，本次构建会覆盖，不需要另留。`repo/dist/` 按同样方式整理。
+`hsc-codesign.cer` 每个版本都要用，不要清掉。
 
 Windows 版用自签名证书签一下，证书是 `CN=xcdoge`，公钥放在 `dist/hsc-codesign.cer`。
 
