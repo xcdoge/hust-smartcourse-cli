@@ -22,14 +22,14 @@ func newLoggedClient() *Client {
 
 // finishLogin 换票 + 保存 cookie（有课程配置时顺带验证章节页）
 func finishLogin(c *Client, t Target) error {
-	status, err := exchangeTicket(c)
+	_, err := exchangeTicket(c)
 	if err != nil {
 		return err
 	}
 	if err := c.Jar.Save(); err != nil {
 		return err
 	}
-	outf("登录成功，cookie 已写入 %s (%s)", statePath("cookies.json"), truncate(status, 40))
+	outf("登录成功，cookie 已写入 %s", statePath("cookies.json"))
 
 	// 没有课程配置时，登录到此为止（选课是下一步的事）
 	if t.CourseID == "" {
