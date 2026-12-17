@@ -222,6 +222,15 @@ choice / multi / judge / fill / essay 五种。
 （防 qid 复用）和**选项文本**。复用时必须按文本反查当前字母，不能直接回放字母——
 老师可以开选项乱序，字母是位置标签。
 
+## 未来方向
+
+暂不实现，仅在遇到实际需求时考虑。
+
+- `getStudyCourse` 目前从 `/fyportal-smartcourse/wfw/courselist/course3` 页面解析 `sectionId` 与
+  `semesterNum`，再用它们请求课程列表。2026-12-18 实测直接传 `sectionId=0` 返回同样的 11 门课程，
+  以后可简化为固定 `sectionId=0`，少依赖两个页面参数
+- 支持智慧树、优学院等其他平台需要另接一套登录与课程接口，工作量较大，当前不做
+
 ## 已知约束（经验与注意事项）
 
 1. **`playTime` 是毫秒，`attDuration` 是秒**。混用会让部分观看的视频从 349000 起报，
