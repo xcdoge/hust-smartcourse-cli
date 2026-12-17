@@ -290,6 +290,20 @@ var commandHelp = map[string]string{
 示例:
   hsc version`,
 
+	"help": `用法: hsc help [命令]
+
+说明:
+  显示用法总览，或指定命令的详细帮助。等价于 hsc <命令> --help。
+  不带参数时显示总览。
+
+参数:
+  命令      可选；省略时显示用法总览
+
+示例:
+  hsc help
+  hsc help play
+  hsc help q`,
+
 	"q": `用法: q
 
 说明:

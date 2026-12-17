@@ -16,3 +16,16 @@ func TestQHasHelp(t *testing.T) {
 		}
 	}
 }
+
+func TestAllCommandHelpHaveSections(t *testing.T) {
+	for name, text := range commandHelp {
+		for _, section := range []string{"用法:", "说明:", "示例:"} {
+			if !strings.Contains(text, section) {
+				t.Errorf("%s 的帮助缺少 %q 小节", name, section)
+			}
+		}
+		if !strings.Contains(text, "选项:") && !strings.Contains(text, "子命令:") && !strings.Contains(text, "参数:") {
+			t.Errorf("%s 的帮助缺少选项、子命令或参数小节", name)
+		}
+	}
+}
