@@ -72,10 +72,10 @@ toOld('1','1002')
 	mu.Lock()
 	defer mu.Unlock()
 	if got := counts["1001/0"]; got != 2 {
-		t.Errorf("1001 视频学习材料 tab 断网后应重试一次，实际请求 %d 次", got)
+		t.Errorf("1001 学习材料 tab 断网后应重试一次，实际请求 %d 次", got)
 	}
 	if got := counts["1002/0"]; got != 1 {
-		t.Errorf("1002 视频学习材料 tab 不应被无谓重试，实际请求 %d 次", got)
+		t.Errorf("1002 学习材料 tab 不应被无谓重试，实际请求 %d 次", got)
 	}
 	if got := counts["1001/1"]; got != 1 {
 		t.Errorf("空的练习题 tab 不应重试，实际请求 %d 次", got)

@@ -62,7 +62,7 @@ func loadScanFor(t Target) (*ScanResult, error) {
 	return &res, nil
 }
 
-// cmdScan 逐 tab 全量扫描（num=0 视频学习材料、num=1 练习题…）
+// cmdScan 逐 tab 全量扫描（num=0 学习材料 tab、num=1 练习题…）
 func cmdScan() error {
 	t, err := loadTarget()
 	if err != nil {
@@ -110,7 +110,7 @@ func scanCourse(c *Client, t Target) (*ScanResult, error) {
 					break
 				}
 				if num > 0 && errors.Is(err, errNoCards) {
-					break // 视频学习材料 tab 之外的页面没有 mArg 是正常情况，不重试、不等待
+					break // 学习材料 tab 之外的页面没有 mArg 是正常情况，不重试、不等待
 				}
 				if attempt < 2 {
 					sleepSec(0.3 * float64(attempt+1))

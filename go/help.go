@@ -164,7 +164,7 @@ var commandHelp = map[string]string{
 	"scan": `用法: hsc scan
 
 说明:
-  扫描每个章节的全部 tab（视频学习材料与练习题），写入 state/course/scan.json。
+  扫描每个章节的全部 tab（学习材料 tab 与练习题 tab），写入 state/course/scan.json。
   比 course 更完整，可覆盖练习题等非视频任务点。
 
 选项:
