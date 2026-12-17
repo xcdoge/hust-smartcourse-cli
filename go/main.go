@@ -133,7 +133,6 @@ func canonicalHelpName(cmd string) string {
 
 // interactiveLoop 双击 exe 时的交互模式：输入命令并回车执行，q、quit、exit 退出
 func interactiveLoop() {
-	fmt.Printf("hsc %s\n\n", version)
 	usage()
 	reader := bufio.NewReader(os.Stdin)
 	for {
