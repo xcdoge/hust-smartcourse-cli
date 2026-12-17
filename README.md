@@ -56,10 +56,8 @@ cookie 导入已由 Go 版的 `hsc import` 提供。其余功能以 Go 版为准
 
 ## 安装
 
-| 实现 | 版本要求 |
-| --- | --- |
-| Go 版（推荐） | 下载预编译文件直接运行，无需安装 Go；自行编译需要 Go 1.27 以上 |
-| Node 版（已冻结） | Node 18 以上 |
+[![Node](https://img.shields.io/badge/node-%3E%3D18-brightgreen.svg)](https://nodejs.org/)
+[![Go](https://img.shields.io/badge/go-%3E%3D1.27-00ADD8.svg)](https://go.dev/)
 
 ### Go 版（推荐）
 
