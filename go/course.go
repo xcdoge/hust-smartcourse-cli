@@ -232,7 +232,9 @@ func crawlCourse(c *Client, t Target) (*CourseSnapshot, error) {
 			if m, err = fetchCards(c, t, ch.KnowledgeID, 0); err == nil {
 				break
 			}
-			sleepSec(0.3 * float64(attempt+1))
+			if attempt < 2 {
+				sleepSec(0.3 * float64(attempt+1))
+			}
 		}
 		if err != nil {
 			failMu.Lock()

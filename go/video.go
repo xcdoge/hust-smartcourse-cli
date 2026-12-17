@@ -290,10 +290,12 @@ func playOne(c *Client, t Target, v VideoPoint, speed float64, tickSec float64, 
 		if played >= target {
 			break
 		}
-		sleepSec(tickSec)
+		if attempt < 399 {
+			sleepSec(tickSec)
+		}
 	}
 	// 阶梯补报：95% → 98%，每次换新 dtoken
-	for _, pct := range []float64{0.95, 0.96, 0.97, 0.98} {
+	for i, pct := range []float64{0.95, 0.96, 0.97, 0.98} {
 		if st2, err := videoMeta(c, v); err == nil {
 			st = st2
 		}
@@ -301,20 +303,26 @@ func playOne(c *Client, t Target, v VideoPoint, speed float64, tickSec float64, 
 			logOK("补报通过 %.0f%%", pct*100)
 			return nil
 		}
-		sleepSec(math.Max(tickSec/2, 1))
+		if i < 3 {
+			sleepSec(math.Max(tickSec/2, 1))
+		}
 	}
 	// 换 token 再报几次
 	for i := 0; i < 4; i++ {
 		st2, err := videoMeta(c, v)
 		if err != nil {
-			sleepSec(2)
+			if i < 3 {
+				sleepSec(2)
+			}
 			continue
 		}
 		if passed, err := report(c, t, v, st2, dur*0.97, dur, rt); err == nil && passed {
 			logOK("更换 token 后通过")
 			return nil
 		}
-		sleepSec(3)
+		if i < 3 {
+			sleepSec(3)
+		}
 	}
 	return fmt.Errorf("多次上报仍未通过，请稍后重新执行 hsc play --objectid=<id>")
 }

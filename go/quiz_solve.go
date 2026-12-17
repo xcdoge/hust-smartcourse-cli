@@ -144,7 +144,9 @@ func solveOne(cfg *Config, q Question, kind string) (any, error) {
 				cfg.LLM.MaxTokens *= 2
 				logf("输出被截断，将 max_tokens 调整为 %d 后重试", cfg.LLM.MaxTokens)
 			}
-			sleepSec(1)
+			if i+1 < attempts {
+				sleepSec(1)
+			}
 			continue
 		}
 		ans, perr := parseAnswer(out, kind)
