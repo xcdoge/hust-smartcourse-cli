@@ -71,7 +71,7 @@ func cmdInit(args []string) error {
 	if !hasSession {
 		return fmt.Errorf("未登录，请先执行 hsc login")
 	}
-	// 列表一定要现拉：缓存里的顺序可能已经变了（退课/加课），
+	// 列表必须实时获取：缓存中的顺序可能已经变化（退课/加课），
 	// 而紧接着的 `init <序号>` 会刷新，两边不一致就会切错课
 	list, err := loadCourseList(c, true)
 	if err != nil {

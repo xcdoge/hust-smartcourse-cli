@@ -153,7 +153,7 @@ func fetchChapters(c *Client, t Target) ([]Chapter, string, error) {
 	return out, html, nil
 }
 
-// fetchCards 拉某一章节某个 tab 页的 mArg
+// fetchCards 获取某一章节某个 tab 页的 mArg
 func fetchCards(c *Client, t Target, knowledgeID string, num int) (*mArg, error) {
 	u := fmt.Sprintf("%s/mooc-ans/knowledge/cards?clazzid=%s&courseid=%s&knowledgeid=%s&num=%d&ut=s&cpi=%s&v=2025-0424-1038-4&mooc2=1&isMicroCourse=false&editorPreview=0&crossId=",
 		smartOrigin, t.ClazzID, t.CourseID, knowledgeID, num, t.CPI)
