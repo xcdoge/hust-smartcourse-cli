@@ -141,7 +141,8 @@ func cmdConfig(args []string) error {
 		fmt.Printf("types       = %s\n", strings.Join(c.Quiz.Types, ", "))
 		fmt.Printf("delay_ms    = %d\n", c.Quiz.DelayMs)
 		if !c.LLM.Enabled || c.LLM.APIKey == "" {
-			fmt.Println("\n自动答题未启用：将 [llm] 中的 enabled 设为 true 并填写 api_key")
+			fmt.Println()
+			outln("自动答题未启用：将 [llm] 中的 enabled 设为 true 并填写 api_key")
 		}
 		return nil
 	default:

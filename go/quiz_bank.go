@@ -168,6 +168,6 @@ func cmdQuizBank(args []string) error {
 			fmt.Printf("%-7s %d\n", k, n)
 		}
 	}
-	fmt.Println("清空: hsc quiz bank --clear    跳过缓存作答: hsc quiz solve --no-cache")
+	outln("清空: hsc quiz bank --clear    跳过缓存作答: hsc quiz solve --no-cache")
 	return nil
 }
