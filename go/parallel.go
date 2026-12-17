@@ -65,6 +65,6 @@ func progressTick(total int) func(done, total int) {
 		}
 		mu.Lock()
 		defer mu.Unlock()
-		logf("%s %d/%d 章节", progressBar(float64(done), float64(n), 20), done, n)
+		progressLog(done == n, "%s %d/%d 章节", progressBar(float64(done), float64(n), 20), done, n)
 	}
 }

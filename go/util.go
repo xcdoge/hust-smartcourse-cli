@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -49,11 +50,56 @@ func stamp() string {
 
 // outf / outln 面向用户的运行时输出：时间戳 + 正文，走 stdout
 func outf(format string, args ...any) {
+	closeProgressLine()
 	fmt.Fprintln(os.Stdout, stamp()+" "+fmt.Sprintf(format, args...))
 }
 
 func outln(s string) {
+	closeProgressLine()
 	fmt.Fprintln(os.Stdout, stamp()+" "+s)
+}
+
+var (
+	progressLineMu   sync.Mutex
+	progressLineOpen bool
+)
+
+// closeProgressLine 结束尚未换行的进度条，避免后续输出与它粘在同一行。
+func closeProgressLine() {
+	progressLineMu.Lock()
+	if progressLineOpen {
+		fmt.Fprint(os.Stderr, "\r\x1b[K")
+		progressLineOpen = false
+	}
+	progressLineMu.Unlock()
+}
+
+// progressLog 在终端里用回车覆盖同一行显示进度，last 为真时换行结束。
+// 非终端（未启用颜色）时退回逐行输出，管道或重定向仍能看到完整进度记录。
+func progressLog(last bool, format string, args ...any) {
+	if !useColor {
+		logf(format, args...)
+		return
+	}
+	ts := time.Now().Format("15:04:05")
+	msg := fmt.Sprintf(format, args...)
+	progressLineMu.Lock()
+	fmt.Fprint(os.Stderr, "\r"+stamp()+" "+msg+"\x1b[K")
+	if last {
+		fmt.Fprint(os.Stderr, "\n")
+		progressLineOpen = false
+	} else {
+		progressLineOpen = true
+	}
+	progressLineMu.Unlock()
+	appendLogLine(ts, msg)
+}
+
+func appendLogLine(ts, msg string) {
+	if f, err := os.OpenFile(statePath("gcli.log"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644); err == nil {
+		_, _ = f.WriteString("[" + ts + "] " + stripANSI(msg) + "\n")
+		_ = f.Close()
+	}
 }
 
 func logWith(code, format string, args ...any) {
@@ -63,11 +109,14 @@ func logWith(code, format string, args ...any) {
 	if code != "" && useColor {
 		line = stamp() + " " + paint(code, msg)
 	}
-	fmt.Fprintln(os.Stderr, line)
-	if f, err := os.OpenFile(statePath("gcli.log"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644); err == nil {
-		_, _ = f.WriteString("[" + ts + "] " + stripANSI(msg) + "\n")
-		_ = f.Close()
+	progressLineMu.Lock()
+	if progressLineOpen {
+		fmt.Fprint(os.Stderr, "\r\x1b[K")
+		progressLineOpen = false
 	}
+	fmt.Fprintln(os.Stderr, line)
+	progressLineMu.Unlock()
+	appendLogLine(ts, msg)
 }
 
 // failLines 生成失败明细的展示行：超过 max 条时末尾追加一行折叠提示

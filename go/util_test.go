@@ -1,6 +1,7 @@
 package main
 
 import (
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -42,5 +43,40 @@ func TestLogFileHasNoANSI(t *testing.T) {
 	}
 	if !strings.Contains(string(b), "50.0%") {
 		t.Errorf("日志文件缺少进度正文：%q", b)
+	}
+}
+
+func TestProgressLogSingleLine(t *testing.T) {
+	withColor(t)
+	oldDir := stateDir
+	stateDir = t.TempDir()
+	t.Cleanup(func() { stateDir = oldDir })
+	if err := os.MkdirAll(filepath.Join(stateDir, "logs"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	oldStderr := os.Stderr
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	os.Stderr = w
+	progressLog(false, "%s 1/2", progressBar(1, 2, 10))
+	progressLog(true, "%s 2/2", progressBar(2, 2, 10))
+	_ = w.Close()
+	os.Stderr = oldStderr
+	b, err := io.ReadAll(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(b)
+	if strings.Count(s, "\n") != 1 {
+		t.Errorf("进度只应在结束时换行一次：%q", s)
+	}
+	if strings.Count(s, "\r") != 2 {
+		t.Errorf("两次进度都应以回车开头：%q", s)
+	}
+	if !strings.Contains(s, "2/2") {
+		t.Errorf("漏掉最终进度：%q", s)
 	}
 }

@@ -280,7 +280,7 @@ func playOne(c *Client, t Target, v VideoPoint, speed float64, tickSec float64, 
 		}
 		if mark := int(played / target * 10); mark > lastMark {
 			lastMark = mark
-			logf("%s %.0fs/%.0fs", progressBar(played, target, 24), played, dur)
+			progressLog(false, "%s %.0fs/%.0fs", progressBar(played, target, 24), played, dur)
 		}
 		if passed {
 			logOK("通过 %s %.0fs/%.0fs", progressBar(played, target, 24), played, dur)

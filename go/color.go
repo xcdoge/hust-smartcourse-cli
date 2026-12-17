@@ -78,5 +78,6 @@ func progressBar(cur, total float64, width int) string {
 
 // printErr 统一错误输出：红色前缀
 func printErr(err error) {
+	closeProgressLine()
 	fmt.Fprintf(os.Stderr, "%s %v\n", red("hsc:"), err)
 }
