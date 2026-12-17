@@ -289,6 +289,18 @@ var commandHelp = map[string]string{
 
 示例:
   hsc version`,
+
+	"q": `用法: q
+
+说明:
+  退出交互模式。等价写法为 quit 与 exit。
+  仅在 hsc> 提示符下可用。
+
+选项:
+  --help   显示本帮助
+
+示例:
+  q`,
 }
 
 // wantsHelp 判断参数里有没有 -h / --help
