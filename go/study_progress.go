@@ -10,8 +10,8 @@ import (
 )
 
 // StudyInfo 是学习空间「我学的课」列表卡片上的三项：学分、课时、学习进度。
-// 课程列表接口 courselistdata 不返回这三项，只在
-// /fyportal-smartcourse/wfw/courselist/course3 这套页面里出现。
+// 课程列表接口 courselistdata 不返回这三项，仅出现在
+// /fyportal-smartcourse/wfw/courselist/course3 页面中。
 type StudyInfo struct {
 	Credit   string
 	Hours    string
@@ -33,7 +33,7 @@ var (
 	reStudyCID       = regexp.MustCompile(`\scid="([0-9]+)"`)
 	reStudyClazz     = regexp.MustCompile(`\sclassid="([0-9]+)"`)
 	reStudyPerson    = regexp.MustCompile(`\spersonId="([^"]*)"`)
-	// 注意属性名是 kcenc（前端也取这个），请求参数里叫 ckenc
+	// 属性名为 kcenc（前端取此属性），请求参数名为 ckenc
 	reStudyCKEnc    = regexp.MustCompile(`\skcenc="([^"]*)"`)
 	reStudyCredit   = regexp.MustCompile(`学分：\s*([0-9]+(?:\.[0-9]+)?)?`)
 	reStudyHours    = regexp.MustCompile(`课时：\s*([0-9]+)`)

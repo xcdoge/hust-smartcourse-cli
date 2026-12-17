@@ -144,13 +144,13 @@ POST /mooc-smartcourse/mooc2-ans/visit/courselistdata?courseType=1
 
 ### 学分、课时与学习进度
 
-这三项不在 `courselistdata` 的 HTML 里，而在「学习空间 → 我学的课」这套页面中。
+这三项不由 `courselistdata` 的 HTML 返回，而在「学习空间 → 我学的课」的页面中。
 
 ```http
 GET /fyportal-smartcourse/wfw/courselist/course3
 ```
 
-页面的 `.spaceBox` 元素上带着当前学期参数 `sectionId` 与 `semesterNum`，再用它们请求课程列表：
+页面的 `.spaceBox` 元素带有当前学期参数 `sectionId` 与 `semesterNum`，并以二者请求课程列表：
 
 ```http
 GET /fyportal-smartcourse/fyportal/wfw/courselist/getStudyCourse
@@ -158,7 +158,7 @@ GET /fyportal-smartcourse/fyportal/wfw/courselist/getStudyCourse
     &coursename=&searchkkstatus=0&belongSchoolId=0&labelid=0
 ```
 
-每条课程是 `li.w_couritem`，属性 `cid`（courseId）、`classid`（clazzId）、
+每个课程条目是 `li.w_couritem`，属性 `cid`（courseId）、`classid`（clazzId）、
 `personId`（cpi）、`kcenc`。学分与课时在
 `<dd class="myxueke_dd">学分：2.5</dd>`、`<dd class="myxueke_dd">课时： 40课时</dd>` 里，
 学分可能为空。
@@ -169,10 +169,10 @@ GET /fyportal-smartcourse/fyportal/wfw/courselist/getstudyprogress
 → {"status":true,"jobcount":8,"finishjobcount":8,"rwdscore":100}
 ```
 
-`rwdscore` 即页面显示的「学习进度」百分比（0–100），前端直接拿它当进度条宽度与文字。
+`rwdscore` 即页面显示的「学习进度」百分比（0–100），前端直接用作进度条的宽度与文字。
 `jobcount` / `finishjobcount` 与 `studentcourse` 页的「已完成任务点」一致。
 
-> 卡片上有 `kcenc` 与 `ckenc` 两个属性，前端取的是 `kcenc`（请求参数名叫 `ckenc`）。
+> 卡片上同时有 `kcenc` 与 `ckenc` 两个属性，前端使用的是 `kcenc`（请求参数名为 `ckenc`）。
 
 ### 章节列表
 
@@ -194,15 +194,15 @@ GET /mooc-smartcourse/mooc2-ans/mycourse/studentcourse?courseid=…&clazzid=…
 章节区只有一个 `nodata` 占位。识别这句话即可确定「课程没有线上任务点」，
 不必再去猜页面结构是否变化。
 
-有内容的页面顶部有平台自己算的「已完成任务点」：
+有内容的页面顶部有平台计算的「已完成任务点」：
 
 ```html
 已完成任务点: <span style="color:#00B368">6</span>/8
 <div class="catalog_ressbar_width" style="width:75%"></div>
 ```
 
-它按任务点**个数**算，视频、文档、章节测验各占一个；进度条宽度就是这个比值。
-章节测验在卡片附件里的 `isPassed` 不适用，不能用它判断测验是否已做。
+它按任务点**个数**计算，视频、文档、章节测验各计为一个；进度条宽度即该比值。
+章节测验在卡片附件里的 `isPassed` 不适用，不能用于判断测验是否已完成。
 
 ### 章节卡片
 
@@ -262,7 +262,7 @@ GET /ananas/status/{objectid}?k={fid}&flag=normal&ro=0
 | `waiting` | 排队等待转码 |
 | `failed` | 转码失败 |
 
-objectId 不存在时返回 404 的 HTML 页面，不是 JSON。
+objectId 不存在时返回 404 的 HTML 页面，而非 JSON。
 
 ```http
 GET {reportUrl}/{dtoken}?clazzId=…&playingTime=…&duration=…&clipTime=…

@@ -26,7 +26,7 @@ type videoStatus struct {
 	RT        float64 `json:"rt"`
 }
 
-// notReadyError 表示平台还没把视频处理完，稍后重试可能就好了。
+// notReadyError 表示平台尚未处理完视频，稍后重试可能恢复。
 // 取值来自播放器 /ananas/modules/video/index.js 的 switch(status)：
 // converting 转码中、transfer 传输中、waiting 排队等待。
 type notReadyError struct{ Status string }
@@ -43,7 +43,7 @@ func (e *notReadyError) Error() string {
 	return "视频尚未就绪（" + e.Status + "）"
 }
 
-// videoNotReady 判断 status 是否属于「平台还在处理」。
+// videoNotReady 判断 status 是否属于「平台尚未处理完成」。
 // 其余取值里只有 success 可以直接播放，failed 是永久失败。
 func videoNotReady(status string) bool {
 	switch status {
@@ -424,8 +424,8 @@ func cmdPlay(args []string) error {
 	var deferred []VideoPoint
 
 	deferNotReady := func(v VideoPoint, nre *notReadyError) {
-		// 平台还在转码，先排到队尾，等其余视频处理完再回来试
-		logWarn("%v，等其余视频处理完后再试", nre)
+		// 平台仍在转码，暂排到队尾，待其余视频处理完成后再重试
+		logWarn("%v，待其余视频处理完成后重试", nre)
 		deferred = append(deferred, v)
 	}
 
@@ -481,8 +481,8 @@ func cmdPlay(args []string) error {
 		handle(v)
 	}
 
-	// 转码中的视频排到队尾：等其余视频全部处理完再回头试。
-	// 平台转码通常要几分钟，间隔从 opts.Wait 起逐轮翻倍，共 notReadyRounds 轮。
+	// 转码中的视频排到队尾：待其余视频全部处理完成后再重试。
+	// 平台转码通常需要数分钟，间隔从 opts.Wait 起逐轮翻倍，共 notReadyRounds 轮。
 	wait := opts.Wait
 	for round := 1; round <= notReadyRounds && len(deferred) > 0 && wait > 0; round++ {
 		logf("%d 个视频尚未就绪，等待 %.0f 秒后重试（%d/%d）", len(deferred), wait, round, notReadyRounds)
@@ -534,7 +534,7 @@ func shouldRelogin(err error) bool {
 // 平台对短时间内反复登录会做风控，所以只续一次。
 const maxRelogins = 1
 
-// notReadyRounds 等待转码的视频最多重试几轮。每轮等待秒数翻倍。
+// notReadyRounds 等待转码的视频最多重试的轮数；每轮等待秒数翻倍。
 const notReadyRounds = 3
 
 // playErrRetryable 判断播放错误是否值得自动重试。

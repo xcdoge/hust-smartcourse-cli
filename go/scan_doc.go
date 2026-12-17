@@ -39,8 +39,8 @@ type ScanResult struct {
 // reTaskPointProgress 匹配章节页顶部的「已完成任务点: <span>6</span>/8」。
 var reTaskPointProgress = regexp.MustCompile(`已完成任务点[:：]\s*(?:<span[^>]*>\s*)?(\d+)\s*(?:</span>\s*)?/\s*(\d+)`)
 
-// parseTaskPointProgress 解析平台自己在章节页上算的「已完成任务点数」。
-// 它按任务点个数计，章节测验也算在内；只看视频的 isPassed 会漏掉测验。
+// parseTaskPointProgress 解析平台在章节页上计算的「已完成任务点数」。
+// 按任务点个数计算，章节测验同样计入；仅看视频的 isPassed 会遗漏测验。
 func parseTaskPointProgress(html string) (done, total int, ok bool) {
 	m := reTaskPointProgress.FindStringSubmatch(html)
 	if m == nil {
