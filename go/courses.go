@@ -27,7 +27,7 @@ var (
 	reStuMiddle  = regexp.MustCompile(`stucoursemiddle\?courseid=([0-9]+)&clazzid=([0-9]+)&cpi=([0-9]+)`)
 )
 
-// fetchCourseList 拉取当前账号的课程列表。
+// fetchCourseList 获取当前账号的课程列表。
 // 接口是 POST /mooc-ans/visit/courselistdata?courseType=1（courseType=0 会返回空）。
 func fetchCourseList(c *Client) ([]CourseItem, error) {
 	u := smartOrigin + "/mooc-smartcourse/mooc2-ans/visit/courselistdata?courseType=1"
@@ -116,7 +116,7 @@ func parseCourseList(html string) ([]CourseItem, error) {
 	return out, nil
 }
 
-// loadCourseList 优先用缓存，--refresh 时重新拉
+// loadCourseList 优先使用缓存，--refresh 时重新获取
 func loadCourseList(c *Client, refresh bool) ([]CourseItem, error) {
 	if !refresh {
 		var cached []CourseItem

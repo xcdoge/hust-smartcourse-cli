@@ -165,7 +165,7 @@ var commandHelp = map[string]string{
 
 选项:
   --no-scan       只抓取结构，不扫描练习题（章节较多时可缩短耗时）
-  --refresh       强制重新拉取课程列表
+  --refresh       强制重新获取课程列表
   --help      显示本帮助
 
 示例:

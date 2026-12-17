@@ -12,7 +12,7 @@ import (
 //	hsc init             列出账号下所有课程
 //	hsc init <序号>       选第 N 门课（自动抓结构）
 //	hsc init "<课程链接>"  从 URL 解析参数
-//	hsc init --refresh   强制重新拉课程列表
+//	hsc init --refresh   强制重新获取课程列表
 func cmdInit(args []string) error {
 	refresh := false
 	noScan := false
@@ -87,7 +87,7 @@ func cmdInit(args []string) error {
 	fmt.Println()
 	printCourseList(list, cur, study)
 	fmt.Println()
-	fmt.Println("选课: hsc init <序号>    重新拉列表: hsc init --refresh")
+	fmt.Println("选课: hsc init <序号>    重新获取课程列表: hsc init --refresh")
 	return nil
 }
 

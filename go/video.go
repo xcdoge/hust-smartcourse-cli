@@ -208,7 +208,7 @@ func playOne(c *Client, t Target, v VideoPoint, speed float64, tickSec float64, 
 		logf("  (dry-run，不实际上报)")
 		return nil
 	}
-	// 先拉一次最新参数：otherInfo/attDurationEnc/playTime 都可能已经变了
+// 先获取一次最新参数：otherInfo/attDurationEnc/playTime 都可能已经变化
 	// HSC_SKIP_REFRESH=1 可跳过（仅用于调试/测试）
 	skipRefresh := os.Getenv("HSC_SKIP_REFRESH") != ""
 	if !skipRefresh {

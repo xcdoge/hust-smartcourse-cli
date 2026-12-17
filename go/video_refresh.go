@@ -2,7 +2,7 @@ package main
 
 import "fmt"
 
-// refreshedVideo 重新拉一次该章节的卡片，拿到最新的任务点参数。
+// refreshedVideo 重新获取一次该章节的卡片，取得最新的任务点参数。
 //
 // 为什么要这么做：course.json 里的 otherInfo 内嵌了课程访问口令（-enc_xxx），
 // 还有 attDurationEnc / playTime 这些会变的东西。如果快照是上一次登录时抓的，
