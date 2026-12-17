@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-const version = "1.5.8"
+const version = "1.6.0"
 
 func usage() {
 	kw := func(w, desc string) string {
@@ -81,8 +81,6 @@ func runCommand(args []string) error {
 	switch cmd {
 	case "login":
 		return cmdLogin(rest)
-	case "login-qr", "login-pw": // 旧名，保留兼容
-		return cmdLogin(append([]string{"--" + strings.TrimPrefix(cmd, "login-")}, rest...))
 	case "import":
 		return cmdImport(rest)
 	case "check":

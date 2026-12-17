@@ -94,7 +94,7 @@ Go 侧 `go vet`、`go test`、`go build`，Node 侧 `npm install`、`npm test`
   「打开即算完成」→「打开即计为完成」
 - 每条帮助固定四段：用法 / 说明 / 选项（或子命令、参数）/ 示例，不增删小节
 - 报错要能直接指导下一步动作，例如
-  `未登录，先执行 hsc login-qr 或 hsc login-pw`，
+  `未登录，请先执行 hsc login`，
   而不是抛裸路径 `open D:\...\cookies.json: The system cannot find the file specified`
 - 所有运行时输出都带 `[HH:MM:SS]` 前缀（`logf` / `outf` / `outln`），条目之间不加装饰性分隔符
 - 报错不带时间戳，保持 `hsc: 原因` 一行到底
@@ -193,7 +193,7 @@ for p in ('docs/PROTOCOL.md','docs/FAQ.md'):
 Node 版已冻结，以下涉及 `src/` 的说明只作背景参考，改代码时不需要同步。
 
 **登录入口**：对外只有 `hsc login`（Node：`node src/login.mjs`），
-`--pw` 切账密，`--qr` 显式扫码。旧名 `login-qr` / `login-pw` 只是转发，不要再往里添加逻辑。
+`--pw` 切账号密码，`--qr` 显式扫码。
 
 **加一个命令**：`go/main.go` 的 `switch` 里加分支 + 写实现文件 + 补 `help.go` 的条目 + 更新 README 命令表。
 

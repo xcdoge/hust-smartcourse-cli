@@ -10,8 +10,6 @@ import (
 // 静默忽略会让 --speeed=3 这种拼写错误看起来像是没生效而不是写错了。
 var perCommandFlags = map[string][]string{
 	"login":        {"--qr", "--pw", "--force", "--manual", "--code", "--phone-code", "--password"},
-	"login-qr":     {"--qr", "--force"},
-	"login-pw":     {"--pw", "--force", "--manual", "--code", "--phone-code", "--password"},
 	"check":        {},
 	"logout":       {"--all"},
 	"cred":         {"--save", "--types"},

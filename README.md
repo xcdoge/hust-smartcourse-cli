@@ -120,8 +120,6 @@ hsc cred status    # 查看凭据文件状态与能否解密
 hsc cred forget    # 删除已保存的凭据
 ```
 
-`login-qr` 与 `login-pw` 作为旧命令名保留，分别等价于 `hsc login` 与 `hsc login --pw`。
-
 ### 选择课程
 
 ```bash

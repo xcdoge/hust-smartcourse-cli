@@ -28,33 +28,7 @@ var commandHelp = map[string]string{
   hsc login
   hsc login --pw
   hsc login --pw --manual --code=5x9r
-  hsc login --pw --phone-code=xxxxxx
-
-  旧名 hsc login-qr 与 hsc login-pw 等价于本命令与其 --pw 形式。`,
-
-	"login-qr": `用法: hsc login-qr
-
-说明:
-  旧名命令，等价于 hsc login。
-  新写法是 hsc login，本命令仅保留兼容。
-
-选项:
-  --help   显示本帮助
-
-示例:
-  hsc login-qr`,
-
-	"login-pw": `用法: hsc login-pw
-
-说明:
-  旧名命令，等价于 hsc login --pw。
-  新写法是 hsc login --pw，本命令仅保留兼容。
-
-选项:
-  --help   显示本帮助
-
-示例:
-  hsc login-pw`,
+  hsc login --pw --phone-code=xxxxxx`,
 
 	"check": `用法: hsc check
 
