@@ -355,10 +355,11 @@ retries = 2
 验证码识别以 80 张标注样本做留一验证：单字 97.5%（312/320），整图 90.0%（72/80）。
 该结果由 `hsc captcha-test` 复现，需要自备 `state/labels.json` 与 `state/captchas/` 下的样本。
 
-## 常见问题
+## 常见问题与反馈
 
-报错对照与使用疑问都整理在 [docs/FAQ.md](docs/FAQ.md)。仍未解决的问题，可在
-[Issues](https://github.com/xcdoge/hust-smartcourse-cli/issues) 中反馈。
+报错对照与使用疑问都整理在 [docs/FAQ.md](docs/FAQ.md)。FAQ 未覆盖的问题，
+请在 [Issues](https://github.com/xcdoge/hust-smartcourse-cli/issues) 中提交，并按照 Issue 模板填写。
+提交前请先搜索已有 Issue；请勿粘贴账号、密码或 cookie。
 
 ## 鸣谢
 

@@ -5,6 +5,9 @@
 
 本文件只描述 Go 版。Node 版已冻结，报错文案与 Go 版不一致是预期状态。
 
+本文件未覆盖的问题，请到 [Issues](https://github.com/xcdoge/hust-smartcourse-cli/issues) 提交，
+并按 Issue 模板填写完整报错与运行环境。提交前请先搜索已有 Issue；请勿粘贴账号、密码或 cookie。
+
 ## 报错对照
 
 ### 登录与会话
