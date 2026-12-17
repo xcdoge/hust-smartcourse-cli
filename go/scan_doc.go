@@ -112,12 +112,17 @@ func refreshCourse(c *Client, t Target, retryEmpty bool) (*CourseSnapshot, *Scan
 			// 服务端偶发返回没有 mArg 的页面，重试两次再放弃这个 tab
 			var m *mArg
 			var err error
+			quickRetries := 0
 			for attempt := 0; attempt < 3; attempt++ {
 				if m, err = fetchCards(c, t, ch.KnowledgeID, num); err == nil {
 					break
 				}
 				if errors.Is(err, errNoCards) && num > 0 && !retryEmpty {
-					// 空 tab 常见，但也可能是并发时的偶发空页：不睡眠，快速再确认两次
+					// 空 tab 常见，但也可能是并发时的偶发空页：不睡眠，快速再确认一次
+					if quickRetries >= 1 {
+						break
+					}
+					quickRetries++
 					continue
 				}
 				if attempt < 2 {

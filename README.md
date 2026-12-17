@@ -145,7 +145,7 @@ hsc refresh   # 逐章扫描全部 tab，更新 state/course/course.json 与 sta
 `refresh` 一次抓取全部 tab（学习材料 tab 与练习题 tab），同时生成视频结构快照与完整扫描结果。
 `quiz` 与 `doc` 读取扫描结果；选课后会自动执行一次。
 
-默认对空 tab 只做不睡眠的快速确认（3 次请求）；加 `--retry-empty` 可按原 `scan` 逻辑
+默认对空 tab 只做不睡眠的快速确认（2 次请求）；加 `--retry-empty` 可按原 `scan` 逻辑
 对空 tab 退避重试 3 次。扫到的任务点条数与平台显示的 `x/y` 不一致时会提示可能漏扫。
 
 `refresh` 结束时额外打印一行平台计算的「已完成任务点 x/y（n%）」。该数值按任务点个数计算，
