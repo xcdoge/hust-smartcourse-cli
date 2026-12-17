@@ -28,8 +28,8 @@ go/                    Go 版（module 名是 hsc）
   cas.go               CAS 账密登录
   login_cmd.go         登录 / 会话检查
   args.go              交互模式的引号分词
-  course.go            抓课程结构
-  scan_doc.go          全量扫描 + 文档任务点
+  course.go            卡片解析与课程快照结构
+  scan_doc.go          refresh 全量扫描 + 文档任务点
   video.go             播放上报
   video_refresh.go     开播前刷新章节参数
   quiz.go              测验抓取题目 / 交卷
