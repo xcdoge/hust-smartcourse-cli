@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"regexp"
+	"sort"
 	"strings"
 	"time"
 )
@@ -223,6 +224,7 @@ func parseAnswer(raw, kind string) (any, error) {
 				out = append(out, l)
 			}
 		}
+		sort.Strings(out)
 		return strings.Join(out, ""), nil
 	case "judge":
 		low := strings.ToLower(s)
