@@ -48,7 +48,7 @@ cookie 导入已由 Go 版的 `hsc import` 提供。其余功能以 Go 版为准
 
 从 [Releases](https://github.com/xcdoge/hust-smartcourse-cli/releases) 下载对应平台的 `hsc-*` 文件即可使用。
 
-双击 exe 会进入交互模式：打印用法后停在 `hsc>` 提示符，输入命令回车执行，输入 `q` 退出，
+双击 exe 会进入交互模式：打印用法后停在 `hsc>` 提示符，输入命令回车执行，输入 `q`、`quit` 或 `exit` 退出，
 因此窗口不会立即关闭。在终端中带参数执行时按普通命令行方式运行：`hsc.exe play --all`。
 
 自己编译需要 Go 1.27 以上：

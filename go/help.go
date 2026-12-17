@@ -304,17 +304,19 @@ var commandHelp = map[string]string{
   hsc help play
   hsc help q`,
 
-	"q": `用法: q
+	"q": `用法: q/quit/exit
 
 说明:
-  退出交互模式。等价写法为 quit 与 exit。
+  退出交互模式。三种写法等价。
   仅在 hsc> 提示符下可用。
 
 选项:
   --help   显示本帮助
 
 示例:
-  q`,
+  q
+  quit
+  exit`,
 }
 
 // wantsHelp 判断参数里有没有 -h / --help

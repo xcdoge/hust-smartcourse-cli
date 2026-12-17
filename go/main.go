@@ -41,7 +41,7 @@ func usage() {
 	fmt.Println(bold("其他"))
 	fmt.Println(kw("captcha-test", "验证码识别自测"))
 	fmt.Println(kw("version", "版本号"))
-	fmt.Println(kw("q", "退出交互模式"))
+	fmt.Println(kw("q/quit/exit", "退出交互模式"))
 
 	fmt.Println()
 	fmt.Println(dim("  详细用法: hsc <命令> --help   如 hsc play --help"))
@@ -57,9 +57,7 @@ func runCommand(args []string) error {
 
 	// 任何命令加 -h/--help 都打印该命令的帮助，不进业务逻辑
 	if wantsHelp(rest) {
-		if cmd == "quit" || cmd == "exit" {
-			cmd = "q"
-		}
+		cmd = canonicalHelpName(cmd)
 		if !printCommandHelp(cmd) {
 			return fmt.Errorf("未知命令 %q，执行 hsc help 查看用法", cmd)
 		}
@@ -114,7 +112,7 @@ func runCommand(args []string) error {
 		return nil
 	case "help":
 		// hsc help <命令> 显示单条；不带参数显示总览
-		if len(rest) > 0 && printCommandHelp(rest[0]) {
+		if len(rest) > 0 && printCommandHelp(canonicalHelpName(rest[0])) {
 			return nil
 		}
 		usage()
@@ -127,7 +125,15 @@ func runCommand(args []string) error {
 	}
 }
 
-// interactiveLoop 双击 exe 时的交互模式：敲命令、回车执行，q 退出
+// canonicalHelpName 把退出命令的别名 quit / exit 映射到 q 的帮助条目
+func canonicalHelpName(cmd string) string {
+	if cmd == "quit" || cmd == "exit" {
+		return "q"
+	}
+	return cmd
+}
+
+// interactiveLoop 双击 exe 时的交互模式：输入命令并回车执行，q、quit、exit 退出
 func interactiveLoop() {
 	fmt.Printf("hsc %s\n\n", version)
 	usage()
