@@ -95,8 +95,20 @@ func progressLog(last bool, format string, args ...any) {
 	appendLogLine(ts, msg)
 }
 
+// gcliLogMaxBytes 是 gcli.log 的轮转阈值；超过后改名为 gcli.log.1，只保留一份旧日志。
+const gcliLogMaxBytes = 2 << 20
+
+var logFileMu sync.Mutex
+
 func appendLogLine(ts, msg string) {
-	if f, err := os.OpenFile(statePath("gcli.log"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600); err == nil {
+	logFileMu.Lock()
+	defer logFileMu.Unlock()
+	path := statePath("gcli.log")
+	if fi, err := os.Stat(path); err == nil && fi.Size() >= gcliLogMaxBytes {
+		_ = os.Remove(path + ".1")
+		_ = os.Rename(path, path+".1")
+	}
+	if f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600); err == nil {
 		_, _ = f.WriteString("[" + ts + "] " + stripANSI(msg) + "\n")
 		_ = f.Close()
 	}

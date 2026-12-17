@@ -80,3 +80,33 @@ func TestProgressLogSingleLine(t *testing.T) {
 		t.Errorf("漏掉最终进度：%q", s)
 	}
 }
+
+func TestAppendLogLineRotatesAtLimit(t *testing.T) {
+	oldDir := stateDir
+	stateDir = t.TempDir()
+	t.Cleanup(func() { stateDir = oldDir })
+	if err := os.MkdirAll(filepath.Join(stateDir, "logs"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(stateDir, "logs", "gcli.log")
+	if err := os.WriteFile(path, []byte(strings.Repeat("x", gcliLogMaxBytes)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	appendLogLine("12:00:00", "hello")
+
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(b), "hello") || len(b) >= gcliLogMaxBytes {
+		t.Errorf("轮转后新日志应只含新内容：len=%d", len(b))
+	}
+	old, err := os.ReadFile(path + ".1")
+	if err != nil {
+		t.Fatalf("旧日志应轮转为 gcli.log.1：%v", err)
+	}
+	if len(old) != gcliLogMaxBytes {
+		t.Errorf("旧日志长度 = %d，期望 %d", len(old), gcliLogMaxBytes)
+	}
+}
