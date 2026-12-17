@@ -127,6 +127,21 @@ func extractJSON(html, marker string) ([]byte, error) {
 var reToOld = regexp.MustCompile(`toOld\('(\d+)',\s*'(\d+)'`)
 var reChapterTitle = regexp.MustCompile(`title="([^"]{1,120})"`)
 
+// parseChapterIDs 按出现顺序解析章节 knowledgeid，并去重。
+func parseChapterIDs(html string) []string {
+	var out []string
+	seen := map[string]bool{}
+	for _, m := range reToOld.FindAllStringSubmatch(html, -1) {
+		kid := m[2]
+		if seen[kid] {
+			continue
+		}
+		seen[kid] = true
+		out = append(out, kid)
+	}
+	return out
+}
+
 // fetchChapters 从章节列表页解析章节，同时把页面原文返回给调用方判断空页面原因
 func fetchChapters(c *Client, t Target) ([]Chapter, string, error) {
 	u := fmt.Sprintf("%s/mooc-smartcourse/mooc2-ans/mycourse/studentcourse?courseid=%s&clazzid=%s",
@@ -140,13 +155,7 @@ func fetchChapters(c *Client, t Target) ([]Chapter, string, error) {
 	}
 	html := string(body)
 	var out []Chapter
-	seen := map[string]bool{}
-	for _, m := range reToOld.FindAllStringSubmatch(html, -1) {
-		kid := m[2]
-		if seen[kid] {
-			continue
-		}
-		seen[kid] = true
+	for _, kid := range parseChapterIDs(html) {
 		out = append(out, Chapter{KnowledgeID: kid})
 	}
 	return out, html, nil
