@@ -200,7 +200,8 @@ func ensureCourseReady(c *Client, t Target, withScan bool) (CourseSnapshot, erro
 
 // printCourseList 打印课程列表（按显示宽度对齐，中文算两格）。
 // 同一门课有多个教学班时增加「班级」列，用 clazzId 末四位区分。
-func printCourseList(list []CourseItem, current Target) {
+// study 是学习空间列表里的学分、课时、学习进度，缺失时显示 -。
+func printCourseList(list []CourseItem, current Target, study map[string]StudyInfo) {
 	nameCount := map[string]int{}
 	for _, it := range list {
 		if it.Name != "" {
@@ -230,13 +231,18 @@ func printCourseList(list []CourseItem, current Target) {
 	if teacherW > 16 {
 		teacherW = 16
 	}
-	const clazzW = 8
+	const (
+		clazzW    = 8
+		creditW   = 6
+		hoursW    = 6
+		progressW = 6
+	)
 
 	hdr := padDisplay("序号", 6) + padDisplay("课程", nameW+2) + padDisplay("教师", teacherW+2)
 	if showClazz {
 		hdr += padDisplay("班级", clazzW)
 	}
-	hdr += "状态"
+	hdr += padDisplay("学分", creditW) + padDisplay("课时", hoursW) + padDisplay("进度", progressW) + "状态"
 	fmt.Println(cyan(strings.TrimRight(hdr, " ")))
 
 	for _, it := range list {
@@ -250,6 +256,19 @@ func printCourseList(list []CourseItem, current Target) {
 		if showClazz {
 			line += dim(padDisplay(clazzLabel(it.ClazzID), clazzW))
 		}
+		credit, hours, progress := "-", "-", "-"
+		if s, ok := study[it.CourseID+"/"+it.ClazzID]; ok {
+			if s.Credit != "" {
+				credit = s.Credit
+			}
+			if s.Hours != "" {
+				hours = s.Hours
+			}
+			if s.Known {
+				progress = fmt.Sprintf("%d%%", s.Progress)
+			}
+		}
+		line += padDisplay(credit, creditW) + padDisplay(hours, hoursW) + padDisplay(progress, progressW)
 		// 必须同时比 clazzId：同一门课的线下班与录播班 courseId 相同
 		if it.CourseID == current.CourseID && it.ClazzID == current.ClazzID {
 			line += green("← 当前")

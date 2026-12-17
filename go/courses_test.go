@@ -104,7 +104,7 @@ func TestPrintCourseListAddsClazzColumnWhenNamesRepeat(t *testing.T) {
 			t.Fatalf("打印课程列表 panic：%v", r)
 		}
 	}()
-	printCourseList(list, Target{CourseID: "5000000001", ClazzID: "10000000000002"})
+	printCourseList(list, Target{CourseID: "5000000001", ClazzID: "10000000000002"}, nil)
 }
 
 func TestClazzLabelDiffersForSiblingClasses(t *testing.T) {

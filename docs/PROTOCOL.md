@@ -142,6 +142,38 @@ POST /mooc-smartcourse/mooc2-ans/visit/courselistdata?courseType=1
 
 列表本身不提供班级名称，也不标注哪个是线下班，只能靠 `clazzId` 末几位区分。
 
+### 学分、课时与学习进度
+
+这三项不在 `courselistdata` 的 HTML 里，而在「学习空间 → 我学的课」这套页面中。
+
+```http
+GET /fyportal-smartcourse/wfw/courselist/course3
+```
+
+页面的 `.spaceBox` 元素上带着当前学期参数 `sectionId` 与 `semesterNum`，再用它们请求课程列表：
+
+```http
+GET /fyportal-smartcourse/fyportal/wfw/courselist/getStudyCourse
+    ?searchKcxzid=&moreplat=0&sectionId=…&semesterNum=…&coursesource=0
+    &coursename=&searchkkstatus=0&belongSchoolId=0&labelid=0
+```
+
+每条课程是 `li.w_couritem`，属性 `cid`（courseId）、`classid`（clazzId）、
+`personId`（cpi）、`kcenc`。学分与课时在
+`<dd class="myxueke_dd">学分：2.5</dd>`、`<dd class="myxueke_dd">课时： 40课时</dd>` 里，
+学分可能为空。
+
+```http
+GET /fyportal-smartcourse/fyportal/wfw/courselist/getstudyprogress
+    ?personId=…&classId=…&courseId=…&ckenc=…
+→ {"status":true,"jobcount":8,"finishjobcount":8,"rwdscore":100}
+```
+
+`rwdscore` 即页面显示的「学习进度」百分比（0–100），前端直接拿它当进度条宽度与文字。
+`jobcount` / `finishjobcount` 与 `studentcourse` 页的「已完成任务点」一致。
+
+> 卡片上有 `kcenc` 与 `ckenc` 两个属性，前端取的是 `kcenc`（请求参数名叫 `ckenc`）。
+
 ### 章节列表
 
 ```http

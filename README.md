@@ -133,6 +133,9 @@ hsc init "https://smartcourse.hust.edu.cn/...?courseid=...&clazzid=..."
 选课结果写入 `state/course/target.json`。章节较多时可加 `--no-scan` 只抓结构不扫描；
 课程列表有增删时加 `--refresh` 重新拉取。
 
+列表同时显示学习空间里的学分、课时与学习进度。这三项取自「学习空间 → 我学的课」，
+需要多拉几次接口，查不到时该列显示 `-`，不影响选课。
+
 ### 采集课程结构
 
 ```bash

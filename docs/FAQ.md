@@ -140,6 +140,12 @@ Get-ChildItem Cert:\CurrentUser\Root | Where-Object { $_.Subject -like '*xcdoge*
 
 限速课程（`rt_1`）会自动降到 1 倍，此时输出不会显示默认倍速值。
 
+### init 列表里的学分、课时和进度从哪来
+
+来自学习空间的「我学的课」列表，与网页上看到的那张卡片一致。
+学分、课时为空或显示 `-` 表示老师没有填；进度是任务点完成比例（`rwdscore`）。
+不在当前学期的课程查不到这三项，该列显示 `-`，不影响选课。
+
 ### 为什么有的视频先跳过、过一会儿再试
 
 平台对新上传的视频要转码，`status` 字段此时是 `converting`、`transfer` 或 `waiting`。

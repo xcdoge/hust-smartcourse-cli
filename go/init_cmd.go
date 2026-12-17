@@ -79,9 +79,13 @@ func cmdInit(args []string) error {
 	}
 	_ = refresh
 	cur, _ := loadTargetIfExists()
+	study, serr := fetchStudyInfos(c)
+	if serr != nil {
+		logWarn("学分/课时/学习进度获取失败：%v", serr)
+	}
 	outf("共 %d 门课程", len(list))
 	fmt.Println()
-	printCourseList(list, cur)
+	printCourseList(list, cur, study)
 	fmt.Println()
 	fmt.Println("选课: hsc init <序号>    重新拉列表: hsc init --refresh")
 	return nil
