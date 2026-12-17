@@ -255,6 +255,7 @@ choice / multi / judge / fill / essay 五种。
     没有内容时页面没有 `mArg`，时间上不要退避睡眠，但仍要快速重试确认（共 3 次请求），
     以免偶发空页被当成空 tab；`num = 0` 缺 `mArg` 才按临时错误重试 3 次并退避。
     学习材料 tab 的附件同样可能有 `workid` 测验，不要按附件类型猜 tab。
+    `hsc refresh --retry-empty` 可让空 tab 也走退避重试（原 `scan` 行为）。
 
 ## 提交与发布
 
