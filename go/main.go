@@ -93,7 +93,7 @@ func runCommand(args []string) error {
 	case "init":
 		return cmdInit(rest)
 	case "refresh":
-		return cmdRefresh()
+		return cmdRefresh(rest)
 	case "doc":
 		return cmdDoc(rest)
 	case "play":

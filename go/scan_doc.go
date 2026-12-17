@@ -68,7 +68,7 @@ func loadScanFor(t Target) (*ScanResult, error) {
 }
 
 // cmdRefresh 刷新当前课程的完整快照：结构、视频、文档与练习题一次抓完
-func cmdRefresh() error {
+func cmdRefresh(args []string) error {
 	t, err := loadTarget()
 	if err != nil {
 		return err
@@ -77,13 +77,13 @@ func cmdRefresh() error {
 	if err != nil {
 		return err
 	}
-	_, _, err = refreshCourse(c, t)
+	_, _, err = refreshCourse(c, t, hasFlag(args, "--retry-empty"))
 	return err
 }
 
 // refreshCourse 逐章扫描全部 tab，一次写入 state/course.json 与 state/scan.json。
 // 只请求一遍知识列表：视频快照直接由扫描结果生成。
-func refreshCourse(c *Client, t Target) (*CourseSnapshot, *ScanResult, error) {
+func refreshCourse(c *Client, t Target, retryEmpty bool) (*CourseSnapshot, *ScanResult, error) {
 	chapters, html, err := fetchChapters(c, t)
 	if err != nil {
 		return nil, nil, err
@@ -116,7 +116,7 @@ func refreshCourse(c *Client, t Target) (*CourseSnapshot, *ScanResult, error) {
 				if m, err = fetchCards(c, t, ch.KnowledgeID, num); err == nil {
 					break
 				}
-				if errors.Is(err, errNoCards) && num > 0 {
+				if errors.Is(err, errNoCards) && num > 0 && !retryEmpty {
 					// 空 tab 常见，但也可能是并发时的偶发空页：不睡眠，快速再确认两次
 					continue
 				}

@@ -182,7 +182,7 @@ func ensureCourseReady(c *Client, t Target) (CourseSnapshot, error) {
 		return snap, nil
 	}
 	logf("刷新课程…")
-	fresh, _, err := refreshCourse(c, t)
+	fresh, _, err := refreshCourse(c, t, false)
 	if err != nil {
 		return CourseSnapshot{}, err
 	}

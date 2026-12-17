@@ -156,6 +156,7 @@ var commandHelp = map[string]string{
   课程的章节、视频、文档与测验都以此为准；选课（init）后会自动刷新。
 
 选项:
+  --retry-empty   空 tab 也按退避重试 3 次（原 scan 的行为）
   --help   显示本帮助
 
 示例:

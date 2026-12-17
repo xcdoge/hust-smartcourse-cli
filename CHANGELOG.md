@@ -38,6 +38,7 @@
 新增
 
 - `hsc play --wait=N` 设置转码中视频的首次等待秒数，默认 60；0 表示不等待重试
+- `hsc refresh --retry-empty`：空 tab 也按原 `scan` 逻辑退避重试 3 次（默认只快速确认）
 - `hsc init` 的课程列表增加「学分」「课时」「进度」三列。数据取自学习空间的
   「我学的课」页面（`getStudyCourse` 与 `getstudyprogress`）；
   教师未填写的学分、当前学期未查到的课程显示 `-`，不影响选课

@@ -145,6 +145,9 @@ hsc refresh   # 逐章扫描全部 tab，更新 state/course/course.json 与 sta
 `refresh` 一次抓取全部 tab（学习材料 tab 与练习题 tab），同时生成视频结构快照与完整扫描结果。
 `quiz` 与 `doc` 读取扫描结果；选课后会自动执行一次。
 
+默认对空 tab 只做不睡眠的快速确认（3 次请求）；加 `--retry-empty` 可按原 `scan` 逻辑
+对空 tab 退避重试 3 次。扫到的任务点条数与平台显示的 `x/y` 不一致时会提示可能漏扫。
+
 `refresh` 结束时额外打印一行平台计算的「已完成任务点 x/y（n%）」。该数值按任务点个数计算，
 章节测验同样计为一个任务点；仅依据视频的 `isPassed` 会遗漏章节测验，因此不以其推算进度。
 
@@ -194,7 +197,7 @@ hsc quiz bank      # 查看题库缓存
 | `hsc import [文件] [--check]` | 从浏览器导入 cookie（备用登录） |
 | `hsc config [show\|init]` | 查看或重新生成 `state/config.toml` |
 | `hsc init [序号\|链接] [--refresh]` | 列出课程并按序号选课 |
-| `hsc refresh` | 刷新课程快照（结构与全部任务点） |
+| `hsc refresh [--retry-empty]` | 刷新课程快照（结构与全部任务点） |
 | `hsc play [--all] [--speed=N] [--tick=N] [--wait=N] [--limit=N] [--objectid=X] [--dry] [--debug]` | 视频进度上报 |
 | `hsc doc [--all] [--limit=N] [--id=N]` | 文档与图片任务点 |
 | `hsc quiz dump\|solve\|submit\|peek\|bank [--only=N] [--dry] [--no-cache] [--clear]` | 测验五步流程 |

@@ -64,7 +64,7 @@ toOld('1','1002')
 	})
 
 	tgt := Target{CourseID: "1000", ClazzID: "2000", CPI: "3000"}
-	snap, res, err := refreshCourse(c, tgt)
+	snap, res, err := refreshCourse(c, tgt, false)
 	if err != nil {
 		t.Fatalf("refreshCourse: %v", err)
 	}
@@ -119,7 +119,7 @@ func TestRefreshIncludesWorksFromPracticeTab(t *testing.T) {
 		return nil, fmt.Errorf("unexpected request: %s", req.URL.String())
 	})
 
-	snap, res, err := refreshCourse(c, Target{CourseID: "1000", ClazzID: "2000", CPI: "3000"})
+	snap, res, err := refreshCourse(c, Target{CourseID: "1000", ClazzID: "2000", CPI: "3000"}, false)
 	if err != nil {
 		t.Fatalf("refreshCourse: %v", err)
 	}
