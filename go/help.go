@@ -271,7 +271,7 @@ var commandHelp = map[string]string{
 说明:
   以 state/captchas 下的样本与 state/labels.json 的标注做留一验证，
   打印单字准确率与整张准确率。修改识别算法后可用其确认准确率未退化。
-  需要自行采集样本并标注，缺少文件时会提示具体路径。
+  需要自行采集样本并标注：labels.json 的键为样本文件名（不含 .gif），值为对应的数字标注。
 
 选项:
   --help   显示本帮助

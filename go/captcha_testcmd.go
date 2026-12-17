@@ -16,7 +16,10 @@ func cmdCaptchaTest() error {
 	}
 	var labels map[string]string
 	if err := readJSON(statePath("labels.json"), &labels); err != nil {
-		return fmt.Errorf("缺少 state/labels.json：%w", err)
+		if os.IsNotExist(err) {
+			return fmt.Errorf("缺少 state/labels.json；该文件需自行准备，键为样本文件名（不含 .gif），值为对应的数字标注")
+		}
+		return fmt.Errorf("state/labels.json 无法解析，需为 JSON 对象，键为样本文件名（不含 .gif），值为对应的数字标注")
 	}
 	files, err := filepath.Glob(statePath("captchas", "*.gif"))
 	if err != nil {
