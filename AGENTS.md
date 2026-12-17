@@ -193,7 +193,7 @@ for p in ('docs/PROTOCOL.md','docs/FAQ.md'):
 Node 版已冻结，以下涉及 `src/` 的说明只作背景参考，改代码时不需要同步。
 
 **登录入口**：对外只有 `hsc login`（Node：`node src/login.mjs`），
-`--pw` 切账号密码，`--qr` 显式扫码。
+本地有可用凭据时默认走账号密码，没有凭据才扫码；`--pw` / `--qr` 可显式指定。
 
 **加一个命令**：`go/main.go` 的 `switch` 里加分支 + 写实现文件 + 补 `help.go` 的条目 + 更新 README 命令表。
 

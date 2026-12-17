@@ -89,7 +89,8 @@ exe 使用自签名证书签名，Windows 默认不信任该根证书。消除�
 ### 登录
 
 ```bash
-hsc login                            # 默认扫码，二维码保存为 state/auth/login-qr.png
+hsc login                            # 有本地凭据用账号密码，否则扫码
+hsc login --qr                       # 强制扫码，二维码保存为 state/auth/login-qr.png
 hsc login --pw                       # 账号密码，自动识别验证码
 hsc login --pw --phone-code=xxxxxx   # 平台要求动态验证码时改用这条
 hsc login --pw --manual --code=5x9r  # 不自动识别验证码：--manual 只存图片，--code 指定结果
@@ -109,7 +110,8 @@ hsc import --check                   # 只校验现有登录态
 支持 DevTools 的 Copy as cURL、JSON、应用面板表格与纯 `name=value` 四种粘贴格式。
 导入时与已有登录态合并，不会丢失其他域名下的 cookie。
 
-登录前会先检查现有会话，仍然有效时直接返回，无需重新扫码。
+登录前会先检查现有会话，仍然有效时直接返回。本地存有可用凭据时，`hsc login`
+自动走账号密码登录；没有凭据才扫码。`--qr`、`--pw` 可显式指定登录方式。
 
 账号密码可以加密保存在本地，密钥由机器信息经 scrypt 派生，换机器后无法解密：
 
@@ -185,7 +187,7 @@ hsc quiz bank      # 查看题库缓存
 
 | 命令 | 说明 |
 | --- | --- |
-| `hsc login [--qr\|--pw] [--force]` | 登录，默认扫码 |
+| `hsc login [--qr\|--pw] [--force]` | 登录，优先本地凭据，否则扫码 |
 | `hsc check` | 检查会话与当前课程，失效时返回非零退出码 |
 | `hsc logout [--all]` | 退出登录 |
 | `hsc cred save\|show\|status\|forget` | 加密凭据管理 |

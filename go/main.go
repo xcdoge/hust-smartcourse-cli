@@ -17,7 +17,7 @@ func usage() {
 	fmt.Print("用法: hsc <命令> [参数]\n\n")
 
 	fmt.Println(bold("登录"))
-	fmt.Println(kw("login", "扫码登录（默认）"))
+	fmt.Println(kw("login", "优先用本地凭据登录，否则扫码"))
 	fmt.Println(kw("login --pw", "账号密码登录，自动识别验证码"))
 	fmt.Println(kw("check", "检查会话是否有效"))
 	fmt.Println(kw("logout", "退出登录（--all 同时清除凭据）"))

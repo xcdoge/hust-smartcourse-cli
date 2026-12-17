@@ -176,7 +176,7 @@ func cmdLoginPw(args []string) error {
 				}
 				return fmt.Errorf("设备指纹变化，需要动态验证码（已发送）\n" +
 					"  hsc login --pw --phone-code=xxxxxx\n" +
-					"  或改用扫码，不受设备校验影响：hsc login")
+					"  或改用扫码，不受设备校验影响：hsc login --qr")
 			}
 			continue
 		}
@@ -227,7 +227,7 @@ func cmdLoginQR(args []string) error {
 		sleepSec(3)
 	}
 	if redirect == "" {
-		return fmt.Errorf("扫码等待超过 3 分钟，请重新执行 hsc login")
+		return fmt.Errorf("扫码等待超过 3 分钟，请重新执行 hsc login --qr")
 	}
 	if _, _, _, err := c.Follow(redirect, nil); err != nil {
 		return fmt.Errorf("兑换票据失败：%w", err)

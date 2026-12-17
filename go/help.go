@@ -11,12 +11,13 @@ var commandHelp = map[string]string{
 	"login": `用法: hsc login [选项]
 
 说明:
-  登录课程平台。默认扫码，加 --pw 改用账号密码。
-  执行前先检查现有会话，会话仍然有效时直接返回，无需重新扫码。
-  扫码成功后 cookie 写入 state/auth/cookies.json。
+  登录课程平台。本地有可用凭据时自动使用账号密码登录，没有凭据才走扫码。
+  加 --pw 或 --qr 可以显式指定登录方式。
+  执行前先检查现有会话，会话仍然有效时直接返回。
+  登录成功后 cookie 写入 state/auth/cookies.json。
 
 选项:
-  --qr            扫码登录（默认）
+  --qr            扫码登录，即使本地有凭据也强制扫码
   --pw            账号密码登录
   --force         已有会话也强制重新登录
   --manual        --pw 时生效，不自动识别验证码，只保存图片
@@ -26,6 +27,7 @@ var commandHelp = map[string]string{
 
 示例:
   hsc login
+  hsc login --qr
   hsc login --pw
   hsc login --pw --manual --code=5x9r
   hsc login --pw --phone-code=xxxxxx`,

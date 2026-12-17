@@ -4,7 +4,7 @@ import "fmt"
 
 // cmdLogin 统一的登录入口
 //
-//	hsc login              扫码（默认）
+//	hsc login              默认：本地有可用凭据时走账号密码，否则扫码
 //	hsc login --qr         扫码
 //	hsc login --pw         账号密码
 //	hsc login --pw --manual [--code=NNNN]
@@ -24,7 +24,17 @@ func cmdLogin(args []string) error {
 	if pw {
 		return cmdLoginPw(args)
 	}
+	if !qr && hasUsableCreds() {
+		logf("检测到本地凭据，使用账号密码登录")
+		return cmdLoginPw(args)
+	}
 	return cmdLoginQR(args)
+}
+
+// hasUsableCreds 判断本地是否存有可读出的凭据，有则默认不必扫码
+func hasUsableCreds() bool {
+	_, err := loadCreds()
+	return err == nil
 }
 
 // alreadyLoggedIn 判断现有会话是否还能用，能省掉一次扫码空等
