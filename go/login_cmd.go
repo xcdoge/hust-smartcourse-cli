@@ -204,7 +204,11 @@ func cmdLoginQR(args []string) error {
 
 	c := newLoggedClient()
 	redirect := ""
-	for i := 1; i <= 60; i++ {
+	const (
+		qrWaitSeconds = 180 // 最多等待 3 分钟
+		qrPollSeconds = 3
+	)
+	for i := 1; i <= qrWaitSeconds/qrPollSeconds; i++ {
 		u := fmt.Sprintf("%s/checkQRCodeScan?random=%d&uuid=%s", casURL, nowNano()/1e9, uuid)
 		_, _, body, err := c.Follow(u, map[string]string{
 			"X-Requested-With": "XMLHttpRequest",
@@ -223,7 +227,7 @@ func cmdLoginQR(args []string) error {
 				break
 			}
 		} else if i%5 == 0 {
-			progressLog(false, "%d/%d 等待扫码", i, 60)
+			progressLog(false, "%d/%d 等待扫码", i*qrPollSeconds, qrWaitSeconds)
 		}
 		sleepSec(3)
 	}
