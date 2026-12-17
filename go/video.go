@@ -423,14 +423,18 @@ func cmdPlay(args []string) error {
 	var fails []string
 	var deferred []VideoPoint
 
+	deferNotReady := func(v VideoPoint, nre *notReadyError) {
+		// 平台还在转码，先排到队尾，等其余视频处理完再回来试
+		logWarn("%v，等其余视频处理完后再试", nre)
+		deferred = append(deferred, v)
+	}
+
 	handle := func(v VideoPoint) {
 		err := playOne(c, snap.Target, v, opts.Speed, opts.Tick, opts.Dry, opts.Debug)
 		if err != nil && !opts.Dry {
 			var nre *notReadyError
 			if errors.As(err, &nre) {
-				// 平台还在转码，先排到队尾，等其余视频处理完再回来试
-				logWarn("%v，等其余视频处理完后再试", nre)
-				deferred = append(deferred, v)
+				deferNotReady(v, nre)
 				return
 			}
 			switch {
@@ -456,6 +460,11 @@ func cmdPlay(args []string) error {
 				sleepSec(2)
 				retried++
 				err = playOne(c, snap.Target, v, opts.Speed, opts.Tick, opts.Dry, opts.Debug)
+			}
+			// 重试或续登之后才遇到转码状态，同样排到队尾
+			if errors.As(err, &nre) {
+				deferNotReady(v, nre)
+				return
 			}
 		}
 		if err != nil {
