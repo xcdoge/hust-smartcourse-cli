@@ -175,7 +175,7 @@ func cmdLoginPw(args []string) error {
 				}
 				logf("  平台要求动态验证码，验证码已发送")
 				return fmt.Errorf("终端疑似发生变化，平台要求动态验证码（验证码已发送）\n" +
-					"  hsc login --phone-code=xxxxxx\n" +
+					"  hsc login --pw --phone-code=xxxxxx\n" +
 					"  或改用扫码，不受设备校验影响：hsc login --qr")
 			}
 			logf("  服务端拒绝: %s", out.Message)

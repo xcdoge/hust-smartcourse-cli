@@ -16,7 +16,7 @@
 | `登录态损坏，请重新执行 hsc login` | cookie 文件损坏 | 删除 `state/auth/cookies.json` 后重新登录 |
 | `会话无效（被重定向到 X），请重新执行 hsc login` | 请求被转到登出页或统一认证 | 重新登录 |
 | `扫码等待超过 3 分钟，请重新执行 hsc login --qr` | 二维码超时 | 重新执行并扫码 |
-| `终端疑似发生变化，平台要求动态验证码（验证码已发送）` | 更换了设备或网络，平台要求二次验证 | 执行 `hsc login --phone-code=xxxxxx` 提交手机收到的验证码 |
+| `终端疑似发生变化，平台要求动态验证码（验证码已发送）` | 更换了设备或网络，平台要求二次验证 | 执行 `hsc login --pw --phone-code=xxxxxx` 提交手机收到的验证码 |
 | `验证码多次未通过，可手动指定` | 自动识别连续失败 | 打开 `state/auth/login-captcha.gif` 后加 `--manual --code=XXXX` |
 | `已写入，但会话校验未通过` | 导入的 cookie 不完整或已过期 | 在浏览器中重新登录后导出，尽量同时包含 `hust.edu.cn` 与 `smartcourse.hust.edu.cn` |
 | `未找到 cookie 文件 X` | `state/cookie.txt` 不存在 | 把浏览器的 cookie 保存到该文件后重新执行 |

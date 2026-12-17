@@ -92,7 +92,7 @@ exe 使用自签名证书签名，Windows 默认不信任该根证书。消除�
 hsc login                            # 有本地凭据用账号密码，否则扫码
 hsc login --qr                       # 强制扫码，二维码保存为 state/auth/login-qr.png
 hsc login --pw                       # 账号密码，自动识别验证码
-hsc login --phone-code=xxxxxx        # 平台要求动态验证码时提交手机收到的验证码
+hsc login --pw --phone-code=xxxxxx   # 平台要求动态验证码时提交手机收到的验证码
 hsc login --pw --manual --code=5x9r  # 不自动识别验证码：--manual 只存图片，--code 指定结果
 hsc login --force                    # 忽略现有会话，强制重新登录
 hsc check                            # 检查会话是否仍然有效
