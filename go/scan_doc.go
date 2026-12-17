@@ -291,7 +291,11 @@ func cmdDoc(args []string) error {
 				// 会话失效时平台返回登录页，看起来像普通失败
 				needRelogin = true
 			}
-			logErr("%s  %s", truncate(r.Title, 40), truncate(docMsg(msg), 40))
+			reason := strings.TrimSpace(docMsg(msg))
+			if strings.HasPrefix(reason, "<") || strings.HasPrefix(reason, "{") {
+				reason = "平台返回无法解析的内容"
+			}
+			logErr("%s  %s", truncate(r.Title, 40), truncate(reason, 40))
 		}
 		sleepSec(0.25)
 	}

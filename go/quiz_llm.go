@@ -88,13 +88,13 @@ func callLLM(cfg *LLMConfig, system, user string) (string, error) {
 	}
 	var cr chatResponse
 	if err := json.Unmarshal(data, &cr); err != nil {
-		return "", fmt.Errorf("接口返回非 JSON（HTTP %d）：%s", resp.StatusCode, truncate(string(data), 120))
+		return "", fmt.Errorf("接口返回非 JSON（HTTP %d），请检查 base_url 是否为兼容 OpenAI 的接口", resp.StatusCode)
 	}
 	if cr.Error != nil && cr.Error.Message != "" {
 		return "", fmt.Errorf("接口返回错误：%s", cr.Error.Message)
 	}
 	if resp.StatusCode != 200 {
-		return "", fmt.Errorf("接口返回 HTTP %d：%s", resp.StatusCode, truncate(string(data), 120))
+		return "", fmt.Errorf("接口返回 HTTP %d，请检查 base_url 与 api_key 配置", resp.StatusCode)
 	}
 	if len(cr.Choices) == 0 {
 		return "", fmt.Errorf("接口未返回选项列表")

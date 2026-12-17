@@ -62,7 +62,7 @@ func fetchPublicKey(c *Client) (string, error) {
 		PublicKey string `json:"publicKey"`
 	}
 	if err := json.Unmarshal(data, &out); err != nil {
-		return "", fmt.Errorf("解析 RSA 响应失败：%w（%s）", err, truncate(string(data), 80))
+		return "", fmt.Errorf("解析 RSA 响应失败：平台返回的内容不是有效的 JSON")
 	}
 	if out.PublicKey == "" {
 		return "", fmt.Errorf("RSA 公钥为空")

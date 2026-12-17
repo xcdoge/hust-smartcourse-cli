@@ -66,7 +66,7 @@ func videoMeta(c *Client, v VideoPoint) (*videoStatus, error) {
 	}
 	var st videoStatus
 	if err := json.Unmarshal([]byte(text), &st); err != nil {
-		return nil, fmt.Errorf("解析上报状态失败：%w（%s）", err, truncate(text, 80))
+		return nil, fmt.Errorf("解析上报状态失败：平台返回的内容不是有效的 JSON")
 	}
 	if st.Status != "success" {
 		if videoNotReady(st.Status) {

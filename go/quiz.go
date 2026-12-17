@@ -453,7 +453,7 @@ func submitReason(msg string) string {
 			return "服务端返回 status=false"
 		}
 	}
-	return truncate(strings.TrimSpace(msg), 60)
+	return "平台返回无法解析的内容"
 }
 
 // cmdQuizSubmit 交卷；dry 为 true 时只列答案，不提交
