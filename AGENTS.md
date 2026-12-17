@@ -229,6 +229,9 @@ choice / multi / judge / fill / essay 五种。
 - `getStudyCourse` 目前从 `/fyportal-smartcourse/wfw/courselist/course3` 页面解析 `sectionId` 与
   `semesterNum`，再用它们请求课程列表。2026-12-18 实测直接传 `sectionId=0` 返回同样的 11 门课程，
   以后可简化为固定 `sectionId=0`，少依赖两个页面参数
+- 文档的 `jtoken` 目前取自 `mArg.attachments[].jtoken`（2026-12-18 实测 49 个文档全部非空）。
+  若以后遇到 `jtoken` 为空，可按卡片 id 调 `/mooc-ans/phone/wxcard`（参数含 `cardid`、`courseid`、
+  `knowledgeid`、`clazzid`、`cpi`），从响应的 `window.AttachmentSetting.attachments[].jtoken` 获取
 - 支持智慧树、优学院等其他平台需要另接一套登录与课程接口，工作量较大，当前不做
 
 ## 已知约束（经验与注意事项）
