@@ -205,6 +205,15 @@ func isDocPoint(r ScanRow) bool {
 // cmdDoc 完成文档/图片任务点
 func cmdDoc(args []string) error {
 	force := hasFlag(args, "--all")
+	if id := intFlag(args, "--id", 0); id > 0 {
+		c, err := sessionClient()
+		if err != nil {
+			return err
+		}
+		if _, err := switchCourse(c, id); err != nil {
+			return err
+		}
+	}
 	t, err := loadTarget()
 	if err != nil {
 		return err
@@ -229,6 +238,8 @@ func cmdDoc(args []string) error {
 	}
 
 	done, skipped, failed := 0, 0, 0
+	limit := intFlag(args, "--limit", 0)
+	attempted := 0
 	relogins := 0
 	reloginFailed := false
 	needRelogin := false
@@ -240,6 +251,10 @@ func cmdDoc(args []string) error {
 			skipped++
 			continue
 		}
+		if limit > 0 && attempted >= limit {
+			break
+		}
+		attempted++
 		// 上一次因登录态失效而失败时，先续一次登录再处理这一条
 		if needRelogin && relogins < maxRelogins {
 			needRelogin = false
