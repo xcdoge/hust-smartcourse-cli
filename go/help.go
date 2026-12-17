@@ -22,7 +22,7 @@ var commandHelp = map[string]string{
   --force         已有会话也强制重新登录
   --manual        --pw 时生效，不自动识别验证码，只保存图片
   --code=NNNN     --pw --manual 时生效，指定验证码
-  --phone-code=N  设备指纹变化时平台要求的动态验证码
+  --phone-code=N  终端疑似发生变化时平台要求的动态验证码
   --help      显示本帮助
 
 示例:

@@ -105,7 +105,7 @@ func cmdLoginPw(args []string) error {
 					_ = os.Remove(statePath("login-2fa.json"))
 					return finishLogin(c, t)
 				}
-				return fmt.Errorf("动态验证码未通过：%s；再次尝试会重新发送验证码，请重新执行 hsc login --pw", res.Message)
+				return fmt.Errorf("动态验证码未通过：%s；请重新执行 hsc login 获取新的验证码", res.Message)
 			}
 		}
 	}
@@ -169,15 +169,16 @@ func cmdLoginPw(args []string) error {
 			return err
 		}
 		if !out.OK {
-			logf("  服务端拒绝: %s", out.Message)
 			if out.Need2FA {
 				if phoneCode != "" {
-					return fmt.Errorf("动态验证码未通过，可能已过期；请重新执行 hsc login --pw 重新获取")
+					return fmt.Errorf("动态验证码未通过，可能已过期；请重新执行 hsc login 获取新的验证码")
 				}
-				return fmt.Errorf("设备指纹变化，需要动态验证码（已发送）\n" +
-					"  hsc login --pw --phone-code=xxxxxx\n" +
+				logf("  平台要求动态验证码，验证码已发送")
+				return fmt.Errorf("终端疑似发生变化，平台要求动态验证码（验证码已发送）\n" +
+					"  hsc login --phone-code=xxxxxx\n" +
 					"  或改用扫码，不受设备校验影响：hsc login --qr")
 			}
+			logf("  服务端拒绝: %s", out.Message)
 			continue
 		}
 		return finishLogin(c, t)
