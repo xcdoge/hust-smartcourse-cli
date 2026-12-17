@@ -20,7 +20,7 @@ var perCommandFlags = map[string][]string{
 	"init":         {"--no-scan", "--refresh"},
 	"course":       {},
 	"scan":         {},
-	"play":         {"--all", "--id", "--speed", "--tick", "--limit", "--objectid", "--dry", "--debug"},
+	"play":         {"--all", "--id", "--speed", "--tick", "--wait", "--limit", "--objectid", "--dry", "--debug"},
 	"doc":          {"--all", "--id", "--limit"},
 	"quiz":         {"--id", "--only", "--no-cache", "--clear", "--all", "--dry"},
 	"captcha-test": {},

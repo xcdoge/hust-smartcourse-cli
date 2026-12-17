@@ -210,6 +210,18 @@ GET /ananas/status/{objectid}?k={fid}&flag=normal&ro=0
   "rt":0.9, "filename":"...", "crc":"..." }
 ```
 
+`status` 的取值来自播放器 `/ananas/modules/video/index.js` 的 `switch(status)`：
+
+| 取值 | 含义 |
+| --- | --- |
+| `success` | 已就绪，可播放 |
+| `converting` | 转码中 |
+| `transfer` | 传输中 |
+| `waiting` | 排队等待转码 |
+| `failed` | 转码失败 |
+
+objectId 不存在时返回 404 的 HTML 页面，不是 JSON。
+
 ```http
 GET {reportUrl}/{dtoken}?clazzId=…&playingTime=…&duration=…&clipTime=…
     &objectId=…&otherInfo=…&jobid=…&userid=…&isdrag=0&view=pc&enc=…

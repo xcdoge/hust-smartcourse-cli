@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math"
 	"os"
@@ -25,6 +26,33 @@ type videoStatus struct {
 	RT        float64 `json:"rt"`
 }
 
+// notReadyError 表示平台还没把视频处理完，稍后重试可能就好了。
+// 取值来自播放器 /ananas/modules/video/index.js 的 switch(status)：
+// converting 转码中、transfer 传输中、waiting 排队等待。
+type notReadyError struct{ Status string }
+
+func (e *notReadyError) Error() string {
+	switch e.Status {
+	case "converting":
+		return "视频转码中（converting）"
+	case "transfer":
+		return "视频传输中（transfer）"
+	case "waiting":
+		return "视频等待转码（waiting）"
+	}
+	return "视频尚未就绪（" + e.Status + "）"
+}
+
+// videoNotReady 判断 status 是否属于「平台还在处理」。
+// 其余取值里只有 success 可以直接播放，failed 是永久失败。
+func videoNotReady(status string) bool {
+	switch status {
+	case "converting", "transfer", "waiting":
+		return true
+	}
+	return false
+}
+
 // videoMeta 取视频状态（dtoken / reportUrl / duration）
 func videoMeta(c *Client, v VideoPoint) (*videoStatus, error) {
 	u := fmt.Sprintf("%s/ananas/status/%s?k=1731&flag=normal&ro=0", smartOrigin, v.ObjectID)
@@ -41,6 +69,9 @@ func videoMeta(c *Client, v VideoPoint) (*videoStatus, error) {
 		return nil, fmt.Errorf("解析上报状态失败：%w（%s）", err, truncate(text, 80))
 	}
 	if st.Status != "success" {
+		if videoNotReady(st.Status) {
+			return nil, &notReadyError{Status: st.Status}
+		}
 		return nil, fmt.Errorf("上报状态返回 %q", st.Status)
 	}
 	return &st, nil
@@ -293,6 +324,7 @@ type playOpts struct {
 	Speed    float64
 	SpeedSet bool // 用户是否显式传了 --speed，用于区分「默认最高倍速」与「自己指定」
 	Tick     float64
+	Wait     float64 // 转码中视频的首次等待秒数，逐轮翻倍
 	Limit    int
 	ObjectID string
 	Dry      bool
@@ -311,6 +343,10 @@ func cmdPlay(args []string) error {
 	opts.Speed = floatFlag(args, "--speed", 0)
 	opts.SpeedSet = hasPrefixFlag(args, "--speed=")
 	opts.Tick = floatFlag(args, "--tick", 10)
+	opts.Wait = floatFlag(args, "--wait", 60)
+	if opts.Wait < 0 {
+		opts.Wait = 0
+	}
 	opts.Limit = intFlag(args, "--limit", 0)
 	opts.ObjectID = strFlag(args, "--objectid", "")
 
@@ -385,10 +421,18 @@ func cmdPlay(args []string) error {
 	ok, fail, retried, relogins := 0, 0, 0, 0
 	reloginFailed := false
 	var fails []string
-	for i, v := range todo {
-		logf("[%d/%d] %s", i+1, len(todo), truncate(v.Title, 28))
+	var deferred []VideoPoint
+
+	handle := func(v VideoPoint) {
 		err := playOne(c, snap.Target, v, opts.Speed, opts.Tick, opts.Dry, opts.Debug)
 		if err != nil && !opts.Dry {
+			var nre *notReadyError
+			if errors.As(err, &nre) {
+				// 平台还在转码，先排到队尾，等其余视频处理完再回来试
+				logWarn("%v，等其余视频处理完后再试", nre)
+				deferred = append(deferred, v)
+				return
+			}
 			switch {
 			case shouldRelogin(err) && relogins < maxRelogins:
 				// 会话中途失效时，上报会被静默拒绝，表现为本视频始终不通过。
@@ -418,9 +462,35 @@ func cmdPlay(args []string) error {
 			logErr("失败：%v", err)
 			fails = append(fails, fmt.Sprintf("%s  %s  %v", v.ObjectID, truncate(v.Title, 24), err))
 			fail++
-			continue
+			return
 		}
 		ok++
+	}
+
+	for i, v := range todo {
+		logf("[%d/%d] %s", i+1, len(todo), truncate(v.Title, 28))
+		handle(v)
+	}
+
+	// 转码中的视频排到队尾：等其余视频全部处理完再回头试。
+	// 平台转码通常要几分钟，间隔从 opts.Wait 起逐轮翻倍，共 notReadyRounds 轮。
+	wait := opts.Wait
+	for round := 1; round <= notReadyRounds && len(deferred) > 0 && wait > 0; round++ {
+		logf("%d 个视频尚未就绪，等待 %.0f 秒后重试（%d/%d）", len(deferred), wait, round, notReadyRounds)
+		sleepSec(wait)
+		batch := deferred
+		deferred = nil
+		for i, v := range batch {
+			logf("[重试 %d/%d] %s", i+1, len(batch), truncate(v.Title, 28))
+			handle(v)
+		}
+		wait *= 2
+	}
+	for _, v := range deferred {
+		msg := "视频转码中，等待后仍未就绪，稍后重新执行 hsc play"
+		logErr("失败：%s", msg)
+		fails = append(fails, fmt.Sprintf("%s  %s  %s", v.ObjectID, truncate(v.Title, 24), msg))
+		fail++
 	}
 	switch {
 	case opts.Dry:
@@ -454,6 +524,9 @@ func shouldRelogin(err error) bool {
 // maxRelogins 单次运行内允许的自动重登次数。
 // 平台对短时间内反复登录会做风控，所以只续一次。
 const maxRelogins = 1
+
+// notReadyRounds 等待转码的视频最多重试几轮。每轮等待秒数翻倍。
+const notReadyRounds = 3
 
 // playErrRetryable 判断播放错误是否值得自动重试。
 // 会话失效、登录态缺失、任务点不存在这类问题重试也不会变好，直接记为失败。

@@ -190,7 +190,7 @@ hsc quiz bank      # 查看题库缓存
 | `hsc init [序号\|链接] [--no-scan] [--refresh]` | 列出课程并按序号选课 |
 | `hsc course` | 抓取课程结构 |
 | `hsc scan` | 扫描每章全部 tab，包含练习题 |
-| `hsc play [--all] [--speed=N] [--tick=N] [--limit=N] [--objectid=X] [--dry] [--debug]` | 视频进度上报 |
+| `hsc play [--all] [--speed=N] [--tick=N] [--wait=N] [--limit=N] [--objectid=X] [--dry] [--debug]` | 视频进度上报 |
 | `hsc doc [--all] [--limit=N]` | 文档与图片任务点 |
 | `hsc quiz dump\|solve\|submit\|peek\|bank [--only=N] [--dry] [--no-cache] [--clear]` | 测验五步流程 |
 | `hsc captcha-test` | 验证码识别自测 |
