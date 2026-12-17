@@ -247,6 +247,7 @@ func cmdCheck() error {
 		if err != nil {
 			return err
 		}
+		outf("当前课程：%s（班级 %s）", firstNonEmpty(t.Name, t.CourseID), clazzLabel(t.ClazzID))
 		outf("会话有效，章节页 %d 字节，%d 个章节", size, chapters)
 		return nil
 	}
@@ -255,6 +256,7 @@ func cmdCheck() error {
 	if err != nil {
 		return err
 	}
+	outf("当前课程：未选择（执行 hsc init 选择课程）")
 	outf("会话有效，课程列表返回 %d 门课程", len(list))
 	return nil
 }

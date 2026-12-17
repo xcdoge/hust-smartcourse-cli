@@ -186,7 +186,7 @@ hsc quiz bank      # 查看题库缓存
 | 命令 | 说明 |
 | --- | --- |
 | `hsc login [--qr\|--pw] [--force]` | 登录，默认扫码 |
-| `hsc check` | 检查会话，失效时返回非零退出码 |
+| `hsc check` | 检查会话与当前课程，失效时返回非零退出码 |
 | `hsc logout [--all]` | 退出登录 |
 | `hsc cred save\|show\|status\|forget` | 加密凭据管理 |
 | `hsc import [文件] [--check]` | 从浏览器导入 cookie（备用登录） |
