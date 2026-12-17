@@ -212,7 +212,7 @@ GET /mooc-ans/knowledge/cards?clazzid=…&courseid=…&knowledgeid=…&num=<tab>
 ```
 
 `num` 是 **tab 序号**，不是分页：`0` 学习材料、`1` 练习题。
-只抓 0 会漏掉练习题。
+只抓 0 会漏掉练习题。`0` 是学习材料 tab，附件中除视频、文档外也可能有 `workid` 测验。
 
 响应是 JS，正文里有一段 `mArg = {...}`，前面还有一句 `mArg = "";`，
 解析时要按 `mArg\s*=\s*\{` 定位。
