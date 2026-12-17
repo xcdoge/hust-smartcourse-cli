@@ -197,7 +197,7 @@ hsc quiz bank      # 查看题库缓存
 | `hsc course` | 抓取课程结构 |
 | `hsc scan` | 扫描每章全部 tab，包含练习题 |
 | `hsc play [--all] [--speed=N] [--tick=N] [--wait=N] [--limit=N] [--objectid=X] [--dry] [--debug]` | 视频进度上报 |
-| `hsc doc [--all] [--limit=N]` | 文档与图片任务点 |
+| `hsc doc [--all] [--limit=N] [--id=N]` | 文档与图片任务点 |
 | `hsc quiz dump\|solve\|submit\|peek\|bank [--only=N] [--dry] [--no-cache] [--clear]` | 测验五步流程 |
 | `hsc captcha-test` | 验证码识别自测 |
 | `hsc version` | 打印版本号 |
@@ -215,6 +215,7 @@ hsc help play
 ## 输出约定
 
 - 运行时输出带 `[HH:MM:SS]` 前缀；表格、帮助文本与报错不带
+- 提示句同样带时间戳；输出行不使用前导空格表示层级
 - 颜色用于区分状态：完成=绿、错误=红、警告=黄、信息与表头=青、跳过=暗灰
 - 输出到终端时上色，管道或重定向时自动退化为纯文本，写入日志文件时也去色
 
