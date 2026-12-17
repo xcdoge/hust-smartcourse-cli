@@ -313,7 +313,7 @@ func crawlCourse(c *Client, t Target) (*CourseSnapshot, error) {
 		}
 	}
 	speedTag := speedSummary(limited, len(snap.Videos))
-	logf("视频 %d 个（已通过 %d 个，总时长 %.2f 小时）| 作业 %d 个 | %s",
+	logf("视频 %d 个（已通过 %d 个，总时长 %.2f 小时）| 学习材料内作业 %d 个 | %s",
 		len(snap.Videos), countPassed(snap.Videos), float64(total)/3600, len(snap.Works), speedTag)
 	return &snap, nil
 }
