@@ -120,7 +120,7 @@ func cmdLoginPw(args []string) error {
 	if len(img) < 3 || string(img[:3]) != "GIF" {
 		ext = "png"
 	}
-	_ = os.WriteFile(statePath("login-captcha."+ext), img, 0o644)
+	_ = os.WriteFile(statePath("login-captcha."+ext), img, 0o600)
 
 	if manual || codeFlag != "" {
 		code := codeFlag
@@ -199,6 +199,7 @@ func cmdLoginQR(args []string) error {
 	if err := qrcode.WriteFile(content, qrcode.Medium, 320, qrPath); err != nil {
 		return fmt.Errorf("生成二维码失败：%w", err)
 	}
+	_ = os.Chmod(qrPath, 0o600)
 	outf("二维码已生成: %s", qrPath)
 	outln("请用「企业微信 / 华中大微校园」扫码…（最多等 3 分钟）")
 

@@ -269,7 +269,7 @@ func cmdQuizDump() error {
 			continue
 		}
 		if os.Getenv("HSC_DUMP_QUIZ_HTML") != "" {
-			_ = os.WriteFile(statePath("quiz-raw-"+fmt.Sprint(len(quizzes))+".html"), []byte(html), 0o644)
+			_ = os.WriteFile(statePath("quiz-raw-"+fmt.Sprint(len(quizzes))+".html"), []byte(html), 0o600)
 		}
 		qs := parseQuiz(html)
 		action := ""
@@ -302,7 +302,7 @@ func cmdQuizDump() error {
 			}
 		}
 	}
-	_ = os.WriteFile(statePath("quiz-readable.txt"), []byte(sb.String()), 0o644)
+	_ = os.WriteFile(statePath("quiz-readable.txt"), []byte(sb.String()), 0o600)
 	sort.Slice(quizzes, func(i, j int) bool { return quizzes[i].Index < quizzes[j].Index })
 	logf("共 %d 份未完成测验，题目总数 %d", len(quizzes), total)
 	return nil

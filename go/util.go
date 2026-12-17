@@ -96,7 +96,7 @@ func progressLog(last bool, format string, args ...any) {
 }
 
 func appendLogLine(ts, msg string) {
-	if f, err := os.OpenFile(statePath("gcli.log"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644); err == nil {
+	if f, err := os.OpenFile(statePath("gcli.log"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600); err == nil {
 		_, _ = f.WriteString("[" + ts + "] " + stripANSI(msg) + "\n")
 		_ = f.Close()
 	}
