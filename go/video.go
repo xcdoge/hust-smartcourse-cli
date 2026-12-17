@@ -269,6 +269,7 @@ func playOne(c *Client, t Target, v VideoPoint, speed float64, tickSec float64, 
 		played = math.Max(target-step, 0)
 	}
 	lastMark := int(playTimeSeconds(v) / target * 10)
+	progressLog(false, "%s %.0fs/%.0fs", progressBar(played, target, 24), played, dur)
 	for attempt := 0; attempt < 400; attempt++ {
 		played = math.Min(played+step, target)
 		passed, err := report(c, t, v, st, played, dur, rt)
