@@ -175,3 +175,8 @@ Get-ChildItem Cert:\CurrentUser\Root | Where-Object { $_.Subject -like '*xcdoge*
 每轮翻倍，共 3 轮。仍不就绪则列入失败明细，稍后重新执行 `hsc play` 即可。
 
 等待秒数通过 `--wait=N` 调整，默认 60；`--wait=0` 表示不等待重试。
+
+### 有没有图形界面
+
+有。[hsc 课程助手（GUI）](https://github.com/zheyu-U/HSC-GUI) 是社区维护的 Windows 图形界面，
+与本工具共用 `state/`；只支持超星课程，目前为 beta。

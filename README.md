@@ -54,6 +54,11 @@ Windows 对自签名 exe 的提示与解除方法见「Windows 提示未知发�
 Node 版已冻结，仅保留 `test/mock-play.mjs` 用于不经真实账号验证播放上报。
 cookie 导入已由 Go 版的 `hsc import` 提供。其余功能以 Go 版为准。
 
+## 图形界面
+
+[hsc 课程助手（GUI）](https://github.com/zheyu-U/HSC-GUI) 是社区维护的 Windows 图形界面，
+与本工具共用 `state/`。不习惯命令行的 Windows 用户可以使用它；它只支持超星课程，目前为 beta。
+
 ## 安装
 
 [![Node](https://img.shields.io/badge/node-%3E%3D18-brightgreen.svg)](https://nodejs.org/)
