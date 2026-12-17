@@ -218,12 +218,12 @@ func cmdLoginQR(args []string) error {
 				RedirectURL string `json:"redirect_url"`
 			}
 			if json.Unmarshal(body, &r) == nil && r.RedirectURL != "" {
-				logf("已扫码")
+				progressLog(true, "已扫码")
 				redirect = r.RedirectURL
 				break
 			}
 		} else if i%5 == 0 {
-			logf("%d/%d 等待扫码", i, 60)
+			progressLog(false, "%d/%d 等待扫码", i, 60)
 		}
 		sleepSec(3)
 	}
