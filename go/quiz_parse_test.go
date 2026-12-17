@@ -252,4 +252,10 @@ func TestErrNoChaptersRecognizesEmptyPage(t *testing.T) {
 	if strings.Contains(msg, "可能是线下课") {
 		t.Errorf("确定没有内容时不该再给模糊推测：%s", msg)
 	}
+	if strings.Contains(msg, "教学班") || strings.Contains(msg, "录播") {
+		t.Errorf("不应假定同课另有教学班可选：%s", msg)
+	}
+	if !strings.Contains(msg, "暂无线上任务点") {
+		t.Errorf("应说明暂无线上任务点：%s", msg)
+	}
 }

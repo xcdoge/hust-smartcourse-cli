@@ -194,7 +194,7 @@ func errNoChapters(t Target, html string) error {
 		name = t.CourseID
 	}
 	if strings.Contains(html, "暂无章节内容") {
-		return fmt.Errorf("课程「%s」暂无章节内容，平台上没有线上任务点；如果需要录播，请在 hsc init 中选择其他教学班", truncate(name, 24))
+		return fmt.Errorf("课程「%s」暂无章节内容，平台上暂无线上任务点；可执行 hsc init 选择其他课程", truncate(name, 24))
 	}
 	return fmt.Errorf("课程「%s」没有解析到章节，可能是线下课或尚未开始的课程；请重新执行 hsc init 选择其他课程", truncate(name, 24))
 }
