@@ -106,6 +106,7 @@ Go 侧 `go vet`、`go test`、`go build`，Node 侧 `npm install`、`npm test`
 - 颜色没有开关：是终端就上色，管道/重定向自动退化成纯文本
 - 不做 `NO_COLOR` / `HSC_COLOR` 之类的配置项，用户不该为了看见颜色去设环境变量
 - 写日志文件时必须去色
+- 进度类多次更新（章节进度、播放进度、扫码等待）用 `progressLog` 在终端原地刷新；非终端退回逐行
 - Go 用 `logOK/logWarn/logErr/logDim`，Node 用 `lib/color.mjs` 的 `logln`，
   不要手写转义序列；Node 的表格输出仍用 `console.log`
 
@@ -180,10 +181,11 @@ for p in ('docs/PROTOCOL.md','docs/FAQ.md'):
 | `course/target.json` | 课程参数，`hsc init` 生成 |
 | `course/course.json` / `course/scan.json` | 结构与扫描快照（带 courseId，用于校验）|
 | `quiz/quizzes.json` / `quiz/answers.json` / `quiz/qbank.json` | 题目、答案、题库 |
-| `logs/play.log` | 播放日志 |
+| `logs/gcli.log` | 运行日志（超过 2 MB 轮转为 `gcli.log.1`） |
 
 路径统一走 `statePath(name)`（Go）/ `stateFile(name)`（Node），**不要在别处手工拼接 `state/xxx`**。
 新增文件时先往这两张布局表里加一行，迁移逻辑会自动搬运旧文件。
+JSON 统一经 `writeJSON` 原子写入（临时文件 → fsync → rename），权限 0600；不要绕过它直接 `os.WriteFile`。
 
 **任何情况下都不要把这些文件提交进仓库，也不要打进发布包。**
 打 `dist/*.zip` 时排除 `state/`、`dist/`、`.git/`、`*.exe`、`*.log`。
@@ -248,6 +250,8 @@ choice / multi / judge / fill / essay 五种。
     用缓存会把序号对应到另一门课。
 14. **作业页面的标题能区分状态**：`做作业` 可作答、`查看作业` 已提交、`查看已批阅作业` 已出分、
     `500` 是平台自身异常。抓取题目和交卷前都要按标题过滤，否则会向已批阅的作业重复提交。
+15. **`errNoCards` 对 `num > 0` 的 tab 是正常情况**：练习题等 tab 没有内容时页面没有 `mArg`，
+    直接跳过，不要重试也不要等；只有 `num = 0`（学习材料）缺 `mArg` 才按临时错误重试 3 次。
 
 ## 提交与发布
 
