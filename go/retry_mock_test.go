@@ -83,8 +83,8 @@ toOld('1','1002')
 	if got := counts["1002/0"]; got != 1 {
 		t.Errorf("1002 学习材料 tab 不应被无谓重试，实际请求 %d 次", got)
 	}
-	if got := counts["1001/1"]; got != 1 {
-		t.Errorf("空的练习题 tab 不应重试，实际请求 %d 次", got)
+	if got := counts["1001/1"]; got != 3 {
+		t.Errorf("空的练习题 tab 应快速重试两次（不睡眠），实际请求 %d 次", got)
 	}
 	if got := counts["1001/2"]; got != 0 {
 		t.Errorf("遇到空 tab 后应停止该章后续 tab 的抓取，实际 num=2 请求 %d 次", got)
@@ -132,7 +132,7 @@ func TestRefreshIncludesWorksFromPracticeTab(t *testing.T) {
 	if len(res.Rows) != 2 || res.Types["work/workid"] != 1 {
 		t.Errorf("扫描行应包含视频和练习题: %+v", res.Types)
 	}
-	if counts["0"] != 1 || counts["1"] != 1 || counts["2"] != 1 {
-		t.Errorf("应逐 tab 扫描到 num=2 的空页为止: %v", counts)
+	if counts["0"] != 1 || counts["1"] != 1 || counts["2"] != 3 {
+		t.Errorf("应扫描到 num=2 的空页为止（空页快速确认 3 次）: %v", counts)
 	}
 }

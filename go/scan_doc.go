@@ -116,8 +116,9 @@ func refreshCourse(c *Client, t Target) (*CourseSnapshot, *ScanResult, error) {
 				if m, err = fetchCards(c, t, ch.KnowledgeID, num); err == nil {
 					break
 				}
-				if num > 0 && errors.Is(err, errNoCards) {
-					break // 学习材料 tab 之外的页面没有 mArg 是正常情况，不重试、不等待
+				if errors.Is(err, errNoCards) && num > 0 {
+					// 空 tab 常见，但也可能是并发时的偶发空页：不睡眠，快速再确认两次
+					continue
 				}
 				if attempt < 2 {
 					sleepSec(0.3 * float64(attempt+1))
@@ -199,6 +200,9 @@ func refreshCourse(c *Client, t Target) (*CourseSnapshot, *ScanResult, error) {
 		if ratio >= 0.3 {
 			return nil, nil, fmt.Errorf("%.0f%% 的章节抓取失败（可能触发限流），请稍后重新执行 hsc refresh", ratio*100)
 		}
+	}
+	if res.TaskTotal > 0 && len(res.Rows) != res.TaskTotal {
+		logWarn("扫描到 %d 个任务点，页面显示共 %d 个，可能漏扫；可重新执行 hsc refresh", len(res.Rows), res.TaskTotal)
 	}
 	// 抓取结果为空时不要覆盖已有快照，否则下一次 play 会误认为该课程没有任务点
 	if len(snap.Videos) == 0 && len(snap.Works) == 0 {
