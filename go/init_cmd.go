@@ -15,15 +15,10 @@ import (
 //	hsc init --refresh   强制重新获取课程列表
 func cmdInit(args []string) error {
 	refresh := false
-	noScan := false
 	var positional []string
 	for _, a := range args {
 		if a == "--refresh" {
 			refresh = true
-			continue
-		}
-		if a == "--no-scan" {
-			noScan = true
 			continue
 		}
 		positional = append(positional, trimQuotes(a))
@@ -48,7 +43,7 @@ func cmdInit(args []string) error {
 			outln("未登录，先执行 hsc login 再抓取课程结构")
 			return nil
 		}
-		if _, err := ensureCourseReady(c, t, !noScan); err != nil {
+		if _, err := ensureCourseReady(c, t); err != nil {
 			return fmt.Errorf("抓取课程结构失败：%w", err)
 		}
 		return nil
@@ -63,7 +58,7 @@ func cmdInit(args []string) error {
 		if !hasSession {
 			return fmt.Errorf("未登录，请先执行 hsc login")
 		}
-		_, err = switchCourseOpt(c, n, !noScan)
+		_, err = switchCourseOpt(c, n)
 		return err
 	}
 

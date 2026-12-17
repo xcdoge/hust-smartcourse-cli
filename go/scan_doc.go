@@ -25,6 +25,11 @@ type ScanRow struct {
 	OtherInfo   string `json:"otherInfo"`
 	AttDuration int    `json:"attDuration"`
 	IsPassed    bool   `json:"isPassed"`
+	// 视频快照需要的额外字段，供 refresh 一次抓取时复用
+	AttDurationEnc      string  `json:"attDurationEnc,omitempty"`
+	VideoFaceCaptureEnc string  `json:"videoFaceCaptureEnc,omitempty"`
+	PlayTime            float64 `json:"playTime,omitempty"`
+	WorkType            string  `json:"worktype,omitempty"`
 }
 
 type ScanResult struct {
@@ -53,17 +58,17 @@ func parseTaskPointProgress(html string) (done, total int, ok bool) {
 func loadScanFor(t Target) (*ScanResult, error) {
 	var res ScanResult
 	if err := readJSON(statePath("scan.json"), &res); err != nil {
-		return nil, fmt.Errorf("缺少 state/scan.json，先执行 hsc scan")
+		return nil, fmt.Errorf("缺少 state/scan.json，先执行 hsc refresh")
 	}
 	if snapshotCourseMismatch(res.CourseID, t) {
-		return nil, fmt.Errorf("扫描快照属于另一门课（courseId %s，当前 %s），请先执行 hsc scan",
+		return nil, fmt.Errorf("扫描快照属于另一门课（courseId %s，当前 %s），请先执行 hsc refresh",
 			res.CourseID, t.CourseID)
 	}
 	return &res, nil
 }
 
-// cmdScan 逐 tab 全量扫描（num=0 学习材料 tab、num=1 练习题…）
-func cmdScan() error {
+// cmdRefresh 刷新当前课程的完整快照：结构、视频、文档与练习题一次抓完
+func cmdRefresh() error {
 	t, err := loadTarget()
 	if err != nil {
 		return err
@@ -72,35 +77,37 @@ func cmdScan() error {
 	if err != nil {
 		return err
 	}
-	if _, err := scanCourse(c, t); err != nil {
-		return err
-	}
-	return nil
+	_, _, err = refreshCourse(c, t)
+	return err
 }
 
-// scanCourse 扫描全部章节的全部 tab，写入 state/scan.json
-func scanCourse(c *Client, t Target) (*ScanResult, error) {
+// refreshCourse 逐章扫描全部 tab，一次写入 state/course.json 与 state/scan.json。
+// 只请求一遍知识列表：视频快照直接由扫描结果生成。
+func refreshCourse(c *Client, t Target) (*CourseSnapshot, *ScanResult, error) {
 	chapters, html, err := fetchChapters(c, t)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	logf("章节 %d 个", len(chapters))
+	logf("章节列表页 %d 字节，解析出 %d 个章节", len(html), len(chapters))
 	if len(chapters) == 0 {
-		return nil, errNoChapters(t, html)
+		return nil, nil, errNoChapters(t, html)
 	}
 
 	res := ScanResult{CourseID: t.CourseID, Chapters: len(chapters), Types: map[string]int{}}
 	if done, total, ok := parseTaskPointProgress(html); ok {
 		res.TaskDone, res.TaskTotal = done, total
 	}
+	snap := CourseSnapshot{Target: t, Chapters: chapters}
+	reportURLs := make([]string, len(chapters))
 
-	// 并发扫每个章节的所有 tab（原来串行 6.6 秒）
 	perChapter := make([][]ScanRow, len(chapters))
 	var failMu sync.Mutex
 	var failList []string
+	failCount := 0
 	parallelEachProgress(len(chapters), 8, func(i int) {
 		ch := chapters[i]
 		var rows []ScanRow
+		chapterFailed := false
 		for num := 0; num < 4; num++ {
 			// 服务端偶发返回没有 mArg 的页面，重试两次再放弃这个 tab
 			var m *mArg
@@ -122,40 +129,88 @@ func scanCourse(c *Client, t Target) (*ScanResult, error) {
 					failMu.Lock()
 					failList = append(failList, fmt.Sprintf("章节 %s tab %d  %v", ch.KnowledgeID, num, err))
 					failMu.Unlock()
+					chapterFailed = true
 				}
 				break
+			}
+			if v, ok := m.Defaults["reportUrl"].(string); ok && v != "" && reportURLs[i] == "" {
+				reportURLs[i] = v
 			}
 			for _, a := range m.Attachments {
 				mod := a.Property.Module
 				rows = append(rows, ScanRow{
-					Chapter:     ch.KnowledgeID,
-					Page:        num,
-					Module:      mod,
-					Type:        a.Type,
-					Title:       firstNonEmpty(a.Property.Name, a.Property.Title),
-					JobID:       a.JobID,
-					WorkID:      firstNonEmpty(a.Property.WorkID, a.Property.WorkIDAlt),
-					ObjectID:    firstNonEmpty(a.ObjectID, a.ObjectIDCamel, a.Property.ObjectID),
-					Enc:         a.Enc,
-					JToken:      a.JToken,
-					OtherInfo:   a.OtherInfo,
-					AttDuration: a.AttDuration,
-					IsPassed:    a.IsPassed,
+					Chapter:             ch.KnowledgeID,
+					Page:                num,
+					Module:              mod,
+					Type:                a.Type,
+					Title:               firstNonEmpty(a.Property.Name, a.Property.Title),
+					JobID:               a.JobID,
+					WorkID:              firstNonEmpty(a.Property.WorkID, a.Property.WorkIDAlt),
+					ObjectID:            firstNonEmpty(a.ObjectID, a.ObjectIDCamel, a.Property.ObjectID),
+					Enc:                 a.Enc,
+					JToken:              a.JToken,
+					OtherInfo:           a.OtherInfo,
+					AttDuration:         a.AttDuration,
+					IsPassed:            a.IsPassed,
+					AttDurationEnc:      a.AttDurationEnc,
+					VideoFaceCaptureEnc: a.VideoFaceCaptureEnc,
+					PlayTime:            a.PlayTime,
+					WorkType:            a.Property.WorkType,
 				})
 			}
 		}
 		perChapter[i] = rows
+		if chapterFailed {
+			failMu.Lock()
+			failCount++
+			failMu.Unlock()
+		}
 	}, progressTick(len(chapters)))
-	for _, rows := range perChapter {
+
+	for i, rows := range perChapter {
+		if snap.ReportURL == "" && reportURLs[i] != "" {
+			snap.ReportURL = reportURLs[i]
+		}
 		for _, r := range rows {
 			res.Types[r.Module+"/"+r.Type]++
 			res.Rows = append(res.Rows, r)
+			switch {
+			case r.Type == "video" || r.Module == "insertvideo":
+				if r.ObjectID == "" {
+					continue
+				}
+				snap.Videos = append(snap.Videos, VideoPoint{
+					ChapterID: r.Chapter, Title: r.Title, ObjectID: r.ObjectID, JobID: r.JobID,
+					OtherInfo: r.OtherInfo, AttDuration: r.AttDuration, AttDurationEnc: r.AttDurationEnc,
+					VideoFaceCaptureEnc: r.VideoFaceCaptureEnc, IsPassed: r.IsPassed, PlayTime: r.PlayTime,
+				})
+			case r.Type == "workid" || r.Type == "work" || r.Module == "work":
+				snap.Works = append(snap.Works, WorkPoint{
+					ChapterID: r.Chapter, Page: r.Page, Title: r.Title, WorkID: r.WorkID,
+					JobID: r.JobID, Enc: r.Enc, WorkType: r.WorkType,
+				})
+			}
 		}
 	}
 
-	if err := writeJSON(statePath("scan.json"), res); err != nil {
-		return nil, err
+	if failCount > 0 {
+		ratio := float64(failCount) / float64(len(chapters))
+		logf("有 %d/%d 个章节抓取失败", failCount, len(chapters))
+		if ratio >= 0.3 {
+			return nil, nil, fmt.Errorf("%.0f%% 的章节抓取失败（可能触发限流），请稍后重新执行 hsc refresh", ratio*100)
+		}
 	}
+	// 抓取结果为空时不要覆盖已有快照，否则下一次 play 会误认为该课程没有任务点
+	if len(snap.Videos) == 0 && len(snap.Works) == 0 {
+		return nil, nil, fmt.Errorf("未抓到任务点，原有快照未覆盖；请重新执行 hsc refresh，仍为空则执行 hsc login")
+	}
+	if err := writeJSON(statePath("course.json"), snap); err != nil {
+		return nil, nil, err
+	}
+	if err := writeJSON(statePath("scan.json"), res); err != nil {
+		return nil, nil, err
+	}
+
 	videos, docs, others := 0, 0, 0
 	for _, r := range res.Rows {
 		switch {
@@ -167,13 +222,26 @@ func scanCourse(c *Client, t Target) (*ScanResult, error) {
 			others++
 		}
 	}
-	msg := fmt.Sprintf("扫描完成：视频 %d 个、文档 %d 个、其他任务点 %d 个", videos, docs, others)
+	total := 0
+	for _, v := range snap.Videos {
+		total += v.AttDuration
+	}
+	limited := 0
+	for _, v := range snap.Videos {
+		if speedLimited(v.OtherInfo) {
+			limited++
+		}
+	}
+	speedTag := speedSummary(limited, len(snap.Videos))
+	logf("视频 %d 个（已通过 %d 个，总时长 %.2f 小时）| 文档 %d 个 | 作业 %d 个 | %s",
+		len(snap.Videos), countPassed(snap.Videos), float64(total)/3600, docs, len(snap.Works), speedTag)
+	msg := fmt.Sprintf("刷新完成：视频 %d 个、文档 %d 个、其他任务点 %d 个", videos, docs, others)
 	if res.TaskTotal > 0 {
 		msg += fmt.Sprintf("；已完成任务点 %d/%d（%d%%）", res.TaskDone, res.TaskTotal, res.TaskDone*100/res.TaskTotal)
 	}
 	logf("%s", msg)
 	logFailList("未扫描到的章节", failList, 10)
-	return &res, nil
+	return &snap, &res, nil
 }
 
 // docStatus 归类文档任务点的返回：done 新完成、already 早已完成、fail 失败

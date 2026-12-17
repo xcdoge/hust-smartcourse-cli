@@ -25,7 +25,7 @@ func mockHTMLResponse(req *http.Request, body string) *http.Response {
 	}
 }
 
-func TestScanRetriesTransientNetworkError(t *testing.T) {
+func TestRefreshRetriesTransientNetworkError(t *testing.T) {
 	oldDir := stateDir
 	stateDir = t.TempDir()
 	t.Cleanup(func() { stateDir = oldDir })
@@ -43,7 +43,9 @@ toOld('1','1002')
 		case strings.HasSuffix(req.URL.Path, "/studentcourse"):
 			return mockHTMLResponse(req, chapterHTML), nil
 		case strings.Contains(req.URL.Path, "/knowledge/cards"):
-			key := req.URL.Query().Get("knowledgeid") + "/" + req.URL.Query().Get("num")
+			kid := req.URL.Query().Get("knowledgeid")
+			num := req.URL.Query().Get("num")
+			key := kid + "/" + num
 			mu.Lock()
 			counts[key]++
 			n := counts[key]
@@ -51,8 +53,9 @@ toOld('1','1002')
 			if key == "1001/0" && n == 1 {
 				return nil, errors.New("dial tcp: connection reset by peer")
 			}
-			if req.URL.Query().Get("num") == "0" {
-				return mockHTMLResponse(req, `mArg = {"defaults":{},"attachments":[]};`), nil
+			if num == "0" {
+				return mockHTMLResponse(req, fmt.Sprintf(
+					`mArg = {"defaults":{"reportUrl":"https://x/report"},"attachments":[{"type":"video","objectid":"v-%s","attDuration":600}]};`, kid)), nil
 			}
 			// num>0 的 tab 本来就没有内容，页面里没有 mArg
 			return mockHTMLResponse(req, `<html><body>暂无内容</body></html>`), nil
@@ -61,12 +64,15 @@ toOld('1','1002')
 	})
 
 	tgt := Target{CourseID: "1000", ClazzID: "2000", CPI: "3000"}
-	res, err := scanCourse(c, tgt)
+	snap, res, err := refreshCourse(c, tgt)
 	if err != nil {
-		t.Fatalf("scanCourse: %v", err)
+		t.Fatalf("refreshCourse: %v", err)
 	}
 	if res.Chapters != 2 {
 		t.Fatalf("chapters = %d, want 2", res.Chapters)
+	}
+	if len(snap.Videos) != 2 || snap.ReportURL != "https://x/report" {
+		t.Errorf("视频快照应由同一次扫描生成: videos=%d reportUrl=%q", len(snap.Videos), snap.ReportURL)
 	}
 
 	mu.Lock()
@@ -85,7 +91,7 @@ toOld('1','1002')
 	}
 }
 
-func TestCrawlCourseRetriesTransientNetworkError(t *testing.T) {
+func TestRefreshIncludesWorksFromPracticeTab(t *testing.T) {
 	oldDir := stateDir
 	stateDir = t.TempDir()
 	t.Cleanup(func() { stateDir = oldDir })
@@ -96,38 +102,37 @@ func TestCrawlCourseRetriesTransientNetworkError(t *testing.T) {
 	c.hc.Transport = roundTripFunc(func(req *http.Request) (*http.Response, error) {
 		switch {
 		case strings.HasSuffix(req.URL.Path, "/studentcourse"):
-			return mockHTMLResponse(req, `<html>toOld('0','1001')toOld('1','1002')</html>`), nil
+			return mockHTMLResponse(req, `<html>toOld('0','2001')</html>`), nil
 		case strings.Contains(req.URL.Path, "/knowledge/cards"):
-			key := req.URL.Query().Get("knowledgeid")
+			num := req.URL.Query().Get("num")
 			mu.Lock()
-			counts[key]++
-			n := counts[key]
+			counts[num]++
 			mu.Unlock()
-			if key == "1001" && n == 1 {
-				return nil, errors.New("dial tcp: connection reset by peer")
+			switch num {
+			case "0":
+				return mockHTMLResponse(req, `mArg = {"defaults":{"reportUrl":"https://x/report"},"attachments":[{"type":"video","objectid":"v1","attDuration":600,"isPassed":true,"property":{"name":"视频一"}}]};`), nil
+			case "1":
+				return mockHTMLResponse(req, `mArg = {"defaults":{},"attachments":[{"type":"workid","jobid":"j1","enc":"e1","property":{"module":"work","title":"练习一","workid":"w1","worktype":"0"}}]};`), nil
 			}
-			if key == "1001" {
-				return mockHTMLResponse(req, `mArg = {"defaults":{},"attachments":[{"type":"video","objectid":"v1","attDuration":600}]};`), nil
-			}
-			return mockHTMLResponse(req, `mArg = {"defaults":{},"attachments":[]};`), nil
+			return mockHTMLResponse(req, `<html>no mArg</html>`), nil
 		}
 		return nil, fmt.Errorf("unexpected request: %s", req.URL.String())
 	})
 
-	snap, err := crawlCourse(c, Target{CourseID: "1000", ClazzID: "2000", CPI: "3000"})
+	snap, res, err := refreshCourse(c, Target{CourseID: "1000", ClazzID: "2000", CPI: "3000"})
 	if err != nil {
-		t.Fatalf("crawlCourse: %v", err)
+		t.Fatalf("refreshCourse: %v", err)
 	}
-	if len(snap.Videos) != 1 {
-		t.Fatalf("videos = %d, want 1", len(snap.Videos))
+	if len(snap.Videos) != 1 || len(snap.Works) != 1 {
+		t.Fatalf("快照应同时包含视频与练习题: videos=%d works=%d", len(snap.Videos), len(snap.Works))
 	}
-
-	mu.Lock()
-	defer mu.Unlock()
-	if got := counts["1001"]; got != 2 {
-		t.Errorf("断网后应重试一次，实际请求 %d 次", got)
+	if snap.Works[0].WorkID != "w1" || snap.Works[0].Page != 1 {
+		t.Errorf("练习题快照字段不对: %+v", snap.Works[0])
 	}
-	if got := counts["1002"]; got != 1 {
-		t.Errorf("正常的章节不应重试，实际请求 %d 次", got)
+	if len(res.Rows) != 2 || res.Types["work/workid"] != 1 {
+		t.Errorf("扫描行应包含视频和练习题: %+v", res.Types)
+	}
+	if counts["0"] != 1 || counts["1"] != 1 || counts["2"] != 1 {
+		t.Errorf("应逐 tab 扫描到 num=2 的空页为止: %v", counts)
 	}
 }

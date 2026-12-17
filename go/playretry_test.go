@@ -13,7 +13,7 @@ func TestPlayErrRetryableFatal(t *testing.T) {
 		"登录态缺少 _uid，请重新执行 hsc login",
 		"未获取到 reportUrl（status 与 mArg.defaults 均为空），请重新执行 hsc play --objectid=<id>",
 		"章节 123 中未找到 objectId=abc",
-		"缺少课程快照，请先执行 hsc course",
+		"缺少课程快照，请先执行 hsc refresh",
 		"任务点时长异常：0",
 	}
 	for _, msg := range fatal {

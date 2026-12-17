@@ -370,11 +370,11 @@ func cmdPlay(args []string) error {
 
 	var snap CourseSnapshot
 	if err := readJSON(statePath("course.json"), &snap); err != nil {
-		return fmt.Errorf("缺少课程快照，请先执行 hsc course")
+		return fmt.Errorf("缺少课程快照，请先执行 hsc refresh")
 	}
 	// 快照可能属于另一门课程（切课后未重新抓取），以此播放会持续失败
 	if cur, ok := loadTargetIfExists(); ok && snapshotCourseMismatch(snap.Target.CourseID, cur) {
-		return fmt.Errorf("课程快照属于另一门课（courseId %s），请先执行 hsc course", snap.Target.CourseID)
+		return fmt.Errorf("课程快照属于另一门课（courseId %s），请先执行 hsc refresh", snap.Target.CourseID)
 	}
 	c, err := sessionClient()
 	if err != nil {

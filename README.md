@@ -130,25 +130,22 @@ hsc init 3                                        # 选择第 3 门，自动抓�
 hsc init "https://smartcourse.hust.edu.cn/...?courseid=...&clazzid=..."
 ```
 
-选课结果写入 `state/course/target.json`。章节较多时可加 `--no-scan` 只抓结构不扫描；
+选课结果写入 `state/course/target.json`，并自动刷新课程快照（等价于 `hsc refresh`）。
 课程列表发生增删时加 `--refresh` 重新获取。
 
 列表同时显示学习空间的学分、课时与学习进度。这三项取自「学习空间 → 我学的课」，
 会额外请求数次接口，未获取到时该列显示 `-`，不影响选课。
 
-### 采集课程结构
+### 刷新课程快照
 
 ```bash
-hsc course   # 章节、视频、文档、测验，写入 state/course/course.json
-hsc scan     # 逐章扫描全部 tab，包含练习题，写入 state/course/scan.json
+hsc refresh   # 逐章扫描全部 tab，更新 state/course/course.json 与 state/course/scan.json
 ```
 
-`course` 只读取学习材料 tab，练习题位于另一个 tab，因此需要 `scan` 才能覆盖完整。
-`quiz` 与 `doc` 读取 `scan` 的结果。
+`refresh` 一次抓取全部 tab（学习材料 tab 与练习题 tab），同时生成视频结构快照与完整扫描结果。
+`quiz` 与 `doc` 读取扫描结果；选课后会自动执行一次。
 
-`course` 汇总里的「学习材料 tab 内作业 N 个」只统计 `num=0` 学习材料 tab 内的作业，不包含练习题 tab；总任务点以 `scan` 结果为准。
-
-`scan` 结束时额外打印一行平台计算的「已完成任务点 x/y（n%）」。该数值按任务点个数计算，
+`refresh` 结束时额外打印一行平台计算的「已完成任务点 x/y（n%）」。该数值按任务点个数计算，
 章节测验同样计为一个任务点；仅依据视频的 `isPassed` 会遗漏章节测验，因此不以其推算进度。
 
 ### 完成任务点
@@ -160,7 +157,7 @@ hsc play --limit=1 --debug     # 只处理一个，打印上报详情与服务�
 hsc doc --all                  # 文档与图片任务点
 ```
 
-播放时会打印进度条；终端里在同一行原地刷新（`scan` 的章节进度、`play` 的播放进度与扫码等待同样），
+播放时会打印进度条；终端里在同一行原地刷新（`refresh` 的章节进度、`play` 的播放进度与扫码等待同样），
 日志写入 `state/logs/gcli.log`。
 
 ### 测验
@@ -196,9 +193,8 @@ hsc quiz bank      # 查看题库缓存
 | `hsc cred save\|show\|status\|forget` | 加密凭据管理 |
 | `hsc import [文件] [--check]` | 从浏览器导入 cookie（备用登录） |
 | `hsc config [show\|init]` | 查看或重新生成 `state/config.toml` |
-| `hsc init [序号\|链接] [--no-scan] [--refresh]` | 列出课程并按序号选课 |
-| `hsc course` | 抓取课程结构 |
-| `hsc scan` | 扫描每章全部 tab，包含练习题 |
+| `hsc init [序号\|链接] [--refresh]` | 列出课程并按序号选课 |
+| `hsc refresh` | 刷新课程快照（结构与全部任务点） |
 | `hsc play [--all] [--speed=N] [--tick=N] [--wait=N] [--limit=N] [--objectid=X] [--dry] [--debug]` | 视频进度上报 |
 | `hsc doc [--all] [--limit=N] [--id=N]` | 文档与图片任务点 |
 | `hsc quiz dump\|solve\|submit\|peek\|bank [--only=N] [--dry] [--no-cache] [--clear]` | 测验五步流程 |
@@ -231,7 +227,7 @@ hsc help play
 支持倍速的任务点默认按 10 倍推进，`--speed` 只能下调，超过 10 会被限制为 10（实测最高为 10 倍速，不保证更高倍速无异常，故设此上限）。
 限速任务点会自动降到 1 倍， `--speed` 无效。
 
-`course` 与 `play` 会直接标出结论，例如「全部支持倍速」「3 个限 1 倍速」。
+`refresh` 与 `play` 会直接标出结论，例如「全部支持倍速」「3 个限 1 倍速」。
 
 ## 长时间运行
 
@@ -319,7 +315,7 @@ retries = 2
 2. **判过点在 `duration - 2` 秒处**，报满 100% 反而无效。进度必须单调递增，
    两次上报之间要按 `tick` 间隔等待，否则服务端判定为非法跳转。
 3. **章节卡片接口的 `num` 是 tab 序号**，`num=0` 为学习材料 tab，`num=1` 为练习题 tab，
-   只抓取 `num=0` 会遗漏练习题，因此需要 `scan`。`num=0` 的附件中同样可能有 `workid` 测验。
+   `refresh` 会逐章扫描全部 tab。`num=0` 的附件中同样可能有 `workid` 测验。
 
 完整协议记录见 [docs/PROTOCOL.md](docs/PROTOCOL.md)，包含 CAS 登录、验证码、播放签名与交卷字段。
 

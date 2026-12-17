@@ -134,11 +134,10 @@ func loadCourseList(c *Client, refresh bool) ([]CourseItem, error) {
 
 // switchCourse 按序号切课程：写 target.json，并在快照不匹配时重抓
 func switchCourse(c *Client, id int) (Target, error) {
-	return switchCourseOpt(c, id, false)
+	return switchCourseOpt(c, id)
 }
 
-// switchCourseOpt withScan=true 时顺带扫描练习题（init 用，play/quiz 不需要）
-func switchCourseOpt(c *Client, id int, withScan bool) (Target, error) {
+func switchCourseOpt(c *Client, id int) (Target, error) {
 	// 序号是按「用户刚看到的列表」算的，缓存可能是旧的（课程增减会改变顺序），
 	// 所以切课前先刷新一次；刷新失败才退回缓存。
 	list, err := loadCourseList(c, true)
@@ -165,35 +164,27 @@ func switchCourseOpt(c *Client, id int, withScan bool) (Target, error) {
 	}
 	logf("已切换到 [%d] %s", item.Index, firstNonEmpty(item.Name, item.CourseID))
 
-	// 快照属于其他课程时重新抓取一份；同时扫描练习题，以免用户忘记执行 scan
-	if _, err := ensureCourseReady(c, t, withScan); err != nil {
+	// 快照属于其他课程时重新抓取一份
+	if _, err := ensureCourseReady(c, t); err != nil {
 		return t, fmt.Errorf("切换课程后抓取失败：%w", err)
 	}
 	return t, nil
 }
 
-// ensureCourseReady 确保当前 target 有对应的课程快照。
-// 缺失或属于其他课程时重新抓取一份；withScan 时同时扫描练习题。
+// ensureCourseReady 确保当前 target 有对应的课程快照（course.json 与 scan.json）。
+// 缺失或属于其他课程时重新抓取一份。
 // 按序号选课与按链接选课都走这里，避免两条路径行为不一致。
-func ensureCourseReady(c *Client, t Target, withScan bool) (CourseSnapshot, error) {
+func ensureCourseReady(c *Client, t Target) (CourseSnapshot, error) {
 	var snap CourseSnapshot
-	if err := readJSON(statePath("course.json"), &snap); err == nil && snap.Target.CourseID == t.CourseID {
+	var scan ScanResult
+	if readJSON(statePath("course.json"), &snap) == nil && snap.Target.CourseID == t.CourseID &&
+		readJSON(statePath("scan.json"), &scan) == nil && scan.CourseID == t.CourseID {
 		return snap, nil
 	}
-	logf("抓取课程结构…")
-	fresh, err := crawlCourse(c, t)
+	logf("刷新课程…")
+	fresh, _, err := refreshCourse(c, t)
 	if err != nil {
 		return CourseSnapshot{}, err
-	}
-	if !withScan {
-		return *fresh, nil
-	}
-	var scan ScanResult
-	if readJSON(statePath("scan.json"), &scan) != nil || scan.CourseID != t.CourseID {
-		logf("扫描练习题…")
-		if _, err := scanCourse(c, t); err != nil {
-			logf("扫描失败（不影响播放）: %v", err)
-		}
 	}
 	return *fresh, nil
 }

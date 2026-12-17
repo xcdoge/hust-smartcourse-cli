@@ -140,7 +140,6 @@ var commandHelp = map[string]string{
   课程链接      从链接中解析 courseid / clazzid / cpi
 
 选项:
-  --no-scan       只抓取结构，不扫描练习题（章节较多时可缩短耗时）
   --refresh       强制重新获取课程列表
   --help      显示本帮助
 
@@ -149,29 +148,18 @@ var commandHelp = map[string]string{
   hsc init 3
   hsc init "https://smartcourse.hust.edu.cn/...?courseid=...&clazzid=..."`,
 
-	"course": `用法: hsc course
+	"refresh": `用法: hsc refresh
 
 说明:
-  抓取当前课程的章节、视频、文档与测验，写入 state/course/course.json。
-  课程或班级变更后需重新执行。
+  刷新当前课程的完整快照：逐章扫描全部 tab（学习材料 tab 与练习题 tab），
+  一次写入 state/course/course.json 与 state/course/scan.json。
+  课程的章节、视频、文档与测验都以此为准；选课（init）后会自动刷新。
 
 选项:
   --help   显示本帮助
 
 示例:
-  hsc course`,
-
-	"scan": `用法: hsc scan
-
-说明:
-  扫描每个章节的全部 tab（学习材料 tab 与练习题 tab），写入 state/course/scan.json。
-  比 course 更完整，可覆盖练习题等非视频任务点。
-
-选项:
-  --help   显示本帮助
-
-示例:
-  hsc scan`,
+  hsc refresh`,
 
 	"play": `用法: hsc play [选项]
 

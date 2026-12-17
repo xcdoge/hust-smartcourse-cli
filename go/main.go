@@ -28,8 +28,7 @@ func usage() {
 	fmt.Println()
 	fmt.Println(bold("课程"))
 	fmt.Println(kw("init", "列出课程并按序号选课，自动抓取结构并扫描"))
-	fmt.Println(kw("course", "抓取课程结构：章节、视频、文档、测验"))
-	fmt.Println(kw("scan", "扫描每章全部 tab，包含练习题"))
+	fmt.Println(kw("refresh", "刷新课程结构、视频、文档与练习题"))
 
 	fmt.Println()
 	fmt.Println(bold("任务点"))
@@ -93,10 +92,8 @@ func runCommand(args []string) error {
 		return cmdConfig(rest)
 	case "init":
 		return cmdInit(rest)
-	case "course":
-		return cmdCourse()
-	case "scan":
-		return cmdScan()
+	case "refresh":
+		return cmdRefresh()
 	case "doc":
 		return cmdDoc(rest)
 	case "play":
