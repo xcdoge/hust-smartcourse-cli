@@ -293,6 +293,8 @@ solve、submit 阶段不写。条目带 `source: "graded"`，不是 `graded` 的
     `hsc refresh --retry-empty` 可让空 tab 也走退避重试（原 `scan` 行为）。
 16. **题干 hash 必须去掉分值**：作答页题干带 `（N分）`，批阅页不带；2026-12-18 实测因此
     出现 `题库复用 0`。`parseQuiz` 在算 `Stem` 前用 `reScore` 把分值剔除（`Score` 仍保留）。
+17. **部分课程模板没有 `qtContent`**：题干在 `div.Zy_TItle` 里的 fontLabel div，前面另有
+    `<i>题号</i>`；`parseQuiz` 取 `Zy_TItle` 时要把题号剥掉，空数可从 `tiankongsize<qid>` 读。
 
 ## 提交与发布
 

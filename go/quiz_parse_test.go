@@ -259,3 +259,28 @@ func TestErrNoChaptersRecognizesEmptyPage(t *testing.T) {
 		t.Errorf("应说明暂无线上任务点：%s", msg)
 	}
 }
+
+func TestParseQuizZyTitleFill(t *testing.T) {
+	html := `<div class="singleQuesId" id="question676378" data="676378">
+<div class="TiMu newTiMu" data="2">
+<div class="Zy_TItle clearfix"><i class="fl" tabindex="0" role="option">38</i>
+<div class="clearfix font-cxsecret fontLabel" tabindex="0" role="option">
+<span class="newZy_TItle">【填空题】</span><p>《三国演义》____</p>
+</div></div>
+<div class="clearfix"><ul class="Zy_ulTk"><div class="blankItemDiv">
+<span class="font14 tiankong fl">第1空：</span>
+<div class="XztiHover1 fl blankItemInp"><div class="textDIV"><textarea name="answerEditor6763781"></textarea></div></div>
+</div><input type="hidden" name="tiankongsize676378" value="1"></ul></div>
+</div></div>`
+	qs := parseQuiz(html)
+	if len(qs) != 1 {
+		t.Fatalf("parseQuiz = %d 题", len(qs))
+	}
+	q := qs[0]
+	if q.Stem != "《三国演义》____" {
+		t.Errorf("题干 = %q", q.Stem)
+	}
+	if q.TypeLabel != "填空题" || q.BlankCount != 1 {
+		t.Errorf("题型/空数 = %q/%d", q.TypeLabel, q.BlankCount)
+	}
+}

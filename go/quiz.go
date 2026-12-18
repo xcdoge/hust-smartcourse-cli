@@ -50,6 +50,8 @@ var (
 	reTiMu       = regexp.MustCompile(`<div[^>]*class="[^"]*TiMu[^"]*"`)
 	reTitle      = regexp.MustCompile(`(?s)<div[^>]*class="newZy_TItle"[^>]*>(.*?)</div>`)
 	reQTContent  = regexp.MustCompile(`(?s)<div[^>]*class="[^"]*\bqtContent\b[^"]*"[^>]*>(.*?)</div>`)
+	reZyTitle    = regexp.MustCompile(`(?s)<div[^>]*class="[^"]*\bZy_TItle\b[^"]*"[^>]*>(.*?)</div>`)
+	reTitleNum   = regexp.MustCompile(`(?s)^\s*<i[^>]*>.*?</i>`)
 	reTypeTag    = regexp.MustCompile(`【([^】]+)】`)
 	reScore      = regexp.MustCompile(`（\s*([\d.]+)\s*分\s*）`)
 	reOption     = regexp.MustCompile(`(?s)<span[^>]*name="answer(check)?(\d+)"[^>]*data="([^"]*)"[^>]*>.*?</span>.*?<a[^>]*>(.*?)</a>`)
@@ -115,6 +117,9 @@ func parseQuiz(html string) []Question {
 			titleHTML = m[1]
 		} else if m := reTitle.FindStringSubmatch(h); m != nil {
 			titleHTML = m[1]
+		} else if m := reZyTitle.FindStringSubmatch(h); m != nil {
+			// 有的课程模板没有 qtContent：标题在 Zy_TItle 里的 fontLabel div，前面另有 <i>题号</i>。
+			titleHTML = reTitleNum.ReplaceAllString(strings.TrimSpace(m[1]), "")
 		} else if rs := []rune(h); len(rs) > 800 {
 			titleHTML = string(rs[:800])
 		} else {
@@ -162,6 +167,10 @@ func parseQuiz(html string) []Question {
 			}
 		}
 		blanks := len(reBlank.FindAllStringSubmatch(h, -1))
+		if blanks == 0 && qid != "" {
+			// 部分填空模板用 tiankongsize<qid> 记录空数，没有 answerN 输入框。
+			blanks = atoiOr(parseHidden(h)["tiankongsize"+qid], 0)
+		}
 		myAnswer := gradeAnswerText(h, reGradeMy)
 		correctAnswer := gradeAnswerText(h, reGradeRight)
 		if strings.Contains(typeLabel, "填空") {
