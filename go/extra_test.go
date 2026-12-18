@@ -194,7 +194,7 @@ func TestMaskKey(t *testing.T) {
 func TestQuestionKind(t *testing.T) {
 	cases := []struct {
 		q    Question
-		want string
+		want QuestionKind
 	}{
 		{Question{TypeLabel: "多选题"}, "multi"},
 		{Question{TypeLabel: "单选题"}, "choice"},
@@ -217,8 +217,9 @@ func TestQuestionKind(t *testing.T) {
 
 func TestParseAnswerNormalizes(t *testing.T) {
 	cases := []struct {
-		raw, kind string
-		want      any
+		raw  string
+		kind QuestionKind
+		want any
 	}{
 		{"A\n解析略", "choice", "A"},
 		{"答案：B", "choice", "B"},

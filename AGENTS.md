@@ -249,7 +249,8 @@ Node 版已冻结，以下涉及 `src/` 的说明只作背景参考，改代码�
 `extractQuestionTitle` 取（qtContent → newZy_TItle → Zy_TItle → 整块回退），回退时先剥标签再截断。
 
 **改自动答题**：`go/quiz_llm.go` 的提示词和 `parseAnswer`，题型归一为
-choice / multi / judge / fill / essay 五种。`quiz solve` 先查当前课程的题库：qid 命中且题干
+choice / multi / judge / fill / essay 五种，统一用 `QuestionKind` 类型和 `kindChoice` 等常量。
+`quiz solve` 先查当前课程的题库：qid 命中且题干
 hash 一致时直接用；qid 对不上时按题干 hash 找同题，多条目答案不一致就不采用。
 全部题命中题库时不要求配置 LLM；未命中时才检查 `[llm]`。
 

@@ -15,11 +15,11 @@ import (
 // 这样即使教师在后台启用选项乱序也不会答错。题干指纹用于防止 qid 被复用到别的题。
 // 只由 quiz peek 从已批阅页面回写；solve 和 submit 阶段都不写入。
 type BankEntry struct {
-	Kind   string   `json:"kind"`
-	Stem   string   `json:"stem"`
-	Texts  []string `json:"texts,omitempty"`
-	Answer string   `json:"answer,omitempty"`
-	Source string   `json:"source,omitempty"`
+	Kind   QuestionKind `json:"kind"`
+	Stem   string       `json:"stem"`
+	Texts  []string     `json:"texts,omitempty"`
+	Answer string       `json:"answer,omitempty"`
+	Source string       `json:"source,omitempty"`
 }
 
 type Bank map[string]BankEntry
@@ -107,9 +107,9 @@ func letterOfText(q Question, text string) (string, bool) {
 }
 
 // answerFromEntry 把一条题库记录里的答案，转成当前题目的答案格式。
-func answerFromEntry(e BankEntry, q Question, kind string) (any, bool) {
+func answerFromEntry(e BankEntry, q Question, kind QuestionKind) (any, bool) {
 	switch kind {
-	case "choice":
+	case kindChoice:
 		if len(e.Texts) == 0 {
 			return nil, false
 		}
@@ -117,7 +117,7 @@ func answerFromEntry(e BankEntry, q Question, kind string) (any, bool) {
 			return l, true
 		}
 		return nil, false
-	case "multi":
+	case kindMulti:
 		if len(e.Texts) == 0 {
 			return nil, false
 		}
@@ -131,12 +131,12 @@ func answerFromEntry(e BankEntry, q Question, kind string) (any, bool) {
 		}
 		sort.Strings(letters)
 		return strings.Join(letters, ""), true
-	case "judge":
+	case kindJudge:
 		if e.Answer == "" {
 			return nil, false
 		}
 		return e.Answer, true
-	case "fill":
+	case kindFill:
 		if len(e.Texts) == 0 {
 			return nil, false
 		}
@@ -153,7 +153,7 @@ func answerFromEntry(e BankEntry, q Question, kind string) (any, bool) {
 
 // answerFromBank 命中返回答案与 true。先按 qid 找；qid 没有命中时，
 // 再按题干 hash 找（同题不同 qid 的变体题），但答案必须一致。
-func answerFromBank(b Bank, q Question, kind string) (any, bool) {
+func answerFromBank(b Bank, q Question, kind QuestionKind) (any, bool) {
 	fp := stemFingerprint(q.Stem)
 	if e, ok := b[q.QID]; ok && e.Kind == kind && e.Source == "graded" && e.Stem == fp {
 		if ans, ok := answerFromEntry(e, q, kind); ok {
@@ -180,12 +180,12 @@ func answerFromBank(b Bank, q Question, kind string) (any, bool) {
 }
 
 // storeAnswer 写入经过批阅确认的答案。只在 quiz peek 解析到正确答案后调用。
-func storeAnswer(b Bank, q Question, kind string, ans any) bool {
+func storeAnswer(b Bank, q Question, kind QuestionKind, ans any) bool {
 	e := BankEntry{Kind: kind, Stem: stemFingerprint(q.Stem), Source: "graded"}
 
 	switch v := ans.(type) {
 	case string:
-		if kind == "choice" || kind == "multi" {
+		if kind == kindChoice || kind == kindMulti {
 			var texts []string
 			for _, l := range v {
 				for _, o := range q.Options {
@@ -248,12 +248,12 @@ func cmdQuizBank(args []string) error {
 	outf("题库共 %d 题  %s", total, bankPath())
 	for _, id := range ids {
 		c := st.Courses[id]
-		count := map[string]int{}
+		count := map[QuestionKind]int{}
 		for _, e := range c.Entries {
 			count[e.Kind]++
 		}
 		var kinds []string
-		for _, k := range []string{"choice", "multi", "judge", "fill", "essay"} {
+		for _, k := range []QuestionKind{kindChoice, kindMulti, kindJudge, kindFill, kindEssay} {
 			if n := count[k]; n > 0 {
 				kinds = append(kinds, fmt.Sprintf("%s %d", k, n))
 			}

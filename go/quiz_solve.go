@@ -48,12 +48,12 @@ func cmdQuizSolve(args []string) error {
 		bank = loadBankStore().Courses[target.CourseID].Entries
 	}
 
-	allowed := func(kind string) bool {
+	allowed := func(kind QuestionKind) bool {
 		if len(typeFilter) > 0 {
-			return typeFilter[kind]
+			return typeFilter[string(kind)]
 		}
 		for _, t := range cfg.Quiz.Types {
-			if t == kind {
+			if t == string(kind) {
 				return true
 			}
 		}
@@ -128,7 +128,7 @@ func cmdQuizSolve(args []string) error {
 }
 
 // solveOne 单题作答，带重试
-func solveOne(cfg *Config, q Question, kind string) (any, error) {
+func solveOne(cfg *Config, q Question, kind QuestionKind) (any, error) {
 	prompt := buildPrompt(q, kind)
 	attempts := cfg.Quiz.Retries + 1
 	if attempts < 1 {
