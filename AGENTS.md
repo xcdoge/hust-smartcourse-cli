@@ -41,7 +41,9 @@ go/                    Go 版（module 名是 hsc）
   scan_doc.go          refresh 全量扫描 + 文档任务点
   video.go             播放上报
   video_refresh.go     开播前刷新章节参数
-  quiz.go              测验抓取题目 / 交卷
+  quiz_dump.go         抓取未完成测验的题目列表
+  quiz_parse.go        题目结构、题干/选项解析
+  quiz_submit.go       交卷与答案表单
   quiz_llm.go          LLM 调用与答案解析
   quiz_solve.go        自动答题
   config_toml.go       state/config.toml 读写
@@ -248,7 +250,7 @@ Node 版已冻结，以下涉及 `src/` 的说明只作背景参考，改代码�
 时长异常/reportUrl 缺失/objectId 找不到等重试无效的错误；不要在 `shouldRelogin` 或
 `playErrRetryable` 里新加错误文本匹配。
 
-**修改抓取题目**：`go/quiz.go` 的 `parseQuiz`，按 `id="question<qid>"` 切块；题干标题片段统一由
+**修改抓取题目**：`go/quiz_parse.go` 的 `parseQuiz`，按 `id="question<qid>"` 切块；题干标题片段统一由
 `extractQuestionTitle` 取（qtContent → newZy_TItle → Zy_TItle → 整块回退），回退时先剥标签再截断。
 
 **改自动答题**：`go/quiz_llm.go` 的提示词和 `parseAnswer`，题型归一为
