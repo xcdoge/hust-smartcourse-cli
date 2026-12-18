@@ -65,10 +65,11 @@ var (
 )
 
 // closeProgressLine 结束尚未换行的进度条，避免后续输出与它粘在同一行。
+// 保留最后一条进度并换行：后续输出不能把用户刚看到的进度条擦掉。
 func closeProgressLine() {
 	progressLineMu.Lock()
 	if progressLineOpen {
-		fmt.Fprint(os.Stderr, "\r\x1b[K")
+		fmt.Fprint(os.Stderr, "\n")
 		progressLineOpen = false
 	}
 	progressLineMu.Unlock()
@@ -123,7 +124,7 @@ func logWith(code, format string, args ...any) {
 	}
 	progressLineMu.Lock()
 	if progressLineOpen {
-		fmt.Fprint(os.Stderr, "\r\x1b[K")
+		fmt.Fprint(os.Stderr, "\n")
 		progressLineOpen = false
 	}
 	fmt.Fprintln(os.Stderr, line)
