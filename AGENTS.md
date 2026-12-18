@@ -291,6 +291,8 @@ solve、submit 阶段不写。条目带 `source: "graded"`，不是 `graded` 的
     以免偶发空页被当成空 tab；`num = 0` 缺 `mArg` 才按临时错误重试 3 次并退避。
     学习材料 tab 的附件同样可能有 `workid` 测验，不要按附件类型猜 tab。
     `hsc refresh --retry-empty` 可让空 tab 也走退避重试（原 `scan` 行为）。
+16. **题干 hash 必须去掉分值**：作答页题干带 `（N分）`，批阅页不带；2026-12-18 实测因此
+    出现 `题库复用 0`。`parseQuiz` 在算 `Stem` 前用 `reScore` 把分值剔除（`Score` 仍保留）。
 
 ## 提交与发布
 

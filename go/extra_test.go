@@ -528,6 +528,20 @@ func TestAnswerFromBankByStemHash(t *testing.T) {
 	}
 }
 
+func TestStemHashIgnoresScore(t *testing.T) {
+	scored := parseQuiz(quizHTMLOneChoice)[0]
+	plain := parseQuiz(strings.Replace(quizHTMLOneChoice, "（2分）", "", 1))[0]
+	if scored.Score != "2" {
+		t.Errorf("Score 仍应解析为 2: %q", scored.Score)
+	}
+	if scored.Stem != plain.Stem || strings.Contains(scored.Stem, "（2分）") {
+		t.Errorf("分值不应留在题干: %q vs %q", scored.Stem, plain.Stem)
+	}
+	if stemFingerprint(scored.Stem) != stemFingerprint(plain.Stem) {
+		t.Error("作答页与批阅页的题干 hash 应一致")
+	}
+}
+
 func TestSolveUsesBankWithoutLLMConfig(t *testing.T) {
 	old := stateDir
 	stateDir = t.TempDir()

@@ -128,7 +128,8 @@ func parseQuiz(html string) []Question {
 		if m := reScore.FindStringSubmatch(titleHTML); m != nil {
 			score = m[1]
 		}
-		stem := stripTags(reTypeTag.ReplaceAllString(titleHTML, ""))
+		// 题干哈希不能带每题分值：作答页带「（N分）」，批阅页不带，否则会误判不命中。
+		stem := stripTags(reScore.ReplaceAllString(reTypeTag.ReplaceAllString(titleHTML, ""), ""))
 
 		var opts []Option
 		for _, m := range reOption.FindAllStringSubmatch(h, -1) {
