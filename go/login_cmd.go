@@ -30,6 +30,9 @@ func finishLogin(c *Client, t Target) error {
 	if err := c.Jar.Save(); err != nil {
 		return err
 	}
+	// 登录成功后挑战状态已无用；留着可能在下次 --phone-code 时被误用。
+	_ = os.Remove(statePath("login-2fa.json"))
+	_ = os.Remove(statePath("login-2fa-cookies.json"))
 	if changed := commitAccountSession(c.Jar, oldUID); changed {
 		t = Target{}
 	}

@@ -180,10 +180,7 @@ func submitLogin(c *Client, lt, execution, username, password, code, phoneCode s
 	need2FA := strings.Contains(html, `id="phoneCode"`)
 	if need2FA {
 		// 保存这次挑战，下一次带 --phone-code 时复用，避免重新触发一条新验证码
-		_ = writeJSON(statePath("login-2fa.json"), map[string]string{
-			"lt": lt, "execution": execution, "code": code,
-		})
-		_ = c.Jar.SaveAs(statePath("login-2fa-cookies.json"))
+		saveLogin2FAChallenge(c, lt, execution, code)
 	}
 	if msg == "" && need2FA {
 		msg = "需要企业微信验证码(2FA)"
@@ -192,6 +189,14 @@ func submitLogin(c *Client, lt, execution, username, password, code, phoneCode s
 		msg = "未知错误"
 	}
 	return casLoginResult{Message: msg, Need2FA: need2FA}, nil
+}
+
+func saveLogin2FAChallenge(c *Client, lt, execution, code string) {
+	_ = writeJSON(statePath("login-2fa.json"), map[string]string{
+		"lt": lt, "execution": execution, "code": code,
+	})
+	// SaveAs 自己会按 stateLayout 拼路径；不能再传 statePath 的结果，否则会双重拼接而保存失败。
+	_ = c.Jar.SaveAs("login-2fa-cookies.json")
 }
 
 func extractHidden(html, id string) string {
