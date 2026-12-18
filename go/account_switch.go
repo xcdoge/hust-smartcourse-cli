@@ -116,20 +116,23 @@ func sameUsername(a, b string) bool {
 	return strings.EqualFold(strings.TrimSpace(a), strings.TrimSpace(b))
 }
 
-// quizStateFiles 是当前课程测验相关的临时状态；题库 qbank.json 不属于这里。
-var quizStateFiles = []string{"quizzes.json", "answers.json", "quiz-readable.txt"}
+// clearStateScope 按 stateLayout 里的 Scope 清理状态文件。新增状态文件只需在布局表
+// 选定作用域，不在清理函数里另加文件名。
+func clearStateScope(scope stateScope) {
+	for name, spec := range stateLayout {
+		if spec.Scope == scope {
+			_ = os.Remove(statePath(name))
+		}
+	}
+}
 
 // clearQuizState 清除当前课程的测验题目、答案与可读副本，题库保留。
 func clearQuizState() {
-	for _, name := range quizStateFiles {
-		_ = os.Remove(statePath(name))
-	}
+	clearStateScope(stateScopeCourse)
 }
 
 // clearCourseSelection 清除与当前账号绑定的课程选择及测验快照，保留全局 qbank。
 func clearCourseSelection() {
-	for _, name := range []string{"target.json", "courses.json", "course.json", "scan.json"} {
-		_ = os.Remove(statePath(name))
-	}
-	clearQuizState()
+	clearStateScope(stateScopeAccount)
+	clearStateScope(stateScopeCourse)
 }

@@ -196,6 +196,9 @@ for p in ('docs/PROTOCOL.md','docs/FAQ.md'):
 路径统一走 `statePath(name)`（Go）/ `stateFile(name)`（Node），**不要在别处手工拼接 `state/xxx`**。
 新增文件时先往这两张布局表里加一行，迁移逻辑会自动搬运旧文件。
 JSON 统一经 `writeJSON` 原子写入（临时文件 → fsync → rename），权限 0600；不要绕过它直接 `os.WriteFile`。
+`stateLayout` 的 `Scope` 决定清理范围：`auth` 登录临时文件不自动清，`global` 为共享数据
+（qbank/config/日志），`account` 为选课与快照，`course` 为测验状态。清理统一走 `clearStateScope`，
+新增状态文件时标好 Scope，不要在清理函数里另写文件名清单。
 登录、扫码、import 成功时若平台 UID 与上次不同，会清除 `target.json`、课程快照和题目/答案；
 `qbank.json` 与凭据保留。`logout` 会先记下当前 UID 再删 cookie，供下次登录比对。
 用 `init`/`--id` 切到不同的 courseId 或 clazzId 时，清空旧课程的 `quizzes.json`、

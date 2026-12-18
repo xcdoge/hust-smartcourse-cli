@@ -45,42 +45,61 @@ func initPaths() error {
 	return ensureStateDirs()
 }
 
-// state/ 下按用途分子目录，避免十几个文件平铺在一起
-var stateLayout = map[string]string{
-	"cookies.json":           "auth",
-	"account.json":           "auth",
-	"cred.enc.json":          "auth",
-	"cred.txt":               "auth",
-	"visitor.json":           "auth",
-	"login-qr.png":           "auth",
-	"login-2fa.json":         "auth",
-	"login-2fa-cookies.json": "auth",
-	"login-captcha.gif":      "auth",
-	"login-captcha.png":      "auth",
-	"target.json":            "course",
-	"courses.json":           "course",
-	"course.json":            "course",
-	"scan.json":              "course",
-	"quizzes.json":           "quiz",
-	"answers.json":           "quiz",
-	"qbank.json":             "quiz",
-	"quiz-readable.txt":      "quiz",
-	"play.log":               "logs",
-	"gcli.log":               "logs",
-	"config.toml":            "", // 全局配置留在顶层
+type stateScope uint8
+
+const (
+	// stateScopeAuth 是登录流程的临时文件；换号/换课都不自动清。
+	stateScopeAuth stateScope = iota
+	// stateScopeGlobal 是跨账号共享的数据（题库、配置、日志）。
+	stateScopeGlobal
+	// stateScopeAccount 属于当前账号（选课与课程快照）。
+	stateScopeAccount
+	// stateScopeCourse 属于当前课程的测验状态。
+	stateScopeCourse
+)
+
+type stateFileSpec struct {
+	Dir   string
+	Scope stateScope
+}
+
+// state/ 下按用途分子目录，避免十几个文件平铺在一起。
+// Scope 是唯一清理依据：换号清 Account+Course，换课清 Course；不要再手写文件名清单。
+var stateLayout = map[string]stateFileSpec{
+	"cookies.json":           {Dir: "auth", Scope: stateScopeAuth},
+	"account.json":           {Dir: "auth", Scope: stateScopeAuth},
+	"cred.enc.json":          {Dir: "auth", Scope: stateScopeAuth},
+	"cred.txt":               {Dir: "auth", Scope: stateScopeAuth},
+	"visitor.json":           {Dir: "auth", Scope: stateScopeAuth},
+	"login-qr.png":           {Dir: "auth", Scope: stateScopeAuth},
+	"login-2fa.json":         {Dir: "auth", Scope: stateScopeAuth},
+	"login-2fa-cookies.json": {Dir: "auth", Scope: stateScopeAuth},
+	"login-captcha.gif":      {Dir: "auth", Scope: stateScopeAuth},
+	"login-captcha.png":      {Dir: "auth", Scope: stateScopeAuth},
+	"target.json":            {Dir: "course", Scope: stateScopeAccount},
+	"courses.json":           {Dir: "course", Scope: stateScopeAccount},
+	"course.json":            {Dir: "course", Scope: stateScopeAccount},
+	"scan.json":              {Dir: "course", Scope: stateScopeAccount},
+	"quizzes.json":           {Dir: "quiz", Scope: stateScopeCourse},
+	"answers.json":           {Dir: "quiz", Scope: stateScopeCourse},
+	"qbank.json":             {Dir: "quiz", Scope: stateScopeGlobal},
+	"quiz-readable.txt":      {Dir: "quiz", Scope: stateScopeCourse},
+	"play.log":               {Dir: "logs", Scope: stateScopeGlobal},
+	"gcli.log":               {Dir: "logs", Scope: stateScopeGlobal},
+	"config.toml":            {Dir: "", Scope: stateScopeGlobal},
 }
 
 // ensureStateDirs 创建布局中声明的所有状态子目录。
 // 这一步独立于迁移逻辑，确保全新安装也能直接写入子目录。
 func ensureStateDirs() error {
 	seen := map[string]bool{}
-	for _, sub := range stateLayout {
-		if sub == "" || seen[sub] {
+	for _, spec := range stateLayout {
+		if spec.Dir == "" || seen[spec.Dir] {
 			continue
 		}
-		seen[sub] = true
-		if err := os.MkdirAll(filepath.Join(stateDir, sub), 0o755); err != nil {
-			return fmt.Errorf("创建状态目录 %s 失败：%w", sub, err)
+		seen[spec.Dir] = true
+		if err := os.MkdirAll(filepath.Join(stateDir, spec.Dir), 0o755); err != nil {
+			return fmt.Errorf("创建状态目录 %s 失败：%w", spec.Dir, err)
 		}
 	}
 	return nil
@@ -88,16 +107,16 @@ func ensureStateDirs() error {
 
 // migrateState 把旧的平铺文件搬进子目录；已经在新位置的跳过
 func migrateState() error {
-	for name, sub := range stateLayout {
-		if sub == "" {
+	for name, spec := range stateLayout {
+		if spec.Dir == "" {
 			continue
 		}
 		oldPath := filepath.Join(stateDir, name)
-		newPath := filepath.Join(stateDir, sub, name)
+		newPath := filepath.Join(stateDir, spec.Dir, name)
 		if !fileExists(oldPath) || fileExists(newPath) {
 			continue
 		}
-		if err := os.MkdirAll(filepath.Join(stateDir, sub), 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Join(stateDir, spec.Dir), 0o755); err != nil {
 			return err
 		}
 		if err := os.Rename(oldPath, newPath); err != nil {
@@ -109,8 +128,8 @@ func migrateState() error {
 
 func statePath(parts ...string) string {
 	if len(parts) == 1 {
-		if sub, ok := stateLayout[parts[0]]; ok && sub != "" {
-			return filepath.Join(stateDir, sub, parts[0])
+		if spec, ok := stateLayout[parts[0]]; ok && spec.Dir != "" {
+			return filepath.Join(stateDir, spec.Dir, parts[0])
 		}
 	}
 	return filepath.Join(append([]string{stateDir}, parts...)...)
