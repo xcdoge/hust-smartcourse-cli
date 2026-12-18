@@ -470,8 +470,10 @@ func cmdQuizSubmit(only int, dry bool) error {
 	if err := readJSON(statePath("answers.json"), &answers); err != nil {
 		return fmt.Errorf("缺少 state/quiz/answers.json，请执行 hsc quiz solve 或手动填写")
 	}
+	bank := loadBank()
 
 	okCount, skipCount, failCount := 0, 0, 0
+	recorded := 0
 	dryCount, dryQ, dryBlank := 0, 0, 0
 	relogins := 0
 	reloginFailed := false
@@ -588,12 +590,20 @@ func cmdQuizSubmit(only int, dry bool) error {
 		ok := strings.Contains(msg, `"status":true`) || strings.Contains(msg, "success")
 		if ok {
 			okCount++
+			recorded += storeSubmittedAnswers(bank, q, ans)
 			logOK("[%d] %d/%d 题  已提交", q.Index, filled, len(q.Questions))
 		} else {
 			failCount++
 			logErr("[%d] 提交失败：%s", q.Index, submitReason(msg))
 		}
 		sleepSec(0.3)
+	}
+	if recorded > 0 {
+		if err := saveBank(bank); err != nil {
+			logWarn("题库保存失败：%v", err)
+		} else {
+			logf("已记录 %d 题到题库", recorded)
+		}
 	}
 	if dry {
 		if dryCount == 0 {

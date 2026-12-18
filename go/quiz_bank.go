@@ -8,15 +8,17 @@ import (
 	"strings"
 )
 
-// 题库缓存：按 qid 记住答过的题，再次作答同一门课无需调用接口。
+// 题库缓存：按 qid 记住交卷成功的答案，再次作答同一门课无需调用接口。
 //
 // 选项类题目存的是「选中选项的文本」，复用时会按文本在当前选项里反查字母，
 // 这样即使教师在后台启用选项乱序也不会答错。题干指纹用于防止 qid 被复用到别的题。
+// 只在 quiz submit 收到平台成功响应后写入；solve 阶段产生的答案不入库。
 type BankEntry struct {
 	Kind   string   `json:"kind"`
 	Stem   string   `json:"stem"`
 	Texts  []string `json:"texts,omitempty"`
 	Answer string   `json:"answer,omitempty"`
+	Source string   `json:"source,omitempty"`
 }
 
 type Bank map[string]BankEntry
@@ -62,6 +64,9 @@ func answerFromBank(b Bank, q Question, kind string) (any, bool) {
 	e, ok := b[q.QID]
 	if !ok || e.Kind != kind {
 		return nil, false
+	}
+	if e.Source != "submit" {
+		return nil, false // 旧版缓存或未经平台确认的条目
 	}
 	if e.Stem != "" && e.Stem != stemFingerprint(q.Stem) {
 		return nil, false // 同 qid 但题干变了，不认
@@ -110,9 +115,9 @@ func answerFromBank(b Bank, q Question, kind string) (any, bool) {
 	}
 }
 
-// storeAnswer 把作答结果写进题库
+// storeAnswer 把交卷成功的答案写进题库。只在 submit 收到成功响应后调用。
 func storeAnswer(b Bank, q Question, kind string, ans any) {
-	e := BankEntry{Kind: kind, Stem: stemFingerprint(q.Stem)}
+	e := BankEntry{Kind: kind, Stem: stemFingerprint(q.Stem), Source: "submit"}
 
 	switch v := ans.(type) {
 	case string:
@@ -142,6 +147,35 @@ func storeAnswer(b Bank, q Question, kind string, ans any) {
 	b[q.QID] = e
 }
 
+// storeSubmittedAnswers 把一份成功交卷的答案写入题库。
+func storeSubmittedAnswers(b Bank, q Quiz, ans map[string]Answer) int {
+	n := 0
+	for _, qq := range q.Questions {
+		raw, ok := ans[qq.QID]
+		if !ok {
+			continue
+		}
+		str, arr := answerAsString(raw)
+		if str == "" && len(arr) == 0 {
+			continue
+		}
+		kind := questionKind(qq)
+		if kind == "fill" {
+			if len(arr) == 0 {
+				arr = strings.Split(str, "||")
+			}
+			storeAnswer(b, qq, kind, arr)
+		} else {
+			if len(arr) > 0 {
+				str = strings.Join(arr, "")
+			}
+			storeAnswer(b, qq, kind, str)
+		}
+		n++
+	}
+	return n
+}
+
 // cmdQuizBank 查看或清空题库缓存
 func cmdQuizBank(args []string) error {
 	clear := hasFlag(args, "--clear")
@@ -155,7 +189,7 @@ func cmdQuizBank(args []string) error {
 
 	b := loadBank()
 	if len(b) == 0 {
-		outln("题库为空，执行 hsc quiz solve 会自动积累")
+		outln("题库为空，交卷成功后会自动积累")
 		return nil
 	}
 	count := map[string]int{}

@@ -275,6 +275,28 @@ func TestParseHidden(t *testing.T) {
 	}
 }
 
+func TestQuizBankRequiresSubmittedSource(t *testing.T) {
+	q := Question{
+		QID: "q3", Stem: "提交后才写题库",
+		Options: []Option{{Value: "A", Text: "甲"}, {Value: "B", Text: "乙"}},
+	}
+	legacy := Bank{q.QID: BankEntry{Kind: "choice", Stem: stemFingerprint(q.Stem), Texts: []string{"乙"}}}
+	if _, ok := answerFromBank(legacy, q, "choice"); ok {
+		t.Error("缺少 source 的旧缓存不应命中")
+	}
+	b := Bank{}
+	if n := storeSubmittedAnswers(b, Quiz{Questions: []Question{q}},
+		map[string]Answer{q.QID: json.RawMessage(`"B"`)}); n != 1 {
+		t.Fatalf("storeSubmittedAnswers = %d, want 1", n)
+	}
+	if got, ok := answerFromBank(b, q, "choice"); !ok || got != "B" {
+		t.Errorf("提交成功后的缓存应命中: %v, %v", got, ok)
+	}
+	if b[q.QID].Source != "submit" {
+		t.Errorf("source = %q, want submit", b[q.QID].Source)
+	}
+}
+
 func TestLoadTargetAndErrors(t *testing.T) {
 	old := stateDir
 	stateDir = t.TempDir()

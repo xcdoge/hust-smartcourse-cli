@@ -100,7 +100,6 @@ func cmdQuizSolve(args []string) error {
 				logErr("%s 失败：%v", dim(qq.QID), err)
 				continue
 			}
-			storeAnswer(bank, qq, kind, ans)
 			raw, _ := jsonMarshal(ans)
 			answers[key][qq.QID] = Answer(raw)
 			ok++
@@ -110,9 +109,6 @@ func cmdQuizSolve(args []string) error {
 	}
 
 	if err := writeJSON(statePath("answers.json"), answers); err != nil {
-		return err
-	}
-	if err := saveBank(bank); err != nil {
 		return err
 	}
 	logf("作答 %d 题，成功 %d（题库复用 %d），失败 %d，答案已写入 state/quiz/answers.json", total, ok, hits, failed)

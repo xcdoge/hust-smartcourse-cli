@@ -301,9 +301,11 @@ retries = 2
 将 `enabled` 改为 `true` 并填写 `base_url` 与 `api_key` 后，`hsc quiz solve` 才会调用接口，
 兼容 OpenAI 格式的服务均可使用。`hsc config` 查看当前值，`api_key` 以 * 代替。
 
-已作答的题目存入 `state/quiz/qbank.json`，再次作答同一门课时直接复用，几乎不产生接口调用。
-选项类题目保存的是选项文本而不是字母，因此后台调整选项顺序也不会匹配错误。
-加 `--no-cache` 可跳过缓存重新提问，`hsc quiz bank --clear` 清空题库。
+`quiz solve` 只把答案写入 `state/quiz/answers.json`，不会写题库。`quiz submit` 成功后，
+已提交的答案才会写入 `state/quiz/qbank.json`；再次执行 `quiz solve` 时可复用它们，减少接口调用。
+这只表示平台接受了提交，不代表答案一定正确。选项类题目保存的是选项文本而不是字母，
+因此后台调整选项顺序也不会匹配错误。加 `--no-cache` 可跳过缓存重新提问，
+`hsc quiz bank --clear` 清空题库。
 
 简答题默认不参与作答，`types` 中不含 `essay`（这类题需要人工批改，作答也不计入成绩）。
 自动答案会合并进已有的 `answers.json`，不会覆盖手工填写的内容。
