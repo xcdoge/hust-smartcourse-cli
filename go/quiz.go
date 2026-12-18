@@ -299,7 +299,7 @@ func cmdQuizDump(only int) error {
 			continue
 		}
 		if strings.Contains(title, "查看作业") {
-			logDim("跳过（已提交） %s", truncate(r.Title, 24))
+			logDim("跳过（已提交，未批阅） %s", truncate(r.Title, 24))
 			continue
 		}
 		if strings.TrimSpace(title) == "500" || len(html) < 3000 {
