@@ -65,6 +65,30 @@ func TestValidateFlags(t *testing.T) {
 	}
 }
 
+func TestValidatePositionals(t *testing.T) {
+	if err := validatePositionals("play", []string{"1"}); err == nil || !strings.Contains(err.Error(), "多余的参数") {
+		t.Errorf("play 1 应报多余参数: %v", err)
+	}
+	if err := validatePositionals("play", []string{"--speed=2"}); err != nil {
+		t.Errorf("选项不是位置参数: %v", err)
+	}
+	if err := validatePositionals("init", []string{"3"}); err != nil {
+		t.Errorf("init 3 应允许一个位置参数: %v", err)
+	}
+	if err := validatePositionals("init", []string{"3", "4"}); err == nil {
+		t.Error("init 3 4 应报错")
+	}
+}
+
+func TestQuizSubcommandArgValidation(t *testing.T) {
+	if err := cmdQuiz([]string{"peek", "1"}); err == nil || !strings.Contains(err.Error(), "多余的参数") {
+		t.Errorf("quiz peek 1 应提示用 --only: %v", err)
+	}
+	if err := cmdQuiz([]string{"no-such-sub"}); err == nil || !strings.Contains(err.Error(), "未知子命令") {
+		t.Errorf("未知子命令应报错: %v", err)
+	}
+}
+
 func TestFlagAccessors(t *testing.T) {
 	args := []string{"--dry", "--id=3", "--id=4", "--speed=2.5", "--code=abcd", "pos"}
 	if !hasFlag(args, "--dry") || hasFlag(args, "--all") {

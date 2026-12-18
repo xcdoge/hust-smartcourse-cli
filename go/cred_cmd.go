@@ -12,6 +12,16 @@ func cmdCred(args []string) error {
 		sub = args[0]
 	}
 	switch sub {
+	case "show", "status", "forget":
+		if len(args) > 1 {
+			return fmt.Errorf("多余的参数 %q，执行 hsc cred %s --help 查看用法", args[1], sub)
+		}
+	case "save":
+		if len(args) > 3 {
+			return fmt.Errorf("多余的参数 %q，执行 hsc cred save 查看用法", args[3])
+		}
+	}
+	switch sub {
 	case "save":
 		if len(args) >= 3 {
 			u, p := args[1], args[2]

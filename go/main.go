@@ -76,6 +76,9 @@ func runCommand(args []string) error {
 	if err := validateFlags(cmd, rest); err != nil {
 		return err
 	}
+	if err := validatePositionals(cmd, rest); err != nil {
+		return err
+	}
 
 	switch cmd {
 	case "login":

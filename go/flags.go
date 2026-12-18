@@ -55,6 +55,29 @@ func validateFlags(cmd string, args []string) error {
 	return nil
 }
 
+// validatePositionals 拒绝命令未声明接受的位置参数。
+// 带子命令的命令（quiz / cred / config）在各自的分发函数里校验。
+func validatePositionals(cmd string, args []string) error {
+	allowed := 0
+	switch cmd {
+	case "init", "import", "help":
+		allowed = 1
+	case "quiz", "cred", "config":
+		return nil
+	}
+	n := 0
+	for _, a := range args {
+		if strings.HasPrefix(a, "-") && a != "-" {
+			continue
+		}
+		n++
+		if n > allowed {
+			return fmt.Errorf("多余的参数 %q，执行 hsc %s --help 查看用法", a, cmd)
+		}
+	}
+	return nil
+}
+
 // hasFlag 判断开关是否出现，如 hasFlag(args, "--dry")
 func hasFlag(args []string, name string) bool {
 	for _, a := range args {

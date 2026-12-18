@@ -23,6 +23,9 @@ func cmdInit(args []string) error {
 		}
 		positional = append(positional, trimQuotes(a))
 	}
+	if len(positional) > 1 {
+		return fmt.Errorf("多余的参数 %q，执行 hsc init --help 查看用法", positional[1])
+	}
 
 	c := newClient(NewJar())
 	hasSession := loadSession(c) == nil

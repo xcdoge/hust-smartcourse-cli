@@ -108,6 +108,9 @@ func cmdConfig(args []string) error {
 	if len(args) > 0 {
 		sub = args[0]
 	}
+	if len(args) > 1 {
+		return fmt.Errorf("多余的参数 %q，执行 hsc config %s --help 查看用法", args[1], sub)
+	}
 	switch sub {
 	case "init", "new", "reset":
 		if fileExists(configPath()) && sub == "new" {
