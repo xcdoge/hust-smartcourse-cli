@@ -167,7 +167,8 @@ var commandHelp = map[string]string{
 说明:
   播放视频任务点。每次上报推进 speed×tick 秒，两次上报的间隔为 tick 秒。
   支持倍速的课程默认按 10 倍推进；otherInfo 标记 rt_1 的任务点限 1 倍速，会自动降速。
-  判过点在 duration-2 秒处，进度必须单调递增，否则服务端判定为非法跳转。
+  逐点模式以 duration-2 秒为目标，进度必须单调递增，否则服务端判定为非法跳转。
+  --fast 先发一次起点心跳，再用 isdrag=4 直接上报 duration；未通过时回退逐点模式。
   默认处理全部未通过的视频；可用 --limit 限制数量。
   平台仍在转码的视频暂时跳过，待其余视频处理完成后，按逐轮递增的间隔重试。
 
@@ -176,6 +177,7 @@ var commandHelp = map[string]string{
   --id=N          临时切换到第 N 门课
   --speed=N       倍速，默认 10，上限 10；限速任务点仍按 1 倍
   --tick=N        上报间隔秒数，默认 10
+  --fast          先发起点心跳，再以 isdrag=4 直接上报 duration；未通过时回退逐点模式
   --wait=N        转码中视频的等待秒数，默认 60，每轮翻倍，共 3 轮；0 表示不等待重试
   --limit=N       最多处理 N 个视频
   --objectid=X    只处理指定任务点
@@ -186,6 +188,7 @@ var commandHelp = map[string]string{
 示例:
   hsc play --all
   hsc play --all --speed=5 --tick=10
+  hsc play --fast --limit=1 --debug
   hsc play --id=3 --all
   hsc play --limit=1 --debug`,
 

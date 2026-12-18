@@ -116,7 +116,7 @@ func courseRT(otherInfo string) float64 {
 // report 上报一次播放进度
 var debugReport bool
 
-func report(c *Client, t Target, v VideoPoint, st *videoStatus, playingTime, clipTime float64, rt float64) (bool, error) {
+func report(c *Client, t Target, v VideoPoint, st *videoStatus, playingTime, clipTime float64, rt float64, isdrag int) (bool, error) {
 	playingMs := int64(math.Round(playingTime * 1000))
 	durMs := int64(math.Round(st.Duration * 1000))
 	uid := c.Jar.UID()
@@ -135,7 +135,7 @@ func report(c *Client, t Target, v VideoPoint, st *videoStatus, playingTime, cli
 		"otherInfo=" + v.OtherInfo,
 		"jobid=" + v.JobID,
 		"userid=" + uid,
-		"isdrag=0",
+		"isdrag=" + fmt.Sprint(isdrag),
 		"view=pc",
 		"enc=" + sign,
 		"rt=" + fmtFloat(rt),
@@ -171,6 +171,38 @@ func report(c *Client, t Target, v VideoPoint, st *videoStatus, playingTime, cli
 	return out.IsPassed, nil
 }
 
+// tryFastPass 用“起点心跳 → 结束事件”直接上报到 duration。
+// 2026-12-19 实测：终点必须用 isdrag=4；只有终点而没有前置心跳时，
+// 响应里的 isPassed 不能作为完成依据，因此这里始终先报起点。
+func tryFastPass(c *Client, t Target, v VideoPoint, st *videoStatus, dur, target, rt float64, debug bool) (bool, error) {
+	start := playTimeSeconds(v)
+	if start < 0 {
+		start = 0
+	}
+	if start > dur {
+		start = dur
+	}
+	logf("快速上报：起点 %.0fs → 终点 %.0fs", start, dur)
+	for _, pos := range []float64{start, dur} {
+		passed, err := report(c, t, v, st, pos, dur, rt, 4)
+		if err != nil {
+			return false, err
+		}
+		if debug {
+			logf("快速上报 %.0fs/%.0fs -> isPassed=%v", pos, dur, passed)
+		}
+		if passed {
+			pct := pos / target * 100
+			if pct > 100 {
+				pct = 100
+			}
+			logOK("已通过 %.1f%% %.0fs/%.0fs", pct, pos, dur)
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 func fmtFloat(f float64) string {
 	// 去掉多余小数：1000 → "1000"，1000.5 → "1000.5"
 	if math.Abs(f-math.Round(f)) < 1e-9 {
@@ -202,7 +234,7 @@ func playTimeSeconds(v VideoPoint) float64 {
 }
 
 // playOne 把一个视频刷到通过
-func playOne(c *Client, t Target, v VideoPoint, speed float64, tickSec float64, dry bool, debug bool) error {
+func playOne(c *Client, t Target, v VideoPoint, speed float64, tickSec float64, dry bool, debug bool, fast bool) error {
 	// dry 只是预演，不需刷新参数或查询状态，否则每个视频会发出两次无效请求
 	if dry {
 		logf("(dry-run，不实际上报)")
@@ -243,6 +275,17 @@ func playOne(c *Client, t Target, v VideoPoint, speed float64, tickSec float64, 
 	}
 	logf("%s  %s  rt=%.2f  %s", bold(truncate(v.Title, 40)), dim(fmt.Sprintf("%.0fs", dur)), rt, tag)
 
+	if fast {
+		passed, err := tryFastPass(c, t, v, st, dur, target, rt, debug)
+		if err != nil {
+			return err
+		}
+		if passed {
+			return nil
+		}
+		logWarn("快速上报未通过，回退逐点上报")
+	}
+
 	// 限速课程无法使用倍速，直接按 1 倍速播放，避免用户无效等待
 	if speedLimited(v.OtherInfo) && speed > 1 {
 		logWarn("该任务点限 1 倍速，忽略 --speed=%g", speed)
@@ -274,7 +317,7 @@ func playOne(c *Client, t Target, v VideoPoint, speed float64, tickSec float64, 
 	// step>0 且 played 单调增长到 target 就会 break。
 	for {
 		played = math.Min(played+step, target)
-		passed, err := report(c, t, v, st, played, dur, rt)
+		passed, err := report(c, t, v, st, played, dur, rt, 0)
 		if err != nil {
 			return err
 		}
@@ -300,7 +343,7 @@ func playOne(c *Client, t Target, v VideoPoint, speed float64, tickSec float64, 
 		if st2, err := videoMeta(c, v); err == nil {
 			st = st2
 		}
-		if passed, err := report(c, t, v, st, dur*pct, dur, rt); err == nil && passed {
+		if passed, err := report(c, t, v, st, dur*pct, dur, rt, 0); err == nil && passed {
 			logOK("补报通过 %.0f%%", pct*100)
 			return nil
 		}
@@ -317,7 +360,7 @@ func playOne(c *Client, t Target, v VideoPoint, speed float64, tickSec float64, 
 			}
 			continue
 		}
-		if passed, err := report(c, t, v, st2, dur*0.97, dur, rt); err == nil && passed {
+		if passed, err := report(c, t, v, st2, dur*0.97, dur, rt, 0); err == nil && passed {
 			logOK("更换 token 后通过")
 			return nil
 		}
@@ -339,6 +382,7 @@ type playOpts struct {
 	ObjectID string
 	Dry      bool
 	Debug    bool
+	Fast     bool
 	ID       int
 }
 
@@ -348,6 +392,7 @@ func cmdPlay(args []string) error {
 	opts := playOpts{All: true, Tick: 10}
 	opts.Dry = hasFlag(args, "--dry")
 	opts.Debug = hasFlag(args, "--debug")
+	opts.Fast = hasFlag(args, "--fast")
 	debugReport = opts.Debug
 	opts.ID = intFlag(args, "--id", 0)
 	opts.Speed = floatFlag(args, "--speed", 0)
@@ -412,19 +457,23 @@ func cmdPlay(args []string) error {
 		}
 	}
 	logf("待处理 %d 个，合计 %.2f 小时", len(todo), float64(totalMin)/3600)
-	switch {
-	case limitedTodo == 0:
-		// 未指定 --speed 时说「按 N 倍推进」，不暗示用户传过参数
-		logOK("倍速：按 %g 倍推进", opts.Speed)
-	case limitedTodo == len(todo):
-		// 全部限速时不要提默认倍速，那组数字对这门课没有意义
-		if opts.SpeedSet {
-			logWarn("倍速：该课程限 1 倍速，--speed=%g 不生效", opts.Speed)
-		} else {
-			logWarn("倍速：该课程限 1 倍速")
+	if opts.Fast {
+		logOK("模式：快速（起点心跳 + 结束事件）")
+	} else {
+		switch {
+		case limitedTodo == 0:
+			// 未指定 --speed 时说「按 N 倍推进」，不暗示用户传过参数
+			logOK("倍速：按 %g 倍推进", opts.Speed)
+		case limitedTodo == len(todo):
+			// 全部限速时不要提默认倍速，那组数字对这门课没有意义
+			if opts.SpeedSet {
+				logWarn("倍速：该课程限 1 倍速，--speed=%g 不生效", opts.Speed)
+			} else {
+				logWarn("倍速：该课程限 1 倍速")
+			}
+		default:
+			logWarn("倍速：%d 个限 1 倍速，%d 个按 %g 倍推进", limitedTodo, len(todo)-limitedTodo, opts.Speed)
 		}
-	default:
-		logWarn("倍速：%d 个限 1 倍速，%d 个按 %g 倍推进", limitedTodo, len(todo)-limitedTodo, opts.Speed)
 	}
 	// 混合场景已在上一行说明各有多少个，不再补充 --speed 的适用范围
 
@@ -440,7 +489,7 @@ func cmdPlay(args []string) error {
 	}
 
 	handle := func(v VideoPoint) {
-		err := playOne(c, snap.Target, v, opts.Speed, opts.Tick, opts.Dry, opts.Debug)
+		err := playOne(c, snap.Target, v, opts.Speed, opts.Tick, opts.Dry, opts.Debug, opts.Fast)
 		if err != nil && !opts.Dry {
 			var nre *notReadyError
 			if errors.As(err, &nre) {
@@ -453,14 +502,14 @@ func cmdPlay(args []string) error {
 				// 用本地凭据重新登录一次后重试，避免整晚运行全部失败。
 				warn := fmt.Sprintf("处理未通过（%s），尝试自动重新登录后重试", truncate(err.Error(), 60))
 				if relogin.attempt(c, warn, "已重新登录，继续处理") {
-					err = playOne(c, snap.Target, v, opts.Speed, opts.Tick, opts.Dry, opts.Debug)
+					err = playOne(c, snap.Target, v, opts.Speed, opts.Tick, opts.Dry, opts.Debug, opts.Fast)
 				}
 			case playErrRetryable(err):
 				// 可能是瞬时抖动或 dtoken 失效，等待两秒后重试一次再决定是否记为失败
 				logWarn("失败：%v；两秒后重试一次", err)
 				sleepSec(2)
 				retried++
-				err = playOne(c, snap.Target, v, opts.Speed, opts.Tick, opts.Dry, opts.Debug)
+				err = playOne(c, snap.Target, v, opts.Speed, opts.Tick, opts.Dry, opts.Debug, opts.Fast)
 			}
 			// 重试或续登之后才遇到转码状态，同样排到队尾
 			if errors.As(err, &nre) {
