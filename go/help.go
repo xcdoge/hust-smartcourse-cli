@@ -220,7 +220,7 @@ var commandHelp = map[string]string{
   solve     调用 [llm] 配置的接口自动作答，写入 state/quiz/answers.json
   submit    按 answers.json 提交，仅处理未完成的测验
   peek      查看已有批阅结果，并把正确答案或判对的作答写入题库
-  bank      查看或清空题库缓存
+  bank      查看或清空题库缓存（按课程分组）
 
 选项:
   --id=N      临时切换到第 N 门课

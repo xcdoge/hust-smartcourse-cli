@@ -23,18 +23,64 @@ type BankEntry struct {
 
 type Bank map[string]BankEntry
 
-func bankPath() string { return statePath("qbank.json") }
+const bankStoreVersion = 2
 
-func loadBank() Bank {
-	b := Bank{}
-	_ = readJSON(bankPath(), &b)
-	if b == nil {
-		b = Bank{}
-	}
-	return b
+type BankCourse struct {
+	CourseName string `json:"courseName"`
+	Entries    Bank   `json:"entries"`
 }
 
-func saveBank(b Bank) error { return writeJSON(bankPath(), b) }
+type BankStore struct {
+	Version int                   `json:"version"`
+	Courses map[string]BankCourse `json:"courses"`
+}
+
+func bankPath() string { return statePath("qbank.json") }
+
+func newBankStore() BankStore {
+	return BankStore{Version: bankStoreVersion, Courses: map[string]BankCourse{}}
+}
+
+// loadBankStore 读取按 courseId 分组的题库；旧版平铺题库暂归入「未分类」。
+func loadBankStore() BankStore {
+	st := newBankStore()
+	_ = readJSON(bankPath(), &st)
+	if st.Courses == nil {
+		st.Courses = map[string]BankCourse{}
+	}
+	if len(st.Courses) == 0 {
+		var legacy Bank
+		if readJSON(bankPath(), &legacy) == nil && len(legacy) > 0 {
+			st.Courses[""] = BankCourse{CourseName: "未分类（旧版题库）", Entries: legacy}
+		}
+	}
+	st.Version = bankStoreVersion
+	return st
+}
+
+func saveBankStore(st BankStore) error {
+	st.Version = bankStoreVersion
+	if st.Courses == nil {
+		st.Courses = map[string]BankCourse{}
+	}
+	return writeJSON(bankPath(), st)
+}
+
+// ensureCourse 取某门课的题库；没有就创建，并同步课程名称。
+func (st *BankStore) ensureCourse(courseID, courseName string) Bank {
+	if st.Courses == nil {
+		st.Courses = map[string]BankCourse{}
+	}
+	c := st.Courses[courseID]
+	if courseName != "" {
+		c.CourseName = courseName
+	}
+	if c.Entries == nil {
+		c.Entries = Bank{}
+	}
+	st.Courses[courseID] = c
+	return c.Entries
+}
 
 // stemFingerprint 题干指纹：去空白、转小写后取 md5
 func stemFingerprint(stem string) string {
@@ -152,26 +198,56 @@ func storeAnswer(b Bank, q Question, kind string, ans any) bool {
 func cmdQuizBank(args []string) error {
 	clear := hasFlag(args, "--clear")
 	if clear {
-		if err := saveBank(Bank{}); err != nil {
+		if err := saveBankStore(newBankStore()); err != nil {
 			return err
 		}
 		outln("题库缓存已清空")
 		return nil
 	}
 
-	b := loadBank()
-	if len(b) == 0 {
+	st := loadBankStore()
+	total := 0
+	for _, c := range st.Courses {
+		total += len(c.Entries)
+	}
+	if total == 0 {
 		outln("题库为空，执行 quiz peek 可积累")
 		return nil
 	}
-	count := map[string]int{}
-	for _, e := range b {
-		count[e.Kind]++
+
+	ids := make([]string, 0, len(st.Courses))
+	for id := range st.Courses {
+		ids = append(ids, id)
 	}
-	outf("题库共 %d 题  %s", len(b), bankPath())
-	for _, k := range []string{"choice", "multi", "judge", "fill", "essay"} {
-		if n := count[k]; n > 0 {
-			fmt.Printf("%-7s %d\n", k, n)
+	sort.Slice(ids, func(i, j int) bool {
+		a, b := st.Courses[ids[i]], st.Courses[ids[j]]
+		if a.CourseName != b.CourseName {
+			return a.CourseName < b.CourseName
+		}
+		return ids[i] < ids[j]
+	})
+
+	outf("题库共 %d 题  %s", total, bankPath())
+	for _, id := range ids {
+		c := st.Courses[id]
+		count := map[string]int{}
+		for _, e := range c.Entries {
+			count[e.Kind]++
+		}
+		var kinds []string
+		for _, k := range []string{"choice", "multi", "judge", "fill", "essay"} {
+			if n := count[k]; n > 0 {
+				kinds = append(kinds, fmt.Sprintf("%s %d", k, n))
+			}
+		}
+		name := c.CourseName
+		if name == "" {
+			name = "未命名课程"
+		}
+		if id == "" {
+			outf("%s  %d 题  %s", name, len(c.Entries), strings.Join(kinds, "，"))
+		} else {
+			outf("%s  courseId=%s  %d 题  %s", name, id, len(c.Entries), strings.Join(kinds, "，"))
 		}
 	}
 	outln("清空: hsc quiz bank --clear    跳过缓存作答: hsc quiz solve --no-cache")

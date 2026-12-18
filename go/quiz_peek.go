@@ -162,19 +162,18 @@ func cmdQuizPeek(only int) error {
 		return err
 	}
 	t, terr := loadTarget()
-	if terr == nil {
-		if _, _, verr := verifySite(c, t); verr != nil {
-			return verr
-		}
+	if terr != nil {
+		return terr
+	}
+	if _, _, verr := verifySite(c, t); verr != nil {
+		return verr
 	}
 	if len(quizzes) == 0 {
-		if terr != nil {
-			return fmt.Errorf("没有可查看的测验，先执行 hsc quiz dump")
-		}
 		logf("检查已提交的测验")
 		return peekGradedFromScan(c, t, only)
 	}
-	bank := loadBank()
+	store := loadBankStore()
+	bank := store.ensureCourse(t.CourseID, t.Name)
 	updated := 0
 	found := false
 	for _, q := range quizzes {
@@ -199,20 +198,20 @@ func cmdQuizPeek(only int) error {
 	if only >= 0 && !found {
 		return fmt.Errorf("没有编号为 %d 的测验（共 %d 份）", only, len(quizzes))
 	}
-	return savePeekBank(bank, updated)
+	return savePeekBank(&store, t.CourseID, updated)
 }
 
-func savePeekBank(bank Bank, updated int) error {
+func savePeekBank(store *BankStore, courseID string, updated int) error {
 	if updated == 0 {
 		logf("未发现正确答案，题库未更新")
 		return nil
 	}
-	changed := bankChangedCount(loadBank(), bank)
+	changed := bankChangedCount(loadBankStore().Courses[courseID].Entries, store.Courses[courseID].Entries)
 	if changed == 0 {
 		logf("批阅页有 %d 题正确答案，题库无变化", updated)
 		return nil
 	}
-	if err := saveBank(bank); err != nil {
+	if err := saveBankStore(*store); err != nil {
 		return fmt.Errorf("题库保存失败：%w", err)
 	}
 	logf("已从批阅页更新题库 %d 题", changed)
@@ -242,7 +241,8 @@ func peekGradedFromScan(c *Client, t Target, only int) error {
 	if err != nil {
 		return err
 	}
-	bank := loadBank()
+	store := loadBankStore()
+	bank := store.ensureCourse(t.CourseID, t.Name)
 	updated := 0
 	graded := 0
 	found := false
@@ -299,5 +299,5 @@ func peekGradedFromScan(c *Client, t Target, only int) error {
 		logf("没有已批阅的测验")
 		return nil
 	}
-	return savePeekBank(bank, updated)
+	return savePeekBank(&store, t.CourseID, updated)
 }

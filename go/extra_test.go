@@ -442,6 +442,36 @@ func TestBankChangedCount(t *testing.T) {
 	}
 }
 
+func TestBankStoreByCourse(t *testing.T) {
+	old := stateDir
+	stateDir = t.TempDir()
+	t.Cleanup(func() { stateDir = old })
+
+	st := newBankStore()
+	a := st.ensureCourse("c1", "课程甲")
+	a["q1"] = BankEntry{Kind: "judge", Stem: "s1", Answer: "true", Source: "graded"}
+	b := st.ensureCourse("c2", "课程乙")
+	b["q2"] = BankEntry{Kind: "fill", Stem: "s2", Texts: []string{"x"}, Source: "graded"}
+	if err := saveBankStore(st); err != nil {
+		t.Fatal(err)
+	}
+	got := loadBankStore()
+	if got.Courses["c1"].CourseName != "课程甲" || len(got.Courses["c1"].Entries) != 1 {
+		t.Errorf("c1 课程分组不对: %+v", got.Courses["c1"])
+	}
+	if got.Courses["c2"].CourseName != "课程乙" || len(got.Courses["c2"].Entries) != 1 {
+		t.Errorf("c2 课程分组不对: %+v", got.Courses["c2"])
+	}
+
+	if err := writeJSON(bankPath(), Bank{"q9": {Kind: "judge", Stem: "s9", Answer: "true", Source: "graded"}}); err != nil {
+		t.Fatal(err)
+	}
+	legacy := loadBankStore()
+	if legacy.Courses[""].CourseName != "未分类（旧版题库）" || len(legacy.Courses[""].Entries) != 1 {
+		t.Errorf("旧版平铺题库应归入未分类: %+v", legacy.Courses)
+	}
+}
+
 func TestLoadTargetAndErrors(t *testing.T) {
 	old := stateDir
 	stateDir = t.TempDir()

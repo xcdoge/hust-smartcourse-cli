@@ -51,7 +51,10 @@ func cmdQuizSolve(args []string) error {
 	answers := map[string]map[string]Answer{}
 	_ = readJSON(statePath("answers.json"), &answers)
 
-	bank := loadBank()
+	bank := Bank{}
+	if target, ok := loadTargetIfExists(); ok {
+		bank = loadBankStore().Courses[target.CourseID].Entries
+	}
 
 	allowed := func(kind string) bool {
 		if len(typeFilter) > 0 {

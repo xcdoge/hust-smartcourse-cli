@@ -307,6 +307,7 @@ retries = 2
 （来源标记 `graded`），再次执行 `quiz solve` 时可复用它们，减少接口调用。
 若 `quizzes.json` 为空（例如所有测验已提交），会按 `scan.json` 重新定位已提交的测验。
 重复执行不会追加相同的题；题库已是最新时不会再次保存。
+`qbank.json` 按 `courseId` 分组并保存 `courseName`，`hsc quiz bank` 会按课程分别显示。
 选项类题目保存的是选项文本而不是字母，
 因此后台调整选项顺序也不会匹配错误。加 `--no-cache` 可跳过缓存重新提问，
 `hsc quiz bank --clear` 清空题库。

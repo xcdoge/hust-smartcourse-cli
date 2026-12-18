@@ -231,6 +231,8 @@ choice / multi / judge / fill / essay 五种。
 （防 qid 复用）和**选项文本**。复用时必须按文本反查当前字母，不能直接回放字母——
 老师可以开选项乱序，字母是位置标签。只在 `quiz peek` 从已批阅页面解析到正确答案后写入；
 solve、submit 阶段不写。条目带 `source: "graded"`，不是 `graded` 的旧缓存不采用。
+`qbank.json` 顶层是 `{"version":2,"courses":{courseId:{"courseName","entries":{qid: entry}}}}`，
+旧版平铺题库读入时归入 courseId 为空的「未分类（旧版题库）」。
 批阅页没有正确答案时，只认 `marking_dui`（完全正确）的该题作答；`marking_cuo` / `marking_bandui`
 不写入。`quizzes.json` 为空时，`quiz peek` 会按 `scan.json` 重新抓已提交测验的批阅页。
 （2026-12-18 实测：批阅页题干在 `div.qtContent`，`myAnswer` 文本带「我的答案：」前缀，
