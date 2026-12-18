@@ -247,7 +247,7 @@ func verifySite(c *Client, t Target) (chapters int, size int, err error) {
 		return 0, 0, err
 	}
 	if sessionExpired(finalURL) {
-		return 0, len(body), fmt.Errorf("会话已失效，先执行 hsc login")
+		return 0, len(body), errSessionExpired
 	}
 	return len(parseChapterIDs(string(body))), len(body), nil
 }

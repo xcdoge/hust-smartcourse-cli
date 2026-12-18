@@ -186,7 +186,7 @@ func cmdQuizPeek(only int) error {
 			return err
 		}
 		if sessionExpired(finalURL) {
-			return fmt.Errorf("会话已失效，先执行 hsc login")
+			return errSessionExpired
 		}
 		title := ""
 		if m := reTitlePage.FindStringSubmatch(string(body)); m != nil {
@@ -265,7 +265,7 @@ func peekGradedFromScan(c *Client, t Target, only int) error {
 			continue
 		}
 		if sessionExpired(finalURL) {
-			return fmt.Errorf("会话已失效，先执行 hsc login")
+			return errSessionExpired
 		}
 		title := ""
 		if m := reTitlePage.FindStringSubmatch(string(body)); m != nil {

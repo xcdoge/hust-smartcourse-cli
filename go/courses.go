@@ -41,7 +41,7 @@ func fetchCourseList(c *Client) ([]CourseItem, error) {
 	// 会话失效时会被重定向到登出页或统一认证，先判这一条，
 	// 否则页面里解析不到卡片，会被误报成「平台页面结构有变」
 	if sessionExpired(finalURL) {
-		return nil, fmt.Errorf("会话已失效，先执行 hsc login")
+		return nil, errSessionExpired
 	}
 	html := string(body)
 	if len(html) < 500 {

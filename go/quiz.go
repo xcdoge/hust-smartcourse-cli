@@ -305,7 +305,7 @@ func cmdQuizDump(only int) error {
 			continue
 		}
 		if sessionExpired(finalURL) {
-			return fmt.Errorf("会话已失效，先执行 hsc login")
+			return errSessionExpired
 		}
 		html := string(body)
 		title := ""
@@ -406,22 +406,6 @@ func answerAsString(a Answer) (string, []string) {
 
 // isLoginPageText 判断交卷返回的 HTML 是不是登录页。
 // 会话中途失效时平台不报错，而是把登录页当结果返回，只能依据标题识别。
-func isLoginPageText(html string) bool {
-	title := html
-	if m := reTitlePage.FindStringSubmatch(html); m != nil {
-		title = strings.TrimSpace(m[1])
-	}
-	if rs := []rune(title); len(rs) > 200 {
-		title = string(rs[:200])
-	}
-	for _, kw := range []string{"登录", "登陆", "统一身份认证", "认证"} {
-		if strings.Contains(title, kw) {
-			return true
-		}
-	}
-	return false
-}
-
 // buildAnswerForm 把一份测验的答案填进表单，返回表单与已填题数。
 // 隐藏域、answerwqbid 与每题答案都在这里处理；enc 由调用方在 validate 之后补上。
 func buildAnswerForm(q Quiz, ans map[string]Answer) (url.Values, int) {

@@ -44,6 +44,9 @@ func TestPlayErrRetryableNil(t *testing.T) {
 }
 
 func TestIsSessionLost(t *testing.T) {
+	if !isSessionLost(errSessionExpired) {
+		t.Error("errSessionExpired 必须能按类型识别为会话失效")
+	}
 	lost := []string{
 		"会话已失效，先执行 hsc login",
 		"未登录，请先执行 hsc login",

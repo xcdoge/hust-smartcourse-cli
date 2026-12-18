@@ -109,7 +109,7 @@ func fetchStudyInfos(c *Client) (map[string]StudyInfo, error) {
 		return nil, err
 	}
 	if sessionExpired(finalURL) {
-		return nil, fmt.Errorf("会话已失效，先执行 hsc login")
+		return nil, errSessionExpired
 	}
 	html := string(page)
 	sec := ""

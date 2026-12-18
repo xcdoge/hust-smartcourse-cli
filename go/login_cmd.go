@@ -82,14 +82,6 @@ func autoRelogin(c *Client) error {
 
 // isSessionLost 判断错误是否由会话失效引起，这类错误值得重新登录后再试。
 // 文案里只要提到「会话」或「登录」，就说明登录态本身有问题。
-func isSessionLost(err error) bool {
-	if err == nil {
-		return false
-	}
-	s := err.Error()
-	return strings.Contains(s, "会话") || strings.Contains(s, "登录")
-}
-
 // cmdLoginPw 账密登录（自动识别验证码 + 重试）
 func cmdLoginPw(args []string) error {
 	t, _ := loadTargetIfExists()

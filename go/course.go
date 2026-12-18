@@ -151,7 +151,7 @@ func fetchChapters(c *Client, t Target) ([]Chapter, string, error) {
 		return nil, "", err
 	}
 	if sessionExpired(finalURL) {
-		return nil, "", fmt.Errorf("会话已失效，先执行 hsc login")
+		return nil, "", errSessionExpired
 	}
 	html := string(body)
 	var out []Chapter

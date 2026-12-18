@@ -1,9 +1,14 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 )
+
+// errSessionExpired 是会话失效的统一错误。重登判断先认这个类型，不再依赖调用方
+// 把中文字符串原样传下去；isSessionLost 里的文字匹配只作为兼容兜底。
+var errSessionExpired = errors.New("会话已失效，先执行 hsc login")
 
 // sessionClient 建一个已加载登录态的客户端。绝大部分命令都从这两步开始。
 func sessionClient() (*Client, error) {
@@ -37,6 +42,34 @@ func loadSession(c *Client) error {
 func sessionExpired(finalURL string) bool {
 	for _, marker := range []string{"/logout", "passport", "pass.hust.edu.cn", "/cas/login"} {
 		if strings.Contains(finalURL, marker) {
+			return true
+		}
+	}
+	return false
+}
+
+func isSessionLost(err error) bool {
+	if err == nil {
+		return false
+	}
+	if errors.Is(err, errSessionExpired) {
+		return true
+	}
+	s := err.Error()
+	return strings.Contains(s, "会话") || strings.Contains(s, "登录")
+}
+
+// isLoginPageText 识别平台把请求转到登录页时返回的 HTML。
+func isLoginPageText(html string) bool {
+	title := html
+	if m := reTitlePage.FindStringSubmatch(html); m != nil {
+		title = strings.TrimSpace(m[1])
+	}
+	if rs := []rune(title); len(rs) > 200 {
+		title = string(rs[:200])
+	}
+	for _, kw := range []string{"登录", "登陆", "统一身份认证", "认证"} {
+		if strings.Contains(title, kw) {
 			return true
 		}
 	}
