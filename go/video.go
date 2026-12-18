@@ -286,7 +286,7 @@ func playOne(c *Client, t Target, v VideoPoint, speed float64, tickSec float64, 
 			progressLog(false, "%s %.0fs/%.0fs", progressBar(played, target, 24), played, dur)
 		}
 		if passed {
-			logOK("通过 %s %.0fs/%.0fs", progressBar(played, target, 24), played, dur)
+			logOK("已通过 %.1f%% %.0fs/%.0fs", played/target*100, played, dur)
 			return nil
 		}
 		if played >= target {
