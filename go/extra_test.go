@@ -396,6 +396,36 @@ func TestGradedAnswersFromCorrectMark(t *testing.T) {
 	}
 }
 
+func TestParseQuizMultiBlankGraded(t *testing.T) {
+	html := `<div class="TiMu" id="question676579">
+<div class="qtContent"><span class="newZy_TItle">【填空题】</span>把下面三句排序____、____、____。</div>
+<div class="myAnswer marBot16"><span class="answerFont fl">我的答案：</span><p class="clear"></p></div>
+<div class="myAllAnswerBx" id="qb676579">
+<div class="myAnswer marTop16">第一空：&nbsp;2</div>
+<div class="CorrectOrNot fl"><span class="marking_dui"></span></div>
+<div class="myAnswer marTop16">第二空：&nbsp;3</div>
+<div class="CorrectOrNot fl"><span class="marking_dui"></span></div>
+<div class="myAnswer marTop16">第三空：&nbsp;1</div>
+<div class="CorrectOrNot fl"><span class="marking_dui"></span></div>
+</div>
+</div>`
+	qs := parseQuiz(html)
+	if len(qs) != 1 {
+		t.Fatalf("parseQuiz = %d 题", len(qs))
+	}
+	q := qs[0]
+	if q.GradeMark != "dui" || q.QID != "676579" {
+		t.Fatalf("多空题解析不对: %+v", q)
+	}
+	b := Bank{}
+	if n := storeGradedAnswers(b, qs); n != 1 {
+		t.Fatalf("storeGradedAnswers = %d, want 1", n)
+	}
+	if got := b[q.QID].Texts; !reflect.DeepEqual(got, []string{"2", "3", "1"}) {
+		t.Errorf("应写入三个空: %#v", got)
+	}
+}
+
 func TestBankChangedCount(t *testing.T) {
 	before := Bank{"q1": {Kind: "judge", Stem: "x", Answer: "true", Source: "graded"}}
 	after := Bank{"q1": {Kind: "judge", Stem: "x", Answer: "true", Source: "graded"}}

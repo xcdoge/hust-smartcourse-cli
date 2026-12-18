@@ -161,11 +161,22 @@ func parseQuiz(html string) []Question {
 			}
 		}
 		blanks := len(reBlank.FindAllStringSubmatch(h, -1))
+		myAnswer := gradeAnswerText(h, reGradeMy)
+		correctAnswer := gradeAnswerText(h, reGradeRight)
+		if strings.Contains(typeLabel, "填空") {
+			// 多空题每个空各有一组 myAnswer，需要全部取到。
+			if v := gradeAnswerTexts(h, reGradeMy); len(v) > 0 {
+				myAnswer = strings.Join(v, " ")
+			}
+			if v := gradeAnswerTexts(h, reGradeRight); len(v) > 0 {
+				correctAnswer = strings.Join(v, " ")
+			}
+		}
 		out = append(out, Question{
 			QID: qid, QType: qtype, TypeLabel: typeLabel,
 			Stem: stem, Score: score, Options: opts, BlankCount: blanks,
-			MyAnswer:  gradeAnswerText(h, reGradeMy),
-			Correct:   gradeAnswerText(h, reGradeRight),
+			MyAnswer:  myAnswer,
+			Correct:   correctAnswer,
 			GotScore:  gradeAnswerText(h, reGradeScore),
 			GradeMark: gradeMarkText(h),
 		})

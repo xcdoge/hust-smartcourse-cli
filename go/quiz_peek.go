@@ -10,26 +10,45 @@ import (
 
 var reFillBlankLabel = regexp.MustCompile(`第\s*[0-9一二三四五六七八九十]+\s*空\s*[:：]?`)
 
-// gradeAnswerText 取批阅页中某类答案的文本，并去掉“正确答案：”前缀。
-func gradeAnswerText(block string, re *regexp.Regexp) string {
+// gradeAnswerTexts 取批阅页中某类答案的所有文本，并去掉“正确答案：”前缀。
+func gradeAnswerTexts(block string, re *regexp.Regexp) []string {
+	var out []string
 	for _, m := range re.FindAllStringSubmatch(block, -1) {
 		s := strings.TrimSpace(stripTags(m[1]))
 		for _, prefix := range []string{"正确答案：", "正确答案:", "我的答案：", "我的答案:"} {
 			s = strings.TrimSpace(strings.TrimPrefix(s, prefix))
 		}
 		if s != "" {
-			return s
+			out = append(out, s)
 		}
+	}
+	return out
+}
+
+// gradeAnswerText 取第一条非空答案文本。
+func gradeAnswerText(block string, re *regexp.Regexp) string {
+	if out := gradeAnswerTexts(block, re); len(out) > 0 {
+		return out[0]
 	}
 	return ""
 }
 
 // gradeMarkText 读取批阅页的判定图标（marking_dui=正确，marking_cuo=错误，marking_bandui=部分正确）。
 func gradeMarkText(block string) string {
-	if m := reGradeMark.FindStringSubmatch(block); m != nil {
-		return m[1]
+	ms := reGradeMark.FindAllStringSubmatch(block, -1)
+	if len(ms) == 0 {
+		return ""
 	}
-	return ""
+	mark := "dui"
+	for _, m := range ms {
+		if m[1] == "cuo" {
+			return "cuo"
+		}
+		if m[1] == "bandui" {
+			mark = "bandui"
+		}
+	}
+	return mark
 }
 
 // gradedFillValues 把批阅页的填空题答案拆成各空的值。
