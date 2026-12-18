@@ -294,6 +294,7 @@ func playOne(c *Client, t Target, v VideoPoint, speed float64, tickSec float64, 
 			sleepSec(tickSec)
 		}
 	}
+	logWarn("进度条已到末尾，平台尚未判定通过，正在补报确认…")
 	// 阶梯补报：95% → 98%，每次换新 dtoken
 	for i, pct := range []float64{0.95, 0.96, 0.97, 0.98} {
 		if st2, err := videoMeta(c, v); err == nil {
