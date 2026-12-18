@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"reflect"
 	"regexp"
 	"sort"
 	"strings"
@@ -183,15 +184,36 @@ func cmdQuizPeek(only int) error {
 }
 
 func savePeekBank(bank Bank, updated int) error {
-	if updated > 0 {
-		if err := saveBank(bank); err != nil {
-			return fmt.Errorf("题库保存失败：%w", err)
-		}
-		logf("已从批阅页写入题库 %d 题", updated)
-	} else {
+	if updated == 0 {
 		logf("未发现正确答案，题库未更新")
+		return nil
 	}
+	changed := bankChangedCount(loadBank(), bank)
+	if changed == 0 {
+		logf("批阅页有 %d 题正确答案，题库无变化", updated)
+		return nil
+	}
+	if err := saveBank(bank); err != nil {
+		return fmt.Errorf("题库保存失败：%w", err)
+	}
+	logf("已从批阅页更新题库 %d 题", changed)
 	return nil
+}
+
+// bankChangedCount 统计新旧题库之间新增或发生变化的条目数。
+func bankChangedCount(before, after Bank) int {
+	n := 0
+	for k, v := range after {
+		if old, ok := before[k]; !ok || !reflect.DeepEqual(old, v) {
+			n++
+		}
+	}
+	for k := range before {
+		if _, ok := after[k]; !ok {
+			n++
+		}
+	}
+	return n
 }
 
 // peekGradedFromScan 在 quizzes.json 为空时，用 scan.json 重新定位已提交的测验，

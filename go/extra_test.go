@@ -396,6 +396,22 @@ func TestGradedAnswersFromCorrectMark(t *testing.T) {
 	}
 }
 
+func TestBankChangedCount(t *testing.T) {
+	before := Bank{"q1": {Kind: "judge", Stem: "x", Answer: "true", Source: "graded"}}
+	after := Bank{"q1": {Kind: "judge", Stem: "x", Answer: "true", Source: "graded"}}
+	if n := bankChangedCount(before, after); n != 0 {
+		t.Errorf("内容相同应统计为 0，实际 %d", n)
+	}
+	after["q1"] = BankEntry{Kind: "judge", Stem: "x", Answer: "false", Source: "graded"}
+	if n := bankChangedCount(before, after); n != 1 {
+		t.Errorf("内容变化应统计为 1，实际 %d", n)
+	}
+	after = Bank{"q1": before["q1"], "q2": {Kind: "fill", Stem: "y", Texts: []string{"a"}, Source: "graded"}}
+	if n := bankChangedCount(before, after); n != 1 {
+		t.Errorf("新增应统计为 1，实际 %d", n)
+	}
+}
+
 func TestLoadTargetAndErrors(t *testing.T) {
 	old := stateDir
 	stateDir = t.TempDir()
