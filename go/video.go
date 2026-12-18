@@ -270,7 +270,9 @@ func playOne(c *Client, t Target, v VideoPoint, speed float64, tickSec float64, 
 	}
 	lastMark := int(playTimeSeconds(v) / target * 10)
 	progressLog(false, "%s %.0fs/%.0fs", progressBar(played, target, 24), played, dur)
-	for attempt := 0; attempt < 400; attempt++ {
+	// 不设固定次数上限：tick 很小时 400 次可能连目标时长都走不完。
+	// step>0 且 played 单调增长到 target 就会 break。
+	for {
 		played = math.Min(played+step, target)
 		passed, err := report(c, t, v, st, played, dur, rt)
 		if err != nil {
@@ -290,9 +292,7 @@ func playOne(c *Client, t Target, v VideoPoint, speed float64, tickSec float64, 
 		if played >= target {
 			break
 		}
-		if attempt < 399 {
-			sleepSec(tickSec)
-		}
+		sleepSec(tickSec)
 	}
 	logWarn("已到判过点（时长前 2 秒），平台尚未判定通过，正在补报确认…")
 	// 阶梯补报：95% → 98%，每次换新 dtoken
