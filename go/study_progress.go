@@ -83,7 +83,7 @@ func parseStudyCourseList(html string) []studyCourseItem {
 func fetchStudyProgress(c *Client, it studyCourseItem) (int, bool) {
 	u := fmt.Sprintf("%s/fyportal-smartcourse/fyportal/wfw/courselist/getstudyprogress?personId=%s&classId=%s&courseId=%s&ckenc=%s",
 		smartOrigin, url.QueryEscape(it.PersonID), url.QueryEscape(it.ClazzID), url.QueryEscape(it.CourseID), url.QueryEscape(it.CKEnc))
-	_, _, body, err := c.Follow(u, map[string]string{
+	body, err := followChecked(c, u, map[string]string{
 		"Referer":          smartOrigin + "/fyportal-smartcourse/wfw/courselist/course3",
 		"X-Requested-With": "XMLHttpRequest",
 	})
@@ -123,7 +123,7 @@ func fetchStudyInfos(c *Client) (map[string]StudyInfo, error) {
 
 	u := fmt.Sprintf("%s/fyportal-smartcourse/fyportal/wfw/courselist/getStudyCourse?searchKcxzid=&moreplat=0&sectionId=%s&semesterNum=%s&coursesource=0&coursename=&searchkkstatus=0&belongSchoolId=0&labelid=0",
 		smartOrigin, url.QueryEscape(sec), url.QueryEscape(sem))
-	_, _, body, err := c.Follow(u, map[string]string{
+	body, err := followChecked(c, u, map[string]string{
 		"Referer":          pageURL,
 		"X-Requested-With": "XMLHttpRequest",
 	})

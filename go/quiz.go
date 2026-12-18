@@ -237,7 +237,7 @@ func ktokenOf(c *Client, t Target, chapterID string, page int) string {
 func utEncOf(c *Client, t Target, firstChapter string) string {
 	u := fmt.Sprintf("%s/mycourse/studentstudy?chapterId=%s&courseId=%s&clazzid=%s&cpi=%s&enc=%s&mooc2=1&hidetype=0",
 		smartOrigin, firstChapter, t.CourseID, t.ClazzID, t.CPI, t.Enc)
-	_, _, body, err := c.Follow(u, nil)
+	body, err := followChecked(c, u, nil)
 	if err != nil {
 		return ""
 	}

@@ -56,7 +56,7 @@ func videoNotReady(status string) bool {
 // videoMeta 取视频状态（dtoken / reportUrl / duration）
 func videoMeta(c *Client, v VideoPoint) (*videoStatus, error) {
 	u := fmt.Sprintf("%s/ananas/status/%s?k=1731&flag=normal&ro=0", smartOrigin, v.ObjectID)
-	_, _, body, err := c.Follow(u, nil)
+	body, err := followChecked(c, u, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -154,7 +154,7 @@ func report(c *Client, t Target, v VideoPoint, st *videoStatus, playingTime, cli
 		return false, fmt.Errorf("未获取到 reportUrl（status 与 mArg.defaults 均为空），请重新执行 hsc play --objectid=<id>")
 	}
 	u := base + "/" + st.DToken + "?" + q
-	_, _, body, err := c.Follow(u, map[string]string{
+	body, err := followChecked(c, u, map[string]string{
 		"Referer":          smartOrigin + "/ananas/modules/video/index.html",
 		"X-Requested-With": "XMLHttpRequest",
 	})

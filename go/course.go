@@ -162,7 +162,7 @@ func fetchChapters(c *Client, t Target) ([]Chapter, string, error) {
 func fetchCards(c *Client, t Target, knowledgeID string, num int) (*mArg, error) {
 	u := fmt.Sprintf("%s/mooc-ans/knowledge/cards?clazzid=%s&courseid=%s&knowledgeid=%s&num=%d&ut=s&cpi=%s&v=2025-0424-1038-4&mooc2=1&isMicroCourse=false&editorPreview=0&crossId=",
 		smartOrigin, t.ClazzID, t.CourseID, knowledgeID, num, t.CPI)
-	_, _, body, err := c.Follow(u, nil)
+	body, err := followChecked(c, u, nil)
 	if err != nil {
 		return nil, err
 	}

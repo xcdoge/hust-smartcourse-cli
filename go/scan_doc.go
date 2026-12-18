@@ -353,7 +353,7 @@ func cmdDoc(args []string) error {
 		}
 		u := fmt.Sprintf("%s/mooc-ans/job/document?jobid=%s&knowledgeid=%s&courseid=%s&clazzid=%s&jtoken=%s&checkMicroTopic=true&microTopicId=&courseEngineInfo=false",
 			smartOrigin, r.JobID, r.Chapter, t.CourseID, t.ClazzID, r.JToken)
-		_, _, body, err := c.Follow(u, map[string]string{
+		body, err := followChecked(c, u, map[string]string{
 			"X-Requested-With": "XMLHttpRequest",
 			"Referer":          smartOrigin + "/ananas/modules/doc/index.html",
 		})
@@ -369,7 +369,7 @@ func cmdDoc(args []string) error {
 			logDim("%s  此前已完成", truncate(r.Title, 40))
 		default:
 			failed++
-			if isLoginPageText(msg) {
+			if isLoginPageText(msg) || errors.Is(err, errSessionExpired) {
 				// 会话失效时平台返回登录页，看起来像普通失败
 				needRelogin = true
 			}
