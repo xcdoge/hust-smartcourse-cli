@@ -9,7 +9,6 @@ func TestPlayErrRetryableFatal(t *testing.T) {
 	// 这几类重试也不会变好
 	fatal := []string{
 		"会话已失效，先执行 hsc login",
-		"会话无效（被重定向到 x），请重新执行 hsc login",
 		"登录态缺少 _uid，请重新执行 hsc login",
 		"未获取到 reportUrl（status 与 mArg.defaults 均为空），请重新执行 hsc play --objectid=<id>",
 		"章节 123 中未找到 objectId=abc",
@@ -47,7 +46,6 @@ func TestPlayErrRetryableNil(t *testing.T) {
 func TestIsSessionLost(t *testing.T) {
 	lost := []string{
 		"会话已失效，先执行 hsc login",
-		"会话无效（被重定向到 x），请重新执行 hsc login",
 		"未登录，请先执行 hsc login",
 		"登录态损坏，请重新执行 hsc login",
 	}

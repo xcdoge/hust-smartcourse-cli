@@ -17,7 +17,6 @@
 | `未登录，请先执行 hsc login` | `state/auth/cookies.json` 不存在或为空 | 执行 `hsc login` |
 | `会话已失效，先执行 hsc login` | cookie 过期，请求被导向登录页 | 重新登录，进度不会丢失 |
 | `登录态损坏，请重新执行 hsc login` | cookie 文件损坏 | 删除 `state/auth/cookies.json` 后重新登录 |
-| `会话无效（被重定向到 X），请重新执行 hsc login` | 请求被转到登出页或统一认证 | 重新登录 |
 | `扫码等待超过 3 分钟，请重新执行 hsc login --qr` | 二维码超时 | 重新执行并扫码 |
 | `终端疑似发生变化，平台要求动态验证码（验证码已发送）` | 更换了设备或网络，平台要求二次验证 | 执行 `hsc login --pw --phone-code=xxxxxx` 提交手机收到的验证码 |
 | `验证码多次未通过，可手动指定` | 自动识别连续失败 | 打开 `state/auth/login-captcha.gif` 后加 `--manual --code=XXXX` |

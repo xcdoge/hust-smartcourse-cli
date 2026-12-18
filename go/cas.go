@@ -247,7 +247,7 @@ func verifySite(c *Client, t Target) (chapters int, size int, err error) {
 		return 0, 0, err
 	}
 	if sessionExpired(finalURL) {
-		return 0, len(body), fmt.Errorf("会话无效（被重定向到 %s），请重新执行 hsc login", truncate(finalURL, 80))
+		return 0, len(body), fmt.Errorf("会话已失效，先执行 hsc login")
 	}
 	return len(parseChapterIDs(string(body))), len(body), nil
 }
