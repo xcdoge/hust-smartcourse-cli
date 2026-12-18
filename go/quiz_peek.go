@@ -174,7 +174,7 @@ func cmdQuizPeek(only int) error {
 			title = m[1]
 		}
 		updated += storeGradedAnswers(bank, parseQuiz(string(body)))
-		fmt.Printf("[%d] %s | %s | %d 字节\n", q.Index, q.Title, title, len(body))
+		logf("[%d] %s | %s | %d 字节", q.Index, q.Title, title, len(body))
 	}
 	if only >= 0 && !found {
 		return fmt.Errorf("没有编号为 %d 的测验（共 %d 份）", only, len(quizzes))
@@ -238,7 +238,7 @@ func peekGradedFromScan(c *Client, t Target, only int) error {
 			}
 			found = true
 			updated += storeGradedAnswers(bank, parseQuiz(string(body)))
-			fmt.Printf("[%d] %s | %s | %d 字节\n", idx, r.Title, title, len(body))
+			logf("[%d] %s | %s | %d 字节", idx, r.Title, title, len(body))
 			continue
 		}
 		if strings.Contains(title, "查看作业") {
