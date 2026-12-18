@@ -624,6 +624,50 @@ func TestWriteCourseSelectionClearsOldQuizState(t *testing.T) {
 	}
 }
 
+func TestCommitAccountSessionClearsStateAndBindsCredential(t *testing.T) {
+	old := stateDir
+	stateDir = t.TempDir()
+	t.Cleanup(func() { stateDir = old })
+	if err := ensureStateDirs(); err != nil {
+		t.Fatal(err)
+	}
+	if err := saveCreds("U202600003", "secret"); err != nil {
+		t.Fatal(err)
+	}
+	for _, n := range []string{"target.json", "quizzes.json", "qbank.json"} {
+		if err := writeJSON(statePath(n), map[string]string{"x": "1"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	j := NewJar()
+	j.Restore(map[string]map[string]string{
+		"hust.edu.cn": {"_uid": "111", "uname": "U202600003"},
+	})
+	if !commitAccountSession(j, "222") {
+		t.Error("换号应返回 changed=true")
+	}
+	if fileExists(statePath("target.json")) || fileExists(statePath("quizzes.json")) {
+		t.Error("换号后账号绑定的课程状态应被清除")
+	}
+	if !fileExists(statePath("qbank.json")) {
+		t.Error("qbank 不应被清除")
+	}
+	var a accountState
+	if err := readJSON(statePath("account.json"), &a); err != nil {
+		t.Fatal(err)
+	}
+	if a.UID != "111" || a.Username != "U202600003" {
+		t.Errorf("account.json 未记录新账号: %+v", a)
+	}
+	var cf credFile
+	if err := readJSON(statePath(encCredFile), &cf); err != nil {
+		t.Fatal(err)
+	}
+	if cf.UID != "111" {
+		t.Errorf("登录成功后凭据应绑定到 UID，实际 %q", cf.UID)
+	}
+}
+
 func TestStemHashIgnoresScore(t *testing.T) {
 	scored := parseQuiz(quizHTMLOneChoice)[0]
 	plain := parseQuiz(strings.Replace(quizHTMLOneChoice, "（2分）", "", 1))[0]

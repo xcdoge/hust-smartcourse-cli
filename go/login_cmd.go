@@ -30,14 +30,9 @@ func finishLogin(c *Client, t Target) error {
 	if err := c.Jar.Save(); err != nil {
 		return err
 	}
-	newUID := c.Jar.UID()
-	if accountChanged(oldUID, newUID) {
-		clearCourseSelection()
+	if changed := commitAccountSession(c.Jar, oldUID); changed {
 		t = Target{}
 	}
-	username := cookieUsername(c.Jar)
-	rememberAccount(newUID, username)
-	bindCredentialAccount(newUID, username)
 	outf("登录成功，cookie 已写入 %s", statePath("cookies.json"))
 
 	// 没有课程配置时，登录到此为止（选课是下一步的事）

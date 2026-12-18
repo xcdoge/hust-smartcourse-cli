@@ -71,10 +71,7 @@ func cmdImport(args []string) error {
 	if err := jar.SaveAs("cookies.json"); err != nil {
 		return fmt.Errorf("写入 state/auth/cookies.json 失败：%w", err)
 	}
-	if accountChanged(oldUID, jar.UID()) {
-		clearCourseSelection()
-	}
-	rememberAccount(jar.UID(), cookieUsername(jar))
+	commitAccountSession(jar, oldUID)
 	total := 0
 	var hosts []string
 	for host, kv := range data {

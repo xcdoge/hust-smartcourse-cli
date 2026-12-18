@@ -39,6 +39,21 @@ func rememberAccount(uid, username string) {
 	_ = writeJSON(statePath("account.json"), a)
 }
 
+// commitAccountSession 在一个新登录态已经写入 cookie jar 后，统一处理账号身份：
+// 换号时清账号绑定状态，记录 UID/账号名，并把可用凭据绑定到 UID。
+// 账密/扫码 login 与 cookie import 都走这里，避免某个入口漏掉收尾步骤。
+func commitAccountSession(j *Jar, oldUID string) bool {
+	newUID := j.UID()
+	changed := accountChanged(oldUID, newUID)
+	if changed {
+		clearCourseSelection()
+	}
+	username := cookieUsername(j)
+	rememberAccount(newUID, username)
+	bindCredentialAccount(newUID, username)
+	return changed
+}
+
 // currentAccountUsername 取当前账号名；优先用登录时记下的值，旧状态退回 cookie 的 uname。
 func currentAccountUsername() string {
 	var a accountState

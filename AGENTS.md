@@ -216,6 +216,8 @@ Node 版已冻结，以下涉及 `src/` 的说明只作背景参考，改代码�
 成功会给 `cred.enc.json` 写入 `uid` 绑定，有绑定时以 UID 为准（旧文件退回用户名比对，
 需扫码或 `hsc cred save` 更新凭据）。`loadSession` 每次载入会话都按 cookie 的 `_uid`
 对账 `account.json`，不一致就清理账号绑定状态（兜底所有登录/导入入口）。
+登录/import 成功后的账号收尾统一走 `commitAccountSession`（换号清状态、写 uid/username、绑定凭据），
+不要在一个入口单独补步骤。
 `play`/`doc`/`quiz submit` 的自动续登统一用 `reloginState`（预算一次、失败后本次运行停止），
 不要在各流程自行维护重登计数和失败布尔值。
 会话失效判定统一在 `go/session.go`：`sessionExpired` 判跳转 URL，`errSessionExpired` 是统一错误，
