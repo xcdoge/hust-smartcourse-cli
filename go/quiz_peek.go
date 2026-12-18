@@ -13,11 +13,20 @@ var reFillBlankLabel = regexp.MustCompile(`第\s*[0-9一二三四五六七八九
 func gradeAnswerText(block string, re *regexp.Regexp) string {
 	for _, m := range re.FindAllStringSubmatch(block, -1) {
 		s := strings.TrimSpace(stripTags(m[1]))
-		s = strings.TrimSpace(strings.TrimPrefix(s, "正确答案："))
-		s = strings.TrimSpace(strings.TrimPrefix(s, "正确答案:"))
+		for _, prefix := range []string{"正确答案：", "正确答案:", "我的答案：", "我的答案:"} {
+			s = strings.TrimSpace(strings.TrimPrefix(s, prefix))
+		}
 		if s != "" {
 			return s
 		}
+	}
+	return ""
+}
+
+// gradeMarkText 读取批阅页的判定图标（marking_dui=正确，marking_cuo=错误，marking_bandui=部分正确）。
+func gradeMarkText(block string) string {
+	if m := reGradeMark.FindStringSubmatch(block); m != nil {
+		return m[1]
 	}
 	return ""
 }
@@ -99,10 +108,18 @@ func gradedAnswerValue(q Question, correct string) (any, bool) {
 func storeGradedAnswers(b Bank, qs []Question) int {
 	n := 0
 	for _, q := range qs {
-		if q.QID == "" || strings.TrimSpace(q.Correct) == "" {
+		if q.QID == "" {
 			continue
 		}
-		val, ok := gradedAnswerValue(q, q.Correct)
+		correct := strings.TrimSpace(q.Correct)
+		if correct == "" && q.GradeMark == "dui" {
+			// 页面不展示正确答案时，只有平台判定完全正确的作答才可入库。
+			correct = strings.TrimSpace(q.MyAnswer)
+		}
+		if correct == "" {
+			continue
+		}
+		val, ok := gradedAnswerValue(q, correct)
 		if !ok {
 			continue
 		}
@@ -124,13 +141,18 @@ func cmdQuizPeek(only int) error {
 	if err != nil {
 		return err
 	}
-	if t, terr := loadTarget(); terr == nil {
+	t, terr := loadTarget()
+	if terr == nil {
 		if _, _, verr := verifySite(c, t); verr != nil {
 			return verr
 		}
 	}
 	if len(quizzes) == 0 {
-		return fmt.Errorf("没有可查看的测验，先执行 hsc quiz dump")
+		if terr != nil {
+			return fmt.Errorf("没有可查看的测验，先执行 hsc quiz dump")
+		}
+		logf("没有未完成测验快照，重新检查已提交的测验")
+		return peekGradedFromScan(c, t, only)
 	}
 	bank := loadBank()
 	updated := 0
@@ -157,6 +179,10 @@ func cmdQuizPeek(only int) error {
 	if only >= 0 && !found {
 		return fmt.Errorf("没有编号为 %d 的测验（共 %d 份），先执行 hsc quiz dump 查看列表", only, len(quizzes))
 	}
+	return savePeekBank(bank, updated)
+}
+
+func savePeekBank(bank Bank, updated int) error {
 	if updated > 0 {
 		if err := saveBank(bank); err != nil {
 			return fmt.Errorf("题库保存失败：%w", err)
@@ -166,4 +192,71 @@ func cmdQuizPeek(only int) error {
 		logf("本次批阅页没有可用的正确答案，题库未更新")
 	}
 	return nil
+}
+
+// peekGradedFromScan 在 quizzes.json 为空时，用 scan.json 重新定位已提交的测验，
+// 只读取已批阅页面并从中提取正确答案。
+func peekGradedFromScan(c *Client, t Target, only int) error {
+	res, err := loadScanFor(t)
+	if err != nil {
+		return err
+	}
+	bank := loadBank()
+	updated := 0
+	graded := 0
+	found := false
+	seen := map[string]bool{}
+	ut := ""
+	for _, r := range res.Rows {
+		if r.WorkID == "" || seen[r.WorkID] {
+			continue
+		}
+		seen[r.WorkID] = true
+		if ut == "" {
+			ut = utEncOf(c, t, r.Chapter)
+		}
+		kt := ktokenOf(c, t, r.Chapter, r.Page)
+		w := WorkPoint{ChapterID: r.Chapter, Title: r.Title, WorkID: r.WorkID, JobID: r.JobID, Enc: r.Enc}
+		pageURL := workPageURL(t, w, kt, ut)
+		_, finalURL, body, err := c.Follow(pageURL, browserHeaders)
+		if err != nil {
+			logf("抓取失败 %s：%v", truncate(r.Title, 20), err)
+			continue
+		}
+		if sessionExpired(finalURL) {
+			return fmt.Errorf("会话已失效，先执行 hsc login")
+		}
+		title := ""
+		if m := reTitlePage.FindStringSubmatch(string(body)); m != nil {
+			title = m[1]
+		}
+		if strings.Contains(title, "已批阅") {
+			idx := graded
+			graded++
+			if only >= 0 && idx != only {
+				continue
+			}
+			found = true
+			updated += storeGradedAnswers(bank, parseQuiz(string(body)))
+			fmt.Printf("[%d] %s | %s | %d 字节\n", idx, r.Title, title, len(body))
+			continue
+		}
+		if strings.Contains(title, "查看作业") {
+			logDim("跳过（已提交，尚未批阅） %s", truncate(r.Title, 24))
+			continue
+		}
+		if strings.TrimSpace(title) == "500" || len(body) < 3000 {
+			logf("跳过（平台返回错误页，标题 %s，%d 字节） %s", firstNonEmpty(title, "空"), len(body), truncate(r.Title, 20))
+			continue
+		}
+		logDim("跳过（未提交） %s", truncate(r.Title, 24))
+	}
+	if only >= 0 && !found {
+		return fmt.Errorf("没有编号为 %d 的已批阅测验（共 %d 份），去掉 --only 重新执行 hsc quiz peek 查看", only, graded)
+	}
+	if graded == 0 {
+		logf("没有已批阅的测验，待平台批阅后再执行 hsc quiz peek")
+		return nil
+	}
+	return savePeekBank(bank, updated)
 }

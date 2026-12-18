@@ -345,13 +345,14 @@ func TestGradedAnswerConversions(t *testing.T) {
 
 func TestParseQuizGradedPage(t *testing.T) {
 	html := `<div class="TiMu" data="676236" id="question676236">
-<div class="Zy_TItle"><span class="newZy_TItle">【单选题】</span>Which ch sounds different?（2.5分）</div>
+<div class="Zy_TItle"><div class="fontLabel qtContent"><span class="newZy_TItle">【单选题】</span>Which ch sounds different?（2.5分）</div></div>
 <ul class="Zy_ulTop">
 <li><span name="answer1" data="A">A</span><a>interchange</a></li>
 <li><span name="answer1" data="B">B</span><a>scheme</a></li>
 </ul>
 <div class="myAnswer"><div class="answerCon">A</div></div>
 <div class="correctAnswer"><div class="answerCon">A</div></div>
+<div class="CorrectOrNot fl"><span class="marking_dui"></span></div>
 <div class="newAnswerScore"><span class="scoreNum">2.5</span></div>
 </div>`
 	qs := parseQuiz(html)
@@ -359,8 +360,11 @@ func TestParseQuizGradedPage(t *testing.T) {
 		t.Fatalf("parseQuiz = %d 题", len(qs))
 	}
 	q := qs[0]
-	if q.QID != "676236" || q.MyAnswer != "A" || q.Correct != "A" || q.GotScore != "2.5" {
+	if q.QID != "676236" || q.MyAnswer != "A" || q.Correct != "A" || q.GotScore != "2.5" || q.GradeMark != "dui" {
 		t.Errorf("批阅字段解析不对: %+v", q)
+	}
+	if !strings.HasPrefix(q.Stem, "Which ch sounds different?") || strings.Contains(q.Stem, "我的答案") {
+		t.Errorf("题干应只取 qtContent: %q", q.Stem)
 	}
 	b := Bank{}
 	if _, ok := answerFromBank(b, q, "choice"); ok {
@@ -371,6 +375,24 @@ func TestParseQuizGradedPage(t *testing.T) {
 	}
 	if got, ok := answerFromBank(b, q, "choice"); !ok || got != "A" {
 		t.Errorf("批阅页答案写入后应命中: %v, %v", got, ok)
+	}
+}
+
+func TestGradedAnswersFromCorrectMark(t *testing.T) {
+	b := Bank{}
+	q := Question{QID: "q4", TypeLabel: "判断题", Stem: "判断正确才入库", MyAnswer: "对", GradeMark: "dui"}
+	if n := storeGradedAnswers(b, []Question{q}); n != 1 {
+		t.Fatalf("标记正确时应写入 1 题，实际 %d", n)
+	}
+	if e := b[q.QID]; e.Source != "graded" || e.Answer != "true" {
+		t.Errorf("写入的答案不对: %+v", e)
+	}
+	for _, mark := range []string{"cuo", "bandui", ""} {
+		b = Bank{}
+		q.GradeMark = mark
+		if n := storeGradedAnswers(b, []Question{q}); n != 0 || len(b) != 0 {
+			t.Errorf("gradeMark=%q 不应写入，实际 n=%d len=%d", mark, n, len(b))
+		}
 	}
 }
 

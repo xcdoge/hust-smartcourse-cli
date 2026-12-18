@@ -28,6 +28,7 @@ type Question struct {
 	MyAnswer   string   `json:"myAnswer,omitempty"`
 	Correct    string   `json:"correctAnswer,omitempty"`
 	GotScore   string   `json:"gotScore,omitempty"`
+	GradeMark  string   `json:"gradeMark,omitempty"`
 }
 
 type Quiz struct {
@@ -48,6 +49,7 @@ var (
 	reQBlocks    = regexp.MustCompile(`<div[^>]*class="singleQuesId"[^>]*id="question(\d+)"`)
 	reTiMu       = regexp.MustCompile(`<div[^>]*class="[^"]*TiMu[^"]*"`)
 	reTitle      = regexp.MustCompile(`(?s)<div[^>]*class="newZy_TItle"[^>]*>(.*?)</div>`)
+	reQTContent  = regexp.MustCompile(`(?s)<div[^>]*class="[^"]*\bqtContent\b[^"]*"[^>]*>(.*?)</div>`)
 	reTypeTag    = regexp.MustCompile(`【([^】]+)】`)
 	reScore      = regexp.MustCompile(`（\s*([\d.]+)\s*分\s*）`)
 	reOption     = regexp.MustCompile(`(?s)<span[^>]*name="answer(check)?(\d+)"[^>]*data="([^"]*)"[^>]*>.*?</span>.*?<a[^>]*>(.*?)</a>`)
@@ -67,6 +69,7 @@ var (
 	reGradeRight = regexp.MustCompile(`(?s)<div[^>]*class="[^"]*\bcorrectAnswer\b[^"]*"[^>]*>(.*?)</div>`)
 	reGradeScore = regexp.MustCompile(`(?s)<span[^>]*class="[^"]*\bscoreNum\b[^"]*"[^>]*>(.*?)</span>`)
 	reQuestionID = regexp.MustCompile(`\bid="question(\d+)"`)
+	reGradeMark  = regexp.MustCompile(`class="[^"]*\bmarking_(dui|cuo|bandui)\b[^"]*"`)
 )
 
 func stripTags(s string) string {
@@ -108,7 +111,9 @@ func parseQuiz(html string) []Question {
 	for _, b := range blocks {
 		h := b.html
 		titleHTML := ""
-		if m := reTitle.FindStringSubmatch(h); m != nil {
+		if m := reQTContent.FindStringSubmatch(h); m != nil {
+			titleHTML = m[1]
+		} else if m := reTitle.FindStringSubmatch(h); m != nil {
 			titleHTML = m[1]
 		} else if rs := []rune(h); len(rs) > 800 {
 			titleHTML = string(rs[:800])
@@ -159,9 +164,10 @@ func parseQuiz(html string) []Question {
 		out = append(out, Question{
 			QID: qid, QType: qtype, TypeLabel: typeLabel,
 			Stem: stem, Score: score, Options: opts, BlankCount: blanks,
-			MyAnswer: gradeAnswerText(h, reGradeMy),
-			Correct:  gradeAnswerText(h, reGradeRight),
-			GotScore: gradeAnswerText(h, reGradeScore),
+			MyAnswer:  gradeAnswerText(h, reGradeMy),
+			Correct:   gradeAnswerText(h, reGradeRight),
+			GotScore:  gradeAnswerText(h, reGradeScore),
+			GradeMark: gradeMarkText(h),
 		})
 	}
 	return out
@@ -273,12 +279,16 @@ func cmdQuizDump(only int) error {
 		}
 		html := string(body)
 		title := ""
-		if m := regexp.MustCompile(`<title>([^<]*)</title>`).FindStringSubmatch(html); m != nil {
+		if m := reTitlePage.FindStringSubmatch(html); m != nil {
 			title = m[1]
 		}
 		// 平台对不同状态返回不同标题：查看作业=已提交，500=服务端异常
-		if strings.Contains(title, "已批阅") || strings.Contains(title, "查看作业") {
-			logDim("跳过（已提交） %s", truncate(r.Title, 24))
+		if strings.Contains(title, "已批阅") {
+			logDim("跳过（已批阅，可用 quiz peek 查看） %s", truncate(r.Title, 24))
+			continue
+		}
+		if strings.Contains(title, "查看作业") {
+			logDim("跳过（已提交，尚未批阅） %s", truncate(r.Title, 24))
 			continue
 		}
 		if strings.TrimSpace(title) == "500" || len(html) < 3000 {

@@ -302,9 +302,11 @@ retries = 2
 兼容 OpenAI 格式的服务均可使用。`hsc config` 查看当前值，`api_key` 以 * 代替。
 
 `quiz solve` 只把答案写入 `state/quiz/answers.json`，`quiz submit` 也不会写题库。平台批阅后，
-执行 `quiz peek`；若批阅页给出了正确答案，这些答案才会写入 `state/quiz/qbank.json`
+执行 `quiz peek`：批阅页给出正确答案时直接采用；没给正确答案但标记为「完全正确」的题目，
+才采用本次作答。部分正确、错误或尚未批阅的题目不会写入 `state/quiz/qbank.json`
 （来源标记 `graded`），再次执行 `quiz solve` 时可复用它们，减少接口调用。
-批阅页不显示正确答案的题不会更新题库。选项类题目保存的是选项文本而不是字母，
+若 `quizzes.json` 为空（例如所有测验已提交），会按 `scan.json` 重新定位已提交的测验。
+选项类题目保存的是选项文本而不是字母，
 因此后台调整选项顺序也不会匹配错误。加 `--no-cache` 可跳过缓存重新提问，
 `hsc quiz bank --clear` 清空题库。
 
