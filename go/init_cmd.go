@@ -29,12 +29,16 @@ func cmdInit(args []string) error {
 
 	c := newClient(NewJar())
 	hasSession := loadSession(c) == nil
+	oldTarget, hadOldTarget := loadTargetIfExists()
 
 	// ① 带课程链接：直接解析，不需要列表
 	if len(positional) > 0 && (strings.HasPrefix(positional[0], "http://") || strings.HasPrefix(positional[0], "https://")) {
 		t := targetFromURL(positional[0])
 		if t.CourseID == "" || t.ClazzID == "" {
 			return fmt.Errorf("链接缺少 courseid / clazzid，请从课程页地址栏复制完整链接")
+		}
+		if !hadOldTarget || oldTarget.CourseID != t.CourseID || oldTarget.ClazzID != t.ClazzID {
+			clearQuizState()
 		}
 		if err := writeJSON(statePath("target.json"), t); err != nil {
 			return err

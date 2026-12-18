@@ -335,6 +335,8 @@ retries = 2
 `state/` 已在 `.gitignore` 中排除，不会被提交，也不会打入发布包。
 `state/` 下的 JSON 文件均为原子写入（先写临时文件，再改名覆盖），POSIX 权限为 0600。
 换号登录时会清除当前课程选择和课程/测验快照，保留题库；需要重新执行 `hsc init`。
+用 `hsc init` 切换到另一门课时，会清空旧课程的 `quizzes.json`、`answers.json` 与
+`quiz-readable.txt`；题库按 `courseId` 分组保留。
 
 凭据的加密密钥由主机名与当前用户名经 scrypt 派生，不保存在磁盘上。
 换机器或重装系统后需要重新执行 `hsc cred save`；反之，凭据文件复制到其他机器后也无法解密。

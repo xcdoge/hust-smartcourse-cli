@@ -140,6 +140,7 @@ func switchCourse(c *Client, id int) (Target, error) {
 func switchCourseOpt(c *Client, id int) (Target, error) {
 	// 序号是按「用户刚看到的列表」算的，缓存可能是旧的（课程增减会改变顺序），
 	// 所以切课前先刷新一次；刷新失败才退回缓存。
+	oldTarget, hadOldTarget := loadTargetIfExists()
 	list, err := loadCourseList(c, true)
 	if err != nil {
 		var cached []CourseItem
@@ -158,6 +159,9 @@ func switchCourseOpt(c *Client, id int) (Target, error) {
 		CourseID: item.CourseID,
 		ClazzID:  item.ClazzID,
 		CPI:      item.CPI,
+	}
+	if !hadOldTarget || oldTarget.CourseID != t.CourseID || oldTarget.ClazzID != t.ClazzID {
+		clearQuizState()
 	}
 	if err := writeJSON(statePath("target.json"), t); err != nil {
 		return t, err

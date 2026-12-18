@@ -198,6 +198,8 @@ for p in ('docs/PROTOCOL.md','docs/FAQ.md'):
 JSON 统一经 `writeJSON` 原子写入（临时文件 → fsync → rename），权限 0600；不要绕过它直接 `os.WriteFile`。
 登录、扫码、import 成功时若平台 UID 与上次不同，会清除 `target.json`、课程快照和题目/答案；
 `qbank.json` 与凭据保留。`logout` 会先记下当前 UID 再删 cookie，供下次登录比对。
+用 `init`/`--id` 切到不同的 courseId 或 clazzId 时，清空旧课程的 `quizzes.json`、
+`answers.json`、`quiz-readable.txt`（不清 qbank）；同一门课重复 init 不清理。
 
 **任何情况下都不要把这些文件提交进仓库，也不要打进发布包。**
 打 `dist/*.zip` 时排除 `state/`、`dist/`、`.git/`、`*.exe`、`*.log`。
