@@ -278,7 +278,7 @@ hsc help play
 
 ```toml
 [llm]
-# 设为 true 才会调用接口
+# 未命中题库的题才调用接口；设为 true 并填 api_key 后启用
 enabled = false
 base_url = "https://api.deepseek.com"
 api_key = ""
@@ -298,8 +298,9 @@ delay_ms = 300
 retries = 2
 ```
 
-将 `enabled` 改为 `true` 并填写 `base_url` 与 `api_key` 后，`hsc quiz solve` 才会调用接口，
-兼容 OpenAI 格式的服务均可使用。`hsc config` 查看当前值，`api_key` 以 * 代替。
+`hsc quiz solve` 会先查题库，命中就不调用接口；没有命中的题才需要把 `enabled` 改为 `true`
+并填写 `base_url` 与 `api_key`。兼容 OpenAI 格式的服务均可使用。
+`hsc config` 查看当前值，`api_key` 以 * 代替。
 
 `quiz solve` 只把答案写入 `state/quiz/answers.json`，`quiz submit` 也不会写题库。平台批阅后，
 执行 `quiz peek`：批阅页给出正确答案时直接采用；没给正确答案但标记为「完全正确」的题目，
@@ -315,7 +316,7 @@ retries = 2
 简答题默认不参与作答，`types` 中不含 `essay`（这类题需要人工批改，作答也不计入成绩）。
 自动答案会合并进已有的 `answers.json`，不会覆盖手工填写的内容。
 
-未配置接口时，`solve` 会直接打印可复制的 `[llm]` 片段与文件路径。
+未配置接口且遇到未命中题库的题时，`solve` 会直接打印可复制的 `[llm]` 片段与文件路径。
 
 ## 数据与隐私
 
@@ -345,7 +346,8 @@ retries = 2
 - 所配置的 LLM 接口：仅在使用 `hsc quiz solve` 时访问，默认 `api.deepseek.com`
 
 除此之外不向任何第三方发送数据。使用自动答题时，题目内容会发送至所配置的接口；
-若不希望题目离开本机，把 `[llm]` 的 `enabled` 保持 `false`，改为手工填写 `answers.json`。
+若不希望题目离开本机，把 `[llm]` 的 `enabled` 保持 `false`：题库能命中的题仍可直接复用，
+未命中的题会提示配置接口，也可以手工填写 `answers.json`。
 
 ## 实现要点
 

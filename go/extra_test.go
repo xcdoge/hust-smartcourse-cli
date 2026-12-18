@@ -510,6 +510,58 @@ func TestAccountSwitchClearsCourseSelection(t *testing.T) {
 	}
 }
 
+func TestAnswerFromBankByStemHash(t *testing.T) {
+	oldQ := Question{
+		QID: "old", TypeLabel: "单选题", Stem: "同一道题换了 qid",
+		Options: []Option{{Value: "A", Text: "甲"}, {Value: "B", Text: "乙"}},
+	}
+	b := Bank{}
+	storeAnswer(b, oldQ, "choice", "B")
+	newQ := oldQ
+	newQ.QID = "new"
+	if got, ok := answerFromBank(b, newQ, "choice"); !ok || got != "B" {
+		t.Errorf("同题干 hash 应能命中: %v, %v", got, ok)
+	}
+	newQ.Stem += "变了"
+	if _, ok := answerFromBank(b, newQ, "choice"); ok {
+		t.Error("题干 hash 不同不应命中")
+	}
+}
+
+func TestSolveUsesBankWithoutLLMConfig(t *testing.T) {
+	old := stateDir
+	stateDir = t.TempDir()
+	t.Cleanup(func() { stateDir = old })
+
+	q := Question{
+		QID: "qf", TypeLabel: "单选题", Stem: "题库免调用接口",
+		Options: []Option{{Value: "A", Text: "甲"}, {Value: "B", Text: "乙"}},
+	}
+	b := Bank{}
+	storeAnswer(b, q, "choice", "B")
+	st := newBankStore()
+	st.Courses["c1"] = BankCourse{CourseName: "测试课程", Entries: b}
+	if err := saveBankStore(st); err != nil {
+		t.Fatal(err)
+	}
+	if err := writeJSON(statePath("target.json"), Target{CourseID: "c1", ClazzID: "z1", Name: "测试课程"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := writeJSON(statePath("quizzes.json"), []Quiz{{Index: 0, Title: "测试", Questions: []Question{q}}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := cmdQuizSolve(nil); err != nil {
+		t.Fatalf("全命中题库时不应因未配置 LLM 报错: %v", err)
+	}
+	var answers map[string]map[string]Answer
+	if err := readJSON(statePath("answers.json"), &answers); err != nil {
+		t.Fatal(err)
+	}
+	if got := string(answers["0"]["qf"]); got != `"B"` {
+		t.Errorf("answers.json 中的题库答案 = %s", got)
+	}
+}
+
 func TestLoadTargetAndErrors(t *testing.T) {
 	old := stateDir
 	stateDir = t.TempDir()

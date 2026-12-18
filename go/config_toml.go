@@ -34,10 +34,10 @@ type Config struct {
 }
 
 const defaultConfigTOML = `# hsc 配置
-# 自动答题（hsc quiz solve）使用 [llm] 里的接口，格式兼容 OpenAI
+# 自动答题（hsc quiz solve）优先用题库；未命中时才使用 [llm] 里的接口，格式兼容 OpenAI
 
 [llm]
-# 改成 true 才会真正调用接口
+# 未命中题库的题才调用接口；改成 true 并填 api_key 后启用
 enabled = false
 base_url = "https://api.deepseek.com"
 api_key = ""
@@ -145,7 +145,7 @@ func cmdConfig(args []string) error {
 		fmt.Printf("delay_ms    = %d\n", c.Quiz.DelayMs)
 		if !c.LLM.Enabled || c.LLM.APIKey == "" {
 			fmt.Println()
-			outln("自动答题未启用：将 [llm] 中的 enabled 设为 true 并填写 api_key")
+			outln("未配置 LLM 接口：将 [llm] 中的 enabled 设为 true 并填写 api_key（命中题库的题仍可直接复用）")
 		}
 		return nil
 	default:

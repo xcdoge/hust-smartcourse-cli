@@ -212,12 +212,13 @@ var commandHelp = map[string]string{
   没有未完成测验快照时，quiz peek 会按课程扫描快照重新检查已提交的测验。
   旧的未标注 source 或 source 不是 graded 的缓存条目不会复用。
   选项类题目保存的是选项文本，复用时会按文本反查当前选项，选项顺序变化也不会匹配错误。
-  自动答题需要在 state/config.toml 的 [llm] 段配置接口，执行 hsc config 查看当前值与字段说明。
+  solve 会先查题库，命中不调用接口；未命中的题才需要在 state/config.toml 的 [llm] 段配置接口。
+  执行 hsc config 查看当前值与字段说明。
   不带子命令时显示本帮助。
 
 子命令:
   dump      抓取题目，写入 state/quiz/quizzes.json 与 state/quiz/quiz-readable.txt
-  solve     调用 [llm] 配置的接口自动作答，写入 state/quiz/answers.json
+  solve     优先用题库；未命中的题调用 [llm] 接口作答，写入 state/quiz/answers.json
   submit    按 answers.json 提交，仅处理未完成的测验
   peek      查看已有批阅结果，并把正确答案或判对的作答写入题库
   bank      查看或清空题库缓存（按课程分组）

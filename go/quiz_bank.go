@@ -4,6 +4,7 @@ import (
 	"crypto/md5"
 	"encoding/hex"
 	"fmt"
+	"reflect"
 	"sort"
 	"strings"
 )
@@ -105,19 +106,8 @@ func letterOfText(q Question, text string) (string, bool) {
 	return "", false
 }
 
-// answerFromBank 命中返回答案与 true
-func answerFromBank(b Bank, q Question, kind string) (any, bool) {
-	e, ok := b[q.QID]
-	if !ok || e.Kind != kind {
-		return nil, false
-	}
-	if e.Source != "graded" {
-		return nil, false // 旧版缓存或未经批阅确认的条目
-	}
-	if e.Stem != "" && e.Stem != stemFingerprint(q.Stem) {
-		return nil, false // 同 qid 但题干变了，不认
-	}
-
+// answerFromEntry 把一条题库记录里的答案，转成当前题目的答案格式。
+func answerFromEntry(e BankEntry, q Question, kind string) (any, bool) {
 	switch kind {
 	case "choice":
 		if len(e.Texts) == 0 {
@@ -159,6 +149,34 @@ func answerFromBank(b Bank, q Question, kind string) (any, bool) {
 		}
 		return e.Answer, true
 	}
+}
+
+// answerFromBank 命中返回答案与 true。先按 qid 找；qid 没有命中时，
+// 再按题干 hash 找（同题不同 qid 的变体题），但答案必须一致。
+func answerFromBank(b Bank, q Question, kind string) (any, bool) {
+	fp := stemFingerprint(q.Stem)
+	if e, ok := b[q.QID]; ok && e.Kind == kind && e.Source == "graded" && e.Stem == fp {
+		if ans, ok := answerFromEntry(e, q, kind); ok {
+			return ans, true
+		}
+	}
+	var ans any
+	found := false
+	for _, e := range b {
+		if e.Kind != kind || e.Source != "graded" || e.Stem != fp {
+			continue
+		}
+		got, ok := answerFromEntry(e, q, kind)
+		if !ok {
+			continue
+		}
+		if found && !reflect.DeepEqual(ans, got) {
+			return nil, false // 同题干 hash 的条目答案互相矛盾，不采用
+		}
+		ans = got
+		found = true
+	}
+	return ans, found
 }
 
 // storeAnswer 写入经过批阅确认的答案。只在 quiz peek 解析到正确答案后调用。

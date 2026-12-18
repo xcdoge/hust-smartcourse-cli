@@ -34,14 +34,6 @@ func cmdQuizSolve(args []string) error {
 		}
 	}
 
-	if !cfg.LLM.Enabled || cfg.LLM.APIKey == "" {
-		reason := "[llm] 段未启用"
-		if cfg.LLM.Enabled {
-			reason = "[llm] 段的 api_key 为空"
-		}
-		return fmt.Errorf("%s。%s", reason, llmConfigHint())
-	}
-
 	var quizzes []Quiz
 	if err := readJSON(statePath("quizzes.json"), &quizzes); err != nil {
 		return fmt.Errorf("缺少 state/quizzes.json，先执行 hsc quiz dump")
@@ -66,6 +58,12 @@ func cmdQuizSolve(args []string) error {
 			}
 		}
 		return false
+	}
+	llmProblem := ""
+	if !cfg.LLM.Enabled {
+		llmProblem = "[llm] 段未启用"
+	} else if cfg.LLM.APIKey == "" {
+		llmProblem = "[llm] 段的 api_key 为空"
 	}
 
 	total, ok, failed, hits := 0, 0, 0, 0
@@ -95,6 +93,9 @@ func cmdQuizSolve(args []string) error {
 					logf("%s %s -> %s（题库）", dim(qq.QID), kindColor(kind), bold(fmtAns(cached)))
 					continue
 				}
+			}
+			if llmProblem != "" {
+				return fmt.Errorf("%s。%s", llmProblem, llmConfigHint())
 			}
 
 			ans, err := solveOne(cfg, qq, kind)
