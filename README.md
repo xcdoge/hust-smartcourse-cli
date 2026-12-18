@@ -358,8 +358,9 @@ retries = 2
 
 1. **播放上报需要签名**：`enc = md5([clazzId][userid][jobid][objectId][playingTime][d_yHJ!$pdA~5][duration][clipTime])`，
    其中 `userid` 取 cookie 中的 `_uid`，不是链接里的 `cpi`，用错会被服务端静默忽略。
-2. **判过点在 `duration - 2` 秒处**，报满 100% 反而无效。进度必须单调递增，
-   两次上报之间要按 `tick` 间隔等待，否则服务端判定为非法跳转。
+2. **是否通过以每次上报响应里的 `isPassed` 为准**，不是固定百分比。普通 `isdrag=0` 逐点心跳
+   仍要按 `tick` 间隔、进度递增；实测先发一次起点心跳，再用 `isdrag=4` 直接报 `duration`
+   即可通过（见 [docs/PROTOCOL.md](docs/PROTOCOL.md) 的“结束上报”）。
 3. **章节卡片接口的 `num` 是 tab 序号**，`num=0` 为学习材料 tab，`num=1` 为练习题 tab，
    `refresh` 会逐章扫描全部 tab。`num=0` 的附件中同样可能有 `workid` 测验。
 

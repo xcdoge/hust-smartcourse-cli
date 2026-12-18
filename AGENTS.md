@@ -247,7 +247,9 @@ Node 版已冻结，以下涉及 `src/` 的说明只作背景参考，改代码�
 `writeCourseSelection`；courseId/clazzId 变化时由它清旧课程的测验状态，不要在各入口自行清。
 
 **改播放逻辑**：`go/video.go` 的 `playOne`。注意三个不变量：
-判过点在 `duration - 2`；`playTime` 是毫秒；同一 dtoken 连续大跳会被限流，需要换 token 重报。
+`playTime` 是毫秒；普通 `isdrag=0` 逐点心跳仍按 tick 间隔推进，同一 dtoken 连续大跳会被限流；
+`duration - 2` 只是当前逐点逻辑的目标，不是服务端硬阈值。2026-12-19 实测：先发起点心跳，
+再用 `isdrag=4` 直接报 `duration` 即可通过；前置上报和完成状态回读的注意事项见 `docs/PROTOCOL.md`。
 视频失败的分类用类型：`errVideoNotPassed` 表示到点仍判未通过，`nonRetryablePlayError` 标记
 时长异常/reportUrl 缺失/objectId 找不到等重试无效的错误；不要在 `shouldRelogin` 或
 `playErrRetryable` 里新加错误文本匹配。
@@ -302,8 +304,9 @@ solve、submit 阶段不写。条目带 `source: "graded"`，不是 `graded` 的
    不要把 `--speed` 传入强行运行；`speedLimited()` 负责判定，`play` 会自动降到 1 倍。
    支持倍速的课默认就按 `maxPlaySpeed`（10 倍）推进，`--speed` 只能下调，
    超过 10 会被限制。
-10. **上报循环必须按 tick 间隔 sleep**。一次性把进度推到底，服务端检测到「1 秒内前进几百秒」
-   会全部拒绝，表现为所有 `isPassed=false`。步长是 `speed*tick`，间隔是 `tick` 秒。
+10. **普通 `isdrag=0` 逐点心跳必须按 tick 间隔 sleep**。一次性快速推进会被服务端判为非法跳转，
+    表现为所有 `isPassed=false`。步长是 `speed*tick`，间隔是 `tick` 秒。`isdrag=4` 的结束事件
+    不受这个限制：2026-12-19 实测先发起点心跳，再直接报 `duration`（`isdrag=4`）可通过。
 11. **交卷地址不能直接 resolve 相对路径**。练习题页面的表单 action 是
     `addStudentWorkNewWeb?...`（相对地址），按页面路径 `/mooc-ans/api/work` 解析会拼成
     `/mooc-ans/api/addStudentWorkNewWeb`，这是 404，表现为交卷返回一堆 HTML。

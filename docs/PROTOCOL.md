@@ -291,9 +291,23 @@ enc = md5(
 | `otherInfo` 里的 `-enc_xxx` | 是课程访问口令，原样透传 |
 | `playTime` | 服务端会**被最后一次上报值覆盖**，并非取最大值 |
 | `headOffset` | 才是历史最大进度 |
-| 判过点 | 在 `duration - 2` 附近；**报满 100% 反而判无效** |
-| 上报节奏 | 必须按 tick 间隔 sleep（步长 `speed*tick`），连续快速推进会被判为非法跳转 |
-| 限速 | `rt_1` 的课会校验「上报进度 ≈ 真实流逝时间」，1.5 倍也无法通过 |
+| 判过点 | 没有固定的百分比；以每次上报响应里的 `isPassed` 为准。`isdrag=4` 的结束上报可直接报 `duration`，见下文 |
+| 上报节奏 | 普通 `isdrag=0` 逐点心跳必须按 tick 间隔 sleep（步长 `speed*tick`），连续快速推进会被判为非法跳转 |
+| 限速 | `rt_1` 的课按普通逐点心跳上报时，1.5 倍速也无法通过；但 `isdrag=4` 的结束直跳实测可以通过，见下文 |
+
+### 结束上报（2026-12-19 实测）
+
+- 先发一次起点心跳（`isdrag=0` 或 `isdrag=4` 均可），随后立刻发 `isdrag=4` 且
+  `playingTime=duration` 的上报，无需等 `tick`，服务端返回 `isPassed=true`。
+  同一门 `rt_1` 课程的 17 个视频按此方式通过，刷新后卡片为 `isPassed=true`。
+- 起点用 `isdrag=4` 再发 `isdrag=3`、最后 `isdrag=4` 的原始播放器序列同样有效；
+  `isdrag=3` 不是必要条件。
+- 终点用 `isdrag=0` 时（起点用 `isdrag=0` 或 `4` 后重试），仍返回 `isPassed=false`。
+  直接到 `duration` 有效的是 `isdrag=4` 的结束事件，不是“报满 100%”本身。
+- 没有前置上报、只发一次 `isdrag=4` 的终点：接口可能先返回 `isPassed=true`，
+  但随后卡片仍是 `isPassed=false`、`playTime=0`。不要仅凭这次响应判定完成。
+- 完成状态的回读不是强一致：`isPassed=true` 后立刻 `refresh`，个别视频可能仍为 false；
+  连续刷新也可能在 true/false 之间摆动（实测出现 20→18）。应等待并多次刷新持续为 true 再确认。
 
 ### 文档/图片任务点
 
