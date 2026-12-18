@@ -104,6 +104,7 @@ func refreshCourse(c *Client, t Target, retryEmpty bool) (*CourseSnapshot, *Scan
 	var failMu sync.Mutex
 	var failList []string
 	failCount := 0
+	sessionLost := false
 	parallelEachProgress(len(chapters), 8, func(i int) {
 		ch := chapters[i]
 		var rows []ScanRow
@@ -111,6 +112,13 @@ func refreshCourse(c *Client, t Target, retryEmpty bool) (*CourseSnapshot, *Scan
 		for num := 0; num < 4; num++ {
 			m, err := fetchTabCards(c, t, ch.KnowledgeID, num, retryEmpty)
 			if err != nil {
+				if errors.Is(err, errSessionExpired) {
+					failMu.Lock()
+					sessionLost = true
+					failMu.Unlock()
+					chapterFailed = true
+					break
+				}
 				// 没有 mArg 说明这个 tab 本来就没有内容，不是失败
 				if !errors.Is(err, errNoCards) {
 					failMu.Lock()
@@ -153,6 +161,13 @@ func refreshCourse(c *Client, t Target, retryEmpty bool) (*CourseSnapshot, *Scan
 			failMu.Unlock()
 		}
 	}, progressTick(len(chapters)))
+
+	failMu.Lock()
+	stop := sessionLost
+	failMu.Unlock()
+	if stop {
+		return nil, nil, errSessionExpired
+	}
 
 	for i, rows := range perChapter {
 		if snap.ReportURL == "" && reportURLs[i] != "" {
@@ -245,6 +260,9 @@ func fetchTabCards(c *Client, t Target, knowledgeID string, num int, retryEmpty 
 		m, err = fetchCards(c, t, knowledgeID, num)
 		if err == nil {
 			return m, nil
+		}
+		if errors.Is(err, errSessionExpired) {
+			return nil, err
 		}
 		if errors.Is(err, errNoCards) && num > 0 && !retryEmpty {
 			if quickRetries >= 1 {
