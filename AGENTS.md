@@ -241,6 +241,9 @@ Node 版已冻结，以下涉及 `src/` 的说明只作背景参考，改代码�
 
 **改播放逻辑**：`go/video.go` 的 `playOne`。注意三个不变量：
 判过点在 `duration - 2`；`playTime` 是毫秒；同一 dtoken 连续大跳会被限流，需要换 token 重报。
+视频失败的分类用类型：`errVideoNotPassed` 表示到点仍判未通过，`nonRetryablePlayError` 标记
+时长异常/reportUrl 缺失/objectId 找不到等重试无效的错误；不要在 `shouldRelogin` 或
+`playErrRetryable` 里新加错误文本匹配。
 
 **修改抓取题目**：`go/quiz.go` 的 `parseQuiz`，按 `id="question<qid>"` 切块；题干标题片段统一由
 `extractQuestionTitle` 取（qtContent → newZy_TItle → Zy_TItle → 整块回退），回退时先剥标签再截断。

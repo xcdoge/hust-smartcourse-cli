@@ -151,7 +151,7 @@ func report(c *Client, t Target, v VideoPoint, st *videoStatus, playingTime, cli
 		base = defaultReportURL
 	}
 	if base == "" {
-		return false, fmt.Errorf("未获取到 reportUrl（status 与 mArg.defaults 均为空），请重新执行 hsc play --objectid=<id>")
+		return false, nonRetryablef("未获取到 reportUrl（status 与 mArg.defaults 均为空），请重新执行 hsc play --objectid=<id>")
 	}
 	u := base + "/" + st.DToken + "?" + q
 	body, err := followChecked(c, u, map[string]string{
@@ -230,7 +230,7 @@ func playOne(c *Client, t Target, v VideoPoint, speed float64, tickSec float64, 
 	rt := courseRT(v.OtherInfo)
 	dur := st.Duration
 	if dur <= 0 {
-		return fmt.Errorf("任务点时长异常：%v", dur)
+		return nonRetryablef("任务点时长异常：%v", dur)
 	}
 	target := dur - 2
 	if rt < 1 {
@@ -324,7 +324,7 @@ func playOne(c *Client, t Target, v VideoPoint, speed float64, tickSec float64, 
 			sleepSec(3)
 		}
 	}
-	return fmt.Errorf("多次上报仍未通过，请稍后重新执行 hsc play --objectid=<id>")
+	return errVideoNotPassed
 }
 
 // cmdPlay 批量播放
@@ -370,7 +370,7 @@ func cmdPlay(args []string) error {
 
 	var snap CourseSnapshot
 	if err := readJSON(statePath("course.json"), &snap); err != nil {
-		return fmt.Errorf("缺少课程快照，请先执行 hsc refresh")
+		return nonRetryablef("缺少课程快照，请先执行 hsc refresh")
 	}
 	// 快照可能属于另一门课程（切课后未重新抓取），以此播放会持续失败
 	if cur, ok := loadTargetIfExists(); ok && snapshotCourseMismatch(snap.Target.CourseID, cur) {
@@ -537,12 +537,25 @@ func shouldRelogin(err error) bool {
 	if err == nil {
 		return false
 	}
-	s := err.Error()
-	return isSessionLost(err) || strings.Contains(s, "多次上报仍未通过")
+	return isSessionLost(err) || errors.Is(err, errVideoNotPassed)
 }
 
 // notReadyRounds 等待转码的视频最多重试的轮数；每轮等待秒数翻倍。
 const notReadyRounds = 3
+
+// errVideoNotPassed 表示视频上报到了目标进度仍判定未通过；它可能由会话失效引起，
+// 所以 shouldRelogin 按类型识别它，而不是匹配错误文本。
+var errVideoNotPassed = errors.New("多次上报仍未通过，请稍后重新执行 hsc play --objectid=<id>")
+
+// nonRetryablePlayError 标记重试也不会好转的错误（如无效时长、缺少参数）。
+type nonRetryablePlayError struct{ err error }
+
+func (e *nonRetryablePlayError) Error() string { return e.err.Error() }
+func (e *nonRetryablePlayError) Unwrap() error { return e.err }
+
+func nonRetryablef(format string, args ...any) error {
+	return &nonRetryablePlayError{err: fmt.Errorf(format, args...)}
+}
 
 // playErrRetryable 判断播放错误是否值得自动重试。
 // 会话失效、登录态缺失、任务点不存在这类问题重试也不会变好，直接记为失败。
@@ -550,13 +563,12 @@ func playErrRetryable(err error) bool {
 	if err == nil {
 		return false
 	}
-	s := err.Error()
-	for _, fatal := range []string{
-		"会话", "登录", "未找到 objectId", "reportUrl", "缺少课程快照", "时长异常",
-	} {
-		if strings.Contains(s, fatal) {
-			return false
-		}
+	if isSessionLost(err) {
+		return false
+	}
+	var nr *nonRetryablePlayError
+	if errors.As(err, &nr) {
+		return false
 	}
 	return true
 }
