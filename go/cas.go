@@ -242,12 +242,9 @@ func exchangeTicket(c *Client) (string, error) {
 func verifySite(c *Client, t Target) (chapters int, size int, err error) {
 	u := fmt.Sprintf("%s/mooc-smartcourse/mooc2-ans/mycourse/studentcourse?courseid=%s&clazzid=%s",
 		smartOrigin, t.CourseID, t.ClazzID)
-	_, finalURL, body, err := c.Follow(u, nil)
+	body, err := followChecked(c, u, nil)
 	if err != nil {
-		return 0, 0, err
-	}
-	if sessionExpired(finalURL) {
-		return 0, len(body), errSessionExpired
+		return 0, len(body), err
 	}
 	return len(parseChapterIDs(string(body))), len(body), nil
 }

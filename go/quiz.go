@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/url"
 	"os"
@@ -299,13 +300,13 @@ func cmdQuizDump(only int) error {
 		w := WorkPoint{ChapterID: r.Chapter, Title: r.Title, WorkID: r.WorkID, JobID: r.JobID, Enc: r.Enc}
 		pageURL := workPageURL(t, w, kt, ut)
 		_ = pageURL
-		_, finalURL, body, err := c.Follow(pageURL, browserHeaders)
+		body, err := followChecked(c, pageURL, browserHeaders)
 		if err != nil {
+			if errors.Is(err, errSessionExpired) {
+				return err
+			}
 			logf("抓取失败 %s：%v", truncate(r.Title, 20), err)
 			continue
-		}
-		if sessionExpired(finalURL) {
-			return errSessionExpired
 		}
 		html := string(body)
 		title := ""

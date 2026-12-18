@@ -48,6 +48,20 @@ func sessionExpired(finalURL string) bool {
 	return false
 }
 
+// followChecked 统一 GET 并识别被重定向到登录页的情况。需要读页面内容的抓取都应
+// 走这里，而不是每个调用点各自 Follow + 检查 finalURL；这样新增入口也不会漏判。
+// 会话失效时仍返回 body，调用方需要报页面大小时可以用。
+func followChecked(c *Client, rawURL string, extra map[string]string) ([]byte, error) {
+	_, finalURL, body, err := c.Follow(rawURL, extra)
+	if err != nil {
+		return body, err
+	}
+	if sessionExpired(finalURL) {
+		return body, errSessionExpired
+	}
+	return body, nil
+}
+
 func isSessionLost(err error) bool {
 	if err == nil {
 		return false

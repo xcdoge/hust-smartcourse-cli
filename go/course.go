@@ -146,12 +146,9 @@ func parseChapterIDs(html string) []string {
 func fetchChapters(c *Client, t Target) ([]Chapter, string, error) {
 	u := fmt.Sprintf("%s/mooc-smartcourse/mooc2-ans/mycourse/studentcourse?courseid=%s&clazzid=%s",
 		smartOrigin, t.CourseID, t.ClazzID)
-	_, finalURL, body, err := c.Follow(u, nil)
+	body, err := followChecked(c, u, nil)
 	if err != nil {
 		return nil, "", err
-	}
-	if sessionExpired(finalURL) {
-		return nil, "", errSessionExpired
 	}
 	html := string(body)
 	var out []Chapter

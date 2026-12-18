@@ -104,12 +104,9 @@ func fetchStudyProgress(c *Client, it studyCourseItem) (int, bool) {
 // 键是 courseId + "/" + clazzId。
 func fetchStudyInfos(c *Client) (map[string]StudyInfo, error) {
 	pageURL := smartOrigin + "/fyportal-smartcourse/wfw/courselist/course3"
-	_, finalURL, page, err := c.Follow(pageURL, nil)
+	page, err := followChecked(c, pageURL, nil)
 	if err != nil {
 		return nil, err
-	}
-	if sessionExpired(finalURL) {
-		return nil, errSessionExpired
 	}
 	html := string(page)
 	sec := ""

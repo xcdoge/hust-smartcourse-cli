@@ -219,7 +219,8 @@ Node 版已冻结，以下涉及 `src/` 的说明只作背景参考，改代码�
 `play`/`doc`/`quiz submit` 的自动续登统一用 `reloginState`（预算一次、失败后本次运行停止），
 不要在各流程自行维护重登计数和失败布尔值。
 会话失效判定统一在 `go/session.go`：`sessionExpired` 判跳转 URL，`errSessionExpired` 是统一错误，
-`isSessionLost` / `isLoginPageText` 也在该文件；新的抓取入口遇到失效跳转时返回 `errSessionExpired`。
+`isSessionLost` / `isLoginPageText` 也在该文件；读页面内容统一走 `followChecked`（GET + 判失效），
+不要在调用点各自 `Follow` 后再查 `sessionExpired`。
 
 **加一个命令**：`go/main.go` 的 `switch` 里加分支 + 写实现文件 + 补 `help.go` 的条目 + 更新 README 命令表。
 

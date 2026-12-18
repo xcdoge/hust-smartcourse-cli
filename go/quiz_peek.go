@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"reflect"
 	"regexp"
@@ -181,12 +182,9 @@ func cmdQuizPeek(only int) error {
 			continue
 		}
 		found = true
-		_, finalURL, body, err := c.Follow(q.PageURL, map[string]string{"X-Requested-With": "XMLHttpRequest"})
+		body, err := followChecked(c, q.PageURL, map[string]string{"X-Requested-With": "XMLHttpRequest"})
 		if err != nil {
 			return err
-		}
-		if sessionExpired(finalURL) {
-			return errSessionExpired
 		}
 		title := ""
 		if m := reTitlePage.FindStringSubmatch(string(body)); m != nil {
@@ -259,13 +257,13 @@ func peekGradedFromScan(c *Client, t Target, only int) error {
 		kt := ktokenOf(c, t, r.Chapter, r.Page)
 		w := WorkPoint{ChapterID: r.Chapter, Title: r.Title, WorkID: r.WorkID, JobID: r.JobID, Enc: r.Enc}
 		pageURL := workPageURL(t, w, kt, ut)
-		_, finalURL, body, err := c.Follow(pageURL, browserHeaders)
+		body, err := followChecked(c, pageURL, browserHeaders)
 		if err != nil {
+			if errors.Is(err, errSessionExpired) {
+				return err
+			}
 			logf("抓取失败 %s：%v", truncate(r.Title, 20), err)
 			continue
-		}
-		if sessionExpired(finalURL) {
-			return errSessionExpired
 		}
 		title := ""
 		if m := reTitlePage.FindStringSubmatch(string(body)); m != nil {
