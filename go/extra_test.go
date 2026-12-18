@@ -504,9 +504,12 @@ func TestAccountSwitchClearsCourseSelection(t *testing.T) {
 	if !fileExists(statePath("qbank.json")) {
 		t.Error("qbank 不应被清除")
 	}
-	rememberAccountUID("222")
+	rememberAccount("222", "U202600002")
 	if got := lastAccountUID(); got != "222" {
-		t.Errorf("rememberAccountUID 后 = %q", got)
+		t.Errorf("rememberAccount 后 = %q", got)
+	}
+	if got := currentAccountUsername(); got != "U202600002" {
+		t.Errorf("账号名未随 UID 保存: %q", got)
 	}
 }
 

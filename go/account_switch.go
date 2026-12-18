@@ -7,7 +7,8 @@ import (
 )
 
 type accountState struct {
-	UID string `json:"uid"`
+	UID      string `json:"uid"`
+	Username string `json:"username,omitempty"`
 }
 
 // lastAccountUID 先看上次登录记下的 UID；没有记录时退回当前 cookie 的 UID。
@@ -23,10 +24,32 @@ func lastAccountUID() string {
 	return ""
 }
 
-func rememberAccountUID(uid string) {
-	if uid != "" {
-		_ = writeJSON(statePath("account.json"), accountState{UID: uid})
+func rememberAccount(uid, username string) {
+	if uid == "" && username == "" {
+		return
 	}
+	var a accountState
+	_ = readJSON(statePath("account.json"), &a)
+	if uid != "" {
+		a.UID = uid
+	}
+	if username != "" {
+		a.Username = username
+	}
+	_ = writeJSON(statePath("account.json"), a)
+}
+
+// currentAccountUsername 取当前账号名；优先用登录时记下的值，旧状态退回 cookie 的 uname。
+func currentAccountUsername() string {
+	var a accountState
+	if readJSON(statePath("account.json"), &a) == nil && a.Username != "" {
+		return a.Username
+	}
+	j := NewJar()
+	if j.Load() == nil {
+		return cookieUsername(j)
+	}
+	return ""
 }
 
 func accountChanged(oldUID, newUID string) bool {

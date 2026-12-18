@@ -35,7 +35,7 @@ func finishLogin(c *Client, t Target) error {
 		clearCourseSelection()
 		t = Target{}
 	}
-	rememberAccountUID(newUID)
+	rememberAccount(newUID, cookieUsername(c.Jar))
 	outf("登录成功，cookie 已写入 %s", statePath("cookies.json"))
 
 	// 没有课程配置时，登录到此为止（选课是下一步的事）
@@ -66,7 +66,11 @@ func autoRelogin(c *Client) error {
 	if err != nil {
 		return err
 	}
-	if name := cookieUsername(c.Jar); name != "" && !sameUsername(name, creds.Username) {
+	name := currentAccountUsername()
+	if name == "" {
+		name = cookieUsername(c.Jar)
+	}
+	if name != "" && !sameUsername(name, creds.Username) {
 		return fmt.Errorf("本地保存的凭据属于另一个账号，不能用于自动重新登录；请手动执行 hsc login --qr 或更新本地凭据")
 	}
 	if err := cmdLoginPw(nil); err != nil {

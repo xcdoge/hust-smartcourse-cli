@@ -327,7 +327,7 @@ retries = 2
 | 内容 | 位置 | 说明 |
 | --- | --- | --- |
 | 登录态 | `state/auth/cookies.json` | 与浏览器 cookie 等价，用于访问课程平台 |
-| 上次登录 UID | `state/auth/account.json` | 用于识别是否换了账号 |
+| 上次登录账号 | `state/auth/account.json` | 保存 UID 与账号名，用于识别换号、校验凭据归属 |
 | 加密凭据 | `state/auth/cred.enc.json` | AES-256-GCM，密码不以明文落盘 |
 | 课程与题目 | `state/course/`、`state/quiz/` | 抓取结果与作答缓存 |
 | 运行日志 | `state/logs/` | `gcli.log` 记录每次执行；超过 2 MB 自动轮转为 `gcli.log.1` |
@@ -335,7 +335,8 @@ retries = 2
 `state/` 已在 `.gitignore` 中排除，不会被提交，也不会打入发布包。
 `state/` 下的 JSON 文件均为原子写入（先写临时文件，再改名覆盖），POSIX 权限为 0600。
 换号登录时会清除当前课程选择和课程/测验快照，保留题库；需要重新执行 `hsc init`。
-本地加密凭据不会随扫码换号改写；自动重登前会比对当前 cookie 的 `uname`，账号不一致时不用旧凭据。
+本地加密凭据不会随扫码换号改写；自动重登前会比对 `account.json` 的账号名（旧状态退回 cookie 的 `uname`），
+账号不一致时不用旧凭据。
 用 `hsc init` 切换到另一门课时，会清空旧课程的 `quizzes.json`、`answers.json` 与
 `quiz-readable.txt`；题库按 `courseId` 分组保留。
 

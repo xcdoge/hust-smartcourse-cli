@@ -186,7 +186,7 @@ for p in ('docs/PROTOCOL.md','docs/FAQ.md'):
 | --- | --- |
 | `config.toml` | LLM 配置，程序自动生成（留在顶层）|
 | `auth/cookies.json` | 登录态 |
-| `auth/account.json` | 上次登录的平台 UID，用于识别换号 |
+| `auth/account.json` | 上次登录的平台 UID 与账号名，用于识别换号和校验凭据归属 |
 | `auth/cred.enc.json` | 加密凭据（AES-256-GCM + scrypt，密钥绑机器）|
 | `course/target.json` | 课程参数，`hsc init` 生成 |
 | `course/course.json` / `course/scan.json` | 结构与扫描快照（带 courseId，用于校验）|
@@ -210,8 +210,10 @@ Node 版已冻结，以下涉及 `src/` 的说明只作背景参考，改代码�
 
 **登录入口**：对外只有 `hsc login`（Node：`node src/login.mjs`），
 本地有可用凭据时默认走账号密码，没有凭据才扫码；`--pw` / `--qr` 可显式指定。
-扫码换号不会更新 `cred.enc.json`；自动重登和默认登录会拿 cookie 的 `uname` 对比凭据账号，
-不一致时不会用旧账号凭据（需扫码或 `hsc cred save` 更新凭据）。
+登录成功（账密、扫码、import）会同步写入 `account.json` 的 `uid` 与 `username`；换号时清空
+账号绑定的课程/测验状态，保留 qbank。扫码换号不会更新 `cred.enc.json`；自动重登和默认登录
+用 `account.json` 的 `username`（旧状态退回 cookie 的 `uname`）对比凭据账号，不一致时不会用
+旧账号凭据（需扫码或 `hsc cred save` 更新凭据）。
 
 **加一个命令**：`go/main.go` 的 `switch` 里加分支 + 写实现文件 + 补 `help.go` 的条目 + 更新 README 命令表。
 

@@ -36,11 +36,8 @@ func hasUsableCreds() bool {
 	if err != nil {
 		return false
 	}
-	j := NewJar()
-	if j.Load() == nil {
-		if name := cookieUsername(j); name != "" && !sameUsername(name, creds.Username) {
-			return false
-		}
+	if name := currentAccountUsername(); name != "" && !sameUsername(name, creds.Username) {
+		return false
 	}
 	return true
 }

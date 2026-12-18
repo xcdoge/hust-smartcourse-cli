@@ -74,7 +74,7 @@ func cmdImport(args []string) error {
 	if accountChanged(oldUID, jar.UID()) {
 		clearCourseSelection()
 	}
-	rememberAccountUID(jar.UID())
+	rememberAccount(jar.UID(), cookieUsername(jar))
 	total := 0
 	var hosts []string
 	for host, kv := range data {
