@@ -109,26 +109,7 @@ func refreshCourse(c *Client, t Target, retryEmpty bool) (*CourseSnapshot, *Scan
 		var rows []ScanRow
 		chapterFailed := false
 		for num := 0; num < 4; num++ {
-			// 服务端偶发返回没有 mArg 的页面，重试两次再放弃这个 tab
-			var m *mArg
-			var err error
-			quickRetries := 0
-			for attempt := 0; attempt < 3; attempt++ {
-				if m, err = fetchCards(c, t, ch.KnowledgeID, num); err == nil {
-					break
-				}
-				if errors.Is(err, errNoCards) && num > 0 && !retryEmpty {
-					// 空 tab 常见，但也可能是并发时的偶发空页：不睡眠，快速再确认一次
-					if quickRetries >= 1 {
-						break
-					}
-					quickRetries++
-					continue
-				}
-				if attempt < 2 {
-					sleepSec(0.3 * float64(attempt+1))
-				}
-			}
+			m, err := fetchTabCards(c, t, ch.KnowledgeID, num, retryEmpty)
 			if err != nil {
 				// 没有 mArg 说明这个 tab 本来就没有内容，不是失败
 				if !errors.Is(err, errNoCards) {
@@ -251,6 +232,32 @@ func refreshCourse(c *Client, t Target, retryEmpty bool) (*CourseSnapshot, *Scan
 	logf("%s", msg)
 	logFailList("未扫描到的章节", failList, 10)
 	return &snap, &res, nil
+}
+
+// fetchTabCards 是一个 tab 的统一抓取策略：普通错误退避后最多试 3 次；空 tab
+// 默认只无等待快速确认 1 次（那可能是并发导致的偶发空页），--retry-empty 时才走
+// 普通退避重试；num=0 是学习材料 tab，始终按普通错误处理。
+func fetchTabCards(c *Client, t Target, knowledgeID string, num int, retryEmpty bool) (*mArg, error) {
+	quickRetries := 0
+	var err error
+	for attempt := 0; attempt < 3; attempt++ {
+		var m *mArg
+		m, err = fetchCards(c, t, knowledgeID, num)
+		if err == nil {
+			return m, nil
+		}
+		if errors.Is(err, errNoCards) && num > 0 && !retryEmpty {
+			if quickRetries >= 1 {
+				return nil, err
+			}
+			quickRetries++
+			continue
+		}
+		if attempt < 2 {
+			sleepSec(0.3 * float64(attempt+1))
+		}
+	}
+	return nil, err
 }
 
 // docStatus 归类文档任务点的返回：done 新完成、already 早已完成、fail 失败
