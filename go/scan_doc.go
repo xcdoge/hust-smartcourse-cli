@@ -330,8 +330,7 @@ func cmdDoc(args []string) error {
 	done, skipped, failed := 0, 0, 0
 	limit := intFlag(args, "--limit", 0)
 	attempted := 0
-	relogins := 0
-	reloginFailed := false
+	var relogin reloginState
 	needRelogin := false
 	for _, r := range res.Rows {
 		if !isDocPoint(r) {
@@ -346,18 +345,10 @@ func cmdDoc(args []string) error {
 		}
 		attempted++
 		// 上一次因登录态失效而失败时，先续一次登录再处理这一条
-		if needRelogin && relogins < maxRelogins {
+		if needRelogin && relogin.canTry() {
 			needRelogin = false
-			logWarn("上一条失败疑似登录态失效，尝试自动重新登录")
-			if rerr := autoRelogin(c); rerr != nil {
-				logErr("自动重新登录未成功：%v", rerr)
-				logDim("本次运行不再尝试自动登录，请手动执行 hsc login 后重新运行")
-				relogins = maxRelogins
-				reloginFailed = true
+			if !relogin.attempt(c, "上一条失败疑似登录态失效，尝试自动重新登录", "已重新登录，继续处理") {
 				break
-			} else {
-				relogins++
-				logOK("已重新登录，继续处理")
 			}
 		}
 		u := fmt.Sprintf("%s/mooc-ans/job/document?jobid=%s&knowledgeid=%s&courseid=%s&clazzid=%s&jtoken=%s&checkMicroTopic=true&microTopicId=&courseEngineInfo=false",
@@ -391,10 +382,10 @@ func cmdDoc(args []string) error {
 		sleepSec(0.25)
 	}
 	switch {
-	case reloginFailed:
+	case relogin.failed:
 		logf("完成 %d，跳过 %d，失败 %d（自动登录失败，请手动执行 hsc login 后重新运行）", done, skipped, failed)
-	case relogins > 0:
-		logf("完成 %d，跳过 %d，失败 %d（中途重新登录 %d 次）", done, skipped, failed, relogins)
+	case relogin.used > 0:
+		logf("完成 %d，跳过 %d，失败 %d（中途重新登录 %d 次）", done, skipped, failed, relogin.used)
 	case done == 0 && failed == 0:
 		logf("文档任务点已全部完成，跳过 %d 个", skipped)
 	default:

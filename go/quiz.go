@@ -543,8 +543,7 @@ func cmdQuizSubmit(only int, dry bool) error {
 	}
 	okCount, skipCount, failCount := 0, 0, 0
 	dryCount, dryQ, dryBlank := 0, 0, 0
-	relogins := 0
-	reloginFailed := false
+	var relogin reloginState
 	needRelogin := false
 	for _, q := range quizzes {
 		if only >= 0 && q.Index != only {
@@ -594,18 +593,10 @@ func cmdQuizSubmit(only int, dry bool) error {
 			continue
 		}
 		// 上一份因登录态失效而失败时，先续一次登录再提交这一份
-		if needRelogin && relogins < maxRelogins {
+		if needRelogin && relogin.canTry() {
 			needRelogin = false
-			logWarn("上一份提交失败疑似登录态失效，尝试自动重新登录")
-			if rerr := autoRelogin(c0Client()); rerr != nil {
-				logErr("自动重新登录未成功：%v", rerr)
-				logDim("本次运行不再尝试自动登录，请手动执行 hsc login 后重新运行")
-				relogins = maxRelogins
-				reloginFailed = true
+			if !relogin.attempt(c0Client(), "上一份提交失败疑似登录态失效，尝试自动重新登录", "已重新登录，继续提交") {
 				break
-			} else {
-				relogins++
-				logOK("已重新登录，继续提交")
 			}
 		}
 		// 交卷前先 /work/validate
@@ -679,10 +670,10 @@ func cmdQuizSubmit(only int, dry bool) error {
 		return nil
 	}
 	switch {
-	case reloginFailed:
+	case relogin.failed:
 		logf("提交完成：成功 %d，跳过 %d，失败 %d（自动登录失败，请手动执行 hsc login 后重新运行）", okCount, skipCount, failCount)
-	case relogins > 0:
-		logf("提交完成：成功 %d，跳过 %d，失败 %d（中途重新登录 %d 次）", okCount, skipCount, failCount, relogins)
+	case relogin.used > 0:
+		logf("提交完成：成功 %d，跳过 %d，失败 %d（中途重新登录 %d 次）", okCount, skipCount, failCount, relogin.used)
 	default:
 		logf("提交完成：成功 %d，跳过 %d，失败 %d", okCount, skipCount, failCount)
 	}

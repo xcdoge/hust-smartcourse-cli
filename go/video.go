@@ -427,8 +427,8 @@ func cmdPlay(args []string) error {
 	}
 	// 混合场景已在上一行说明各有多少个，不再补充 --speed 的适用范围
 
-	ok, fail, retried, relogins := 0, 0, 0, 0
-	reloginFailed := false
+	ok, fail, retried := 0, 0, 0
+	var relogin reloginState
 	var fails []string
 	var deferred []VideoPoint
 
@@ -447,20 +447,11 @@ func cmdPlay(args []string) error {
 				return
 			}
 			switch {
-			case shouldRelogin(err) && relogins < maxRelogins:
+			case shouldRelogin(err) && relogin.canTry():
 				// 会话中途失效时，上报会被静默拒绝，表现为本视频始终不通过。
 				// 用本地凭据重新登录一次后重试，避免整晚运行全部失败。
-				logWarn("处理未通过（%s），尝试自动重新登录后重试", truncate(err.Error(), 60))
-				if rerr := autoRelogin(c); rerr != nil {
-					logErr("自动重新登录未成功：%v", rerr)
-					logDim("本次运行不再尝试自动登录，请手动执行 hsc login 后重新运行")
-					// 锁住重登次数：否则后续每个视频都会再触发一次登录，
-					// 卡在动态验证码时会反复发码
-					relogins = maxRelogins
-					reloginFailed = true
-				} else {
-					relogins++
-					logOK("已重新登录，继续处理")
+				warn := fmt.Sprintf("处理未通过（%s），尝试自动重新登录后重试", truncate(err.Error(), 60))
+				if relogin.attempt(c, warn, "已重新登录，继续处理") {
 					err = playOne(c, snap.Target, v, opts.Speed, opts.Tick, opts.Dry, opts.Debug)
 				}
 			case playErrRetryable(err):
@@ -488,7 +479,7 @@ func cmdPlay(args []string) error {
 	for i, v := range todo {
 		logf("[%d/%d] %s", i+1, len(todo), truncate(v.Title, 28))
 		handle(v)
-		if reloginFailed {
+		if relogin.failed {
 			break
 		}
 	}
@@ -496,7 +487,7 @@ func cmdPlay(args []string) error {
 	// 转码中的视频排到队尾：待其余视频全部处理完成后再重试。
 	// 平台转码通常需要数分钟，间隔从 opts.Wait 起逐轮翻倍，共 notReadyRounds 轮。
 	wait := opts.Wait
-	for round := 1; round <= notReadyRounds && len(deferred) > 0 && wait > 0 && !reloginFailed; round++ {
+	for round := 1; round <= notReadyRounds && len(deferred) > 0 && wait > 0 && !relogin.failed; round++ {
 		logf("%d 个视频尚未就绪，等待 %.0f 秒后重试（%d/%d）", len(deferred), wait, round, notReadyRounds)
 		sleepSec(wait)
 		batch := deferred
@@ -504,16 +495,16 @@ func cmdPlay(args []string) error {
 		for i, v := range batch {
 			logf("[重试 %d/%d] %s", i+1, len(batch), truncate(v.Title, 28))
 			handle(v)
-			if reloginFailed {
+			if relogin.failed {
 				break
 			}
 		}
-		if reloginFailed {
+		if relogin.failed {
 			break
 		}
 		wait *= 2
 	}
-	if !reloginFailed {
+	if !relogin.failed {
 		for _, v := range deferred {
 			msg := "视频转码中，等待后仍未就绪，稍后重新执行 hsc play"
 			logErr("失败：%s", msg)
@@ -525,10 +516,10 @@ func cmdPlay(args []string) error {
 	case opts.Dry:
 		// 预演不计成功，也不该说重试
 		logf("预演完成：%d 个视频，未实际播放", ok+fail)
-	case reloginFailed:
+	case relogin.failed:
 		logf("完成：成功 %d，失败 %d（重试 %d 次，自动登录失败，请手动执行 hsc login）", ok, fail, retried)
-	case retried > 0 || relogins > 0:
-		logf("完成：成功 %d，失败 %d（重试 %d 次，重新登录 %d 次）", ok, fail, retried, relogins)
+	case retried > 0 || relogin.used > 0:
+		logf("完成：成功 %d，失败 %d（重试 %d 次，重新登录 %d 次）", ok, fail, retried, relogin.used)
 	default:
 		logf("完成：成功 %d，失败 %d", ok, fail)
 	}
@@ -549,10 +540,6 @@ func shouldRelogin(err error) bool {
 	s := err.Error()
 	return isSessionLost(err) || strings.Contains(s, "多次上报仍未通过")
 }
-
-// maxRelogins 单次运行内允许的自动重登次数。
-// 平台对短时间内反复登录会做风控，所以只续一次。
-const maxRelogins = 1
 
 // notReadyRounds 等待转码的视频最多重试的轮数；每轮等待秒数翻倍。
 const notReadyRounds = 3
