@@ -220,7 +220,7 @@ var browserHeaders = map[string]string{
 }
 
 // cmdQuizDump 抓取题目
-func cmdQuizDump() error {
+func cmdQuizDump(only int) error {
 	t, err := loadTarget()
 	if err != nil {
 		return err
@@ -233,10 +233,14 @@ func cmdQuizDump() error {
 	if err != nil {
 		return err
 	}
+	if _, _, err := verifySite(c, t); err != nil {
+		return err
+	}
 
 	seen := map[string]bool{}
 	var quizzes []Quiz
 	ut := ""
+	nextIndex := 0
 	for _, r := range res.Rows {
 		if r.WorkID == "" || seen[r.WorkID] {
 			continue
@@ -249,10 +253,13 @@ func cmdQuizDump() error {
 		w := WorkPoint{ChapterID: r.Chapter, Title: r.Title, WorkID: r.WorkID, JobID: r.JobID, Enc: r.Enc}
 		pageURL := workPageURL(t, w, kt, ut)
 		_ = pageURL
-		_, _, body, err := c.Follow(pageURL, browserHeaders)
+		_, finalURL, body, err := c.Follow(pageURL, browserHeaders)
 		if err != nil {
 			logf("抓取失败 %s：%v", truncate(r.Title, 20), err)
 			continue
+		}
+		if sessionExpired(finalURL) {
+			return fmt.Errorf("会话已失效，先执行 hsc login")
 		}
 		html := string(body)
 		title := ""
@@ -268,6 +275,10 @@ func cmdQuizDump() error {
 			logf("跳过（平台返回错误页，标题 %s，%d 字节） %s", firstNonEmpty(title, "空"), len(html), truncate(r.Title, 20))
 			continue
 		}
+		if only >= 0 && nextIndex != only {
+			nextIndex++
+			continue
+		}
 		if os.Getenv("HSC_DUMP_QUIZ_HTML") != "" {
 			_ = os.WriteFile(statePath("quiz-raw-"+fmt.Sprint(len(quizzes))+".html"), []byte(html), 0o600)
 		}
@@ -279,11 +290,18 @@ func cmdQuizDump() error {
 			}
 		}
 		quizzes = append(quizzes, Quiz{
-			Index: len(quizzes), Title: firstNonEmpty(r.Title, w.Title), Work: w,
+			Index: nextIndex, Title: firstNonEmpty(r.Title, w.Title), Work: w,
 			Action: action, PageURL: pageURL, Hidden: parseHidden(html), Questions: qs,
 		})
-		logf("[%d] %d 题  %s", len(quizzes)-1, len(qs), truncate(r.Title, 24))
+		logf("[%d] %d 题  %s", nextIndex, len(qs), truncate(r.Title, 24))
+		nextIndex++
+		if only >= 0 {
+			break
+		}
 		sleepSec(0.2)
+	}
+	if only >= 0 && len(quizzes) == 0 {
+		return fmt.Errorf("没有编号为 %d 的未完成测验（共 %d 份可选）；去掉 --only 执行 hsc quiz dump 查看列表", only, nextIndex)
 	}
 
 	if err := writeJSON(statePath("quizzes.json"), quizzes); err != nil {
@@ -469,6 +487,9 @@ func cmdQuizSubmit(only int, dry bool) error {
 	answers := map[string]map[string]Answer{}
 	if err := readJSON(statePath("answers.json"), &answers); err != nil {
 		return fmt.Errorf("缺少 state/quiz/answers.json，请执行 hsc quiz solve 或手动填写")
+	}
+	if _, _, err := verifySite(c0Client(), t); err != nil {
+		return err
 	}
 	bank := loadBank()
 

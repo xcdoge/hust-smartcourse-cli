@@ -6,12 +6,22 @@ import (
 
 // cmdQuiz 子命令分发
 func cmdQuiz(args []string) error {
-	sub := "dump"
+	sub := ""
 	for _, a := range args {
-		switch a {
-		case "dump", "submit", "peek", "solve", "bank":
-			sub = a
+		if len(a) > 0 && a[0] == '-' {
+			continue
 		}
+		sub = a
+		break
+	}
+	if sub == "" {
+		printCommandHelp("quiz")
+		return nil
+	}
+	switch sub {
+	case "dump", "submit", "peek", "solve", "bank":
+	default:
+		return fmt.Errorf("quiz 未知子命令 %q，可用 dump / solve / submit / peek / bank", sub)
 	}
 	only := intFlag(args, "--only", -1)
 	courseID := intFlag(args, "--id", 0)
@@ -28,7 +38,7 @@ func cmdQuiz(args []string) error {
 	}
 	switch sub {
 	case "dump":
-		return cmdQuizDump()
+		return cmdQuizDump(only)
 	case "submit":
 		return cmdQuizSubmit(only, dry)
 	case "peek":
