@@ -585,6 +585,45 @@ func TestLoadSessionReconcilesAccountOwnership(t *testing.T) {
 	}
 }
 
+func TestWriteCourseSelectionClearsOldQuizState(t *testing.T) {
+	old := stateDir
+	stateDir = t.TempDir()
+	t.Cleanup(func() { stateDir = old })
+	if err := ensureStateDirs(); err != nil {
+		t.Fatal(err)
+	}
+	oldTarget := Target{CourseID: "c1", ClazzID: "z1"}
+	if err := writeJSON(statePath("target.json"), oldTarget); err != nil {
+		t.Fatal(err)
+	}
+	for _, n := range []string{"quizzes.json", "answers.json", "quiz-readable.txt", "qbank.json"} {
+		if err := writeJSON(statePath(n), map[string]string{"x": "1"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	newTarget := Target{CourseID: "c1", ClazzID: "z2"}
+	if err := writeCourseSelection(newTarget); err != nil {
+		t.Fatal(err)
+	}
+	for _, n := range []string{"quizzes.json", "answers.json", "quiz-readable.txt"} {
+		if fileExists(statePath(n)) {
+			t.Errorf("换了 clazzId 后 %s 应被清除", n)
+		}
+	}
+	if !fileExists(statePath("qbank.json")) {
+		t.Error("qbank 不应被清除")
+	}
+	if err := writeJSON(statePath("quizzes.json"), map[string]string{"x": "1"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := writeCourseSelection(newTarget); err != nil {
+		t.Fatal(err)
+	}
+	if !fileExists(statePath("quizzes.json")) {
+		t.Error("同一课程重复选择不应清除测验状态")
+	}
+}
+
 func TestStemHashIgnoresScore(t *testing.T) {
 	scored := parseQuiz(quizHTMLOneChoice)[0]
 	plain := parseQuiz(strings.Replace(quizHTMLOneChoice, "（2分）", "", 1))[0]

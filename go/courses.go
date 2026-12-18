@@ -140,7 +140,6 @@ func switchCourse(c *Client, id int) (Target, error) {
 func switchCourseOpt(c *Client, id int) (Target, error) {
 	// 序号是按「用户刚看到的列表」算的，缓存可能是旧的（课程增减会改变顺序），
 	// 所以切课前先刷新一次；刷新失败才退回缓存。
-	oldTarget, hadOldTarget := loadTargetIfExists()
 	list, err := loadCourseList(c, true)
 	if err != nil {
 		var cached []CourseItem
@@ -160,10 +159,7 @@ func switchCourseOpt(c *Client, id int) (Target, error) {
 		ClazzID:  item.ClazzID,
 		CPI:      item.CPI,
 	}
-	if !hadOldTarget || oldTarget.CourseID != t.CourseID || oldTarget.ClazzID != t.ClazzID {
-		clearQuizState()
-	}
-	if err := writeJSON(statePath("target.json"), t); err != nil {
+	if err := writeCourseSelection(t); err != nil {
 		return t, err
 	}
 	logf("已切换到 [%d] %s", item.Index, firstNonEmpty(item.Name, item.CourseID))
@@ -173,6 +169,16 @@ func switchCourseOpt(c *Client, id int) (Target, error) {
 		return t, fmt.Errorf("切换课程后抓取失败：%w", err)
 	}
 	return t, nil
+}
+
+// writeCourseSelection 是课程选择的统一落盘入口：courseId 或 clazzId 变化时清掉旧课程的
+// 测验状态；链接选课、序号选课和 --id 都走这里，避免各入口重复维护一份清理条件。
+func writeCourseSelection(t Target) error {
+	old, hadOld := loadTargetIfExists()
+	if !hadOld || old.CourseID != t.CourseID || old.ClazzID != t.ClazzID {
+		clearQuizState()
+	}
+	return writeJSON(statePath("target.json"), t)
 }
 
 // ensureCourseReady 确保当前 target 有对应的课程快照（course.json 与 scan.json）。

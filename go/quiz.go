@@ -81,6 +81,22 @@ func stripTags(s string) string {
 	return strings.TrimSpace(reSpace.ReplaceAllString(s, " "))
 }
 
+// extractQuestionTitle 统一找出题干所在的 HTML 片段：新版用 qtContent，旧版用
+// newZy_TItle 或 Zy_TItle（后者可能带 <i>题号</i>）。都不匹配时退回整块，由调用方
+// 在剥掉标签后再截断，避免在 HTML 标签中间截出 `<div class="` 之类残片。
+func extractQuestionTitle(block string) (string, bool) {
+	if m := reQTContent.FindStringSubmatch(block); m != nil {
+		return m[1], false
+	}
+	if m := reTitle.FindStringSubmatch(block); m != nil {
+		return m[1], false
+	}
+	if m := reZyTitle.FindStringSubmatch(block); m != nil {
+		return reTitleNum.ReplaceAllString(strings.TrimSpace(m[1]), ""), false
+	}
+	return block, true
+}
+
 // parseQuiz 从作业页面解析题目
 func parseQuiz(html string) []Question {
 	type block struct {
@@ -112,19 +128,7 @@ func parseQuiz(html string) []Question {
 	var out []Question
 	for _, b := range blocks {
 		h := b.html
-		titleHTML := ""
-		if m := reQTContent.FindStringSubmatch(h); m != nil {
-			titleHTML = m[1]
-		} else if m := reTitle.FindStringSubmatch(h); m != nil {
-			titleHTML = m[1]
-		} else if m := reZyTitle.FindStringSubmatch(h); m != nil {
-			// 有的课程模板没有 qtContent：标题在 Zy_TItle 里的 fontLabel div，前面另有 <i>题号</i>。
-			titleHTML = reTitleNum.ReplaceAllString(strings.TrimSpace(m[1]), "")
-		} else if rs := []rune(h); len(rs) > 800 {
-			titleHTML = string(rs[:800])
-		} else {
-			titleHTML = h
-		}
+		titleHTML, fallbackTitle := extractQuestionTitle(h)
 		typeLabel := ""
 		if m := reTypeTag.FindStringSubmatch(titleHTML); m != nil {
 			typeLabel = m[1]
@@ -135,6 +139,11 @@ func parseQuiz(html string) []Question {
 		}
 		// 题干哈希不能带每题分值：作答页带「（N分）」，批阅页不带，否则会误判不命中。
 		stem := stripTags(reScore.ReplaceAllString(reTypeTag.ReplaceAllString(titleHTML, ""), ""))
+		if fallbackTitle {
+			if rs := []rune(stem); len(rs) > 800 {
+				stem = string(rs[:800])
+			}
+		}
 
 		var opts []Option
 		for _, m := range reOption.FindAllStringSubmatch(h, -1) {

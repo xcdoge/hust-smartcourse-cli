@@ -229,11 +229,14 @@ Node 版已冻结，以下涉及 `src/` 的说明只作背景参考，改代码�
 `courseType=0` 返回空）、缓存到 `state/courses.json`、按序号写 `target.json` 并重抓结构。
 `play`/`quiz` 的 `--id=N` 走 `switchCourse`。Node 侧因为 `const.mjs` 在 import 阶段就读 target，
 `--id` 用「切换后 respawn 自身」的方式实现，不要在 import 之前改文件。
+所有选课入口（`init <序号>`、`init <链接>`、`--id`）写 `target.json` 统一走
+`writeCourseSelection`；courseId/clazzId 变化时由它清旧课程的测验状态，不要在各入口自行清。
 
 **改播放逻辑**：`go/video.go` 的 `playOne`。注意三个不变量：
 判过点在 `duration - 2`；`playTime` 是毫秒；同一 dtoken 连续大跳会被限流，需要换 token 重报。
 
-**修改抓取题目**：`go/quiz.go` 的 `parseQuiz`，按 `id="question<qid>"` 切块。
+**修改抓取题目**：`go/quiz.go` 的 `parseQuiz`，按 `id="question<qid>"` 切块；题干标题片段统一由
+`extractQuestionTitle` 取（qtContent → newZy_TItle → Zy_TItle → 整块回退），回退时先剥标签再截断。
 
 **改自动答题**：`go/quiz_llm.go` 的提示词和 `parseAnswer`，题型归一为
 choice / multi / judge / fill / essay 五种。`quiz solve` 先查当前课程的题库：qid 命中且题干

@@ -101,19 +101,20 @@ func sameUsername(a, b string) bool {
 	return strings.EqualFold(strings.TrimSpace(a), strings.TrimSpace(b))
 }
 
+// quizStateFiles 是当前课程测验相关的临时状态；题库 qbank.json 不属于这里。
+var quizStateFiles = []string{"quizzes.json", "answers.json", "quiz-readable.txt"}
+
 // clearQuizState 清除当前课程的测验题目、答案与可读副本，题库保留。
 func clearQuizState() {
-	for _, name := range []string{"quizzes.json", "answers.json", "quiz-readable.txt"} {
+	for _, name := range quizStateFiles {
 		_ = os.Remove(statePath(name))
 	}
 }
 
 // clearCourseSelection 清除与当前账号绑定的课程选择及测验快照，保留全局 qbank。
 func clearCourseSelection() {
-	for _, name := range []string{
-		"target.json", "courses.json", "course.json", "scan.json",
-		"quizzes.json", "answers.json", "quiz-readable.txt",
-	} {
+	for _, name := range []string{"target.json", "courses.json", "course.json", "scan.json"} {
 		_ = os.Remove(statePath(name))
 	}
+	clearQuizState()
 }

@@ -284,3 +284,18 @@ func TestParseQuizZyTitleFill(t *testing.T) {
 		t.Errorf("题型/空数 = %q/%d", q.TypeLabel, q.BlankCount)
 	}
 }
+
+func TestParseQuizFallbackTitleHasNoHTML(t *testing.T) {
+	html := `<div class="TiMu newTiMu"><span>普通题干</span><p>` +
+		strings.Repeat("题干文字", 250) + `</p></div>`
+	qs := parseQuiz(html)
+	if len(qs) != 1 {
+		t.Fatalf("parseQuiz = %d 题", len(qs))
+	}
+	if strings.ContainsAny(qs[0].Stem, "<>") || qs[0].Stem == "" {
+		t.Errorf("无标题模板的回退题干混入 HTML 残片: %q", qs[0].Stem)
+	}
+	if n := len([]rune(qs[0].Stem)); n > 800 {
+		t.Errorf("回退题干截断为 %d 字", n)
+	}
+}
