@@ -8,7 +8,7 @@ import (
 func cmdQuiz(args []string) error {
 	var words []string
 	for _, a := range args {
-		if len(a) > 0 && a[0] == '-' {
+		if len(a) > 1 && a[0] == '-' {
 			continue
 		}
 		words = append(words, a)
