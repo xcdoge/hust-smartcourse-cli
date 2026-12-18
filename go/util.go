@@ -50,50 +50,61 @@ func stamp() string {
 
 // outf / outln 面向用户的运行时输出：时间戳 + 正文，走 stdout
 func outf(format string, args ...any) {
-	closeProgressLine()
+	progressView.clear()
 	fmt.Fprintln(os.Stdout, stamp()+" "+fmt.Sprintf(format, args...))
 }
 
 func outln(s string) {
-	closeProgressLine()
+	progressView.clear()
 	fmt.Fprintln(os.Stdout, stamp()+" "+s)
 }
 
-var (
-	progressLineMu   sync.Mutex
-	progressLineOpen bool
-)
-
-// closeProgressLine 结束尚未换行的进度条，避免后续输出与它粘在同一行。
-func closeProgressLine() {
-	progressLineMu.Lock()
-	if progressLineOpen {
-		fmt.Fprint(os.Stderr, "\r\x1b[K")
-		progressLineOpen = false
-	}
-	progressLineMu.Unlock()
+// progressDisplay 管理终端里不换行的进度行；普通日志会先清掉它，再覆盖成新行。
+// 所有对进度行状态的读写都必须经过它，避免各处直接改布尔值导致行为漂移。
+type progressDisplay struct {
+	mu   sync.Mutex
+	open bool
 }
 
-// progressLog 在终端里用回车覆盖同一行显示进度，last 为真时换行结束。
-// 非终端（未启用颜色）时退回逐行输出，管道或重定向仍能看到完整进度记录。
-func progressLog(last bool, format string, args ...any) {
+var progressView progressDisplay
+
+func (p *progressDisplay) clearLocked() {
+	if p.open {
+		fmt.Fprint(os.Stderr, "\r\x1b[K")
+		p.open = false
+	}
+}
+
+// clear 清掉当前进度行，供普通输出/错误提示使用，避免它们与进度粘在同一行。
+func (p *progressDisplay) clear() {
+	p.mu.Lock()
+	p.clearLocked()
+	p.mu.Unlock()
+}
+
+func (p *progressDisplay) draw(final bool, format string, args ...any) {
 	if !useColor {
 		logf(format, args...)
 		return
 	}
 	ts := time.Now().Format("15:04:05")
 	msg := fmt.Sprintf(format, args...)
-	progressLineMu.Lock()
+	p.mu.Lock()
 	fmt.Fprint(os.Stderr, "\r"+stamp()+" "+msg+"\x1b[K")
-	if last {
+	if final {
 		fmt.Fprint(os.Stderr, "\n")
-		progressLineOpen = false
+		p.open = false
 	} else {
-		progressLineOpen = true
+		p.open = true
 	}
-	progressLineMu.Unlock()
+	p.mu.Unlock()
 	appendLogLine(ts, msg)
 }
+
+// update 用回车覆盖同一行显示进度；finish 写完最后一条后换行。
+// 非终端（未启用颜色）时退回逐行输出，管道或重定向仍能看到完整进度记录。
+func (p *progressDisplay) update(format string, args ...any) { p.draw(false, format, args...) }
+func (p *progressDisplay) finish(format string, args ...any) { p.draw(true, format, args...) }
 
 // gcliLogMaxBytes 是 gcli.log 的轮转阈值；超过后改名为 gcli.log.1，只保留一份旧日志。
 const gcliLogMaxBytes = 2 << 20
@@ -121,13 +132,10 @@ func logWith(code, format string, args ...any) {
 	if code != "" && useColor {
 		line = stamp() + " " + paint(code, msg)
 	}
-	progressLineMu.Lock()
-	if progressLineOpen {
-		fmt.Fprint(os.Stderr, "\r\x1b[K")
-		progressLineOpen = false
-	}
+	progressView.mu.Lock()
+	progressView.clearLocked()
 	fmt.Fprintln(os.Stderr, line)
-	progressLineMu.Unlock()
+	progressView.mu.Unlock()
 	appendLogLine(ts, msg)
 }
 

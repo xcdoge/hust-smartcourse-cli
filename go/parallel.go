@@ -61,7 +61,7 @@ func progressTick(total int) func(done, total int) {
 	var mu sync.Mutex
 	if total > 0 {
 		// 先画一条空的 0% 进度条，避免第一项完成前完全没有进度显示
-		progressLog(false, "%s 0/%d 章节", progressBar(0, float64(total), 20), total)
+		progressView.update("%s 0/%d 章节", progressBar(0, float64(total), 20), total)
 	}
 	return func(done, n int) {
 		if !progressHit(done, n) {
@@ -69,6 +69,10 @@ func progressTick(total int) func(done, total int) {
 		}
 		mu.Lock()
 		defer mu.Unlock()
-		progressLog(done == n, "%s %d/%d 章节", progressBar(float64(done), float64(n), 20), done, n)
+		if done == n {
+			progressView.finish("%s %d/%d 章节", progressBar(float64(done), float64(n), 20), done, n)
+		} else {
+			progressView.update("%s %d/%d 章节", progressBar(float64(done), float64(n), 20), done, n)
+		}
 	}
 }

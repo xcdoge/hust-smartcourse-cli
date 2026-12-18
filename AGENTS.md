@@ -117,7 +117,8 @@ Go 侧 `go vet`、`go test`、`go build`，Node 侧 `npm install`、`npm test`
 - 颜色没有开关：是终端就上色，管道/重定向自动退化成纯文本
 - 不做 `NO_COLOR` / `HSC_COLOR` 之类的配置项，用户不该为了看见颜色去设环境变量
 - 写日志文件时必须去色
-- 进度类多次更新（章节进度、播放进度、扫码等待）用 `progressLog` 在终端原地刷新；非终端退回逐行
+- 进度类多次更新用 `progressView.update` 在终端原地刷新，结束用 `progressView.finish` 换行；
+  普通 `log*`/`out*` 会先清掉当前进度行再输出（即“覆盖”）。非终端退回逐行
 - Go 用 `logOK/logWarn/logErr/logDim`，Node 用 `lib/color.mjs` 的 `logln`，
   不要手写转义序列；Node 的表格输出仍用 `console.log`
 

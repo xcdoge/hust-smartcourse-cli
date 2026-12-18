@@ -269,7 +269,7 @@ func playOne(c *Client, t Target, v VideoPoint, speed float64, tickSec float64, 
 		played = math.Max(target-step, 0)
 	}
 	lastMark := int(playTimeSeconds(v) / target * 10)
-	progressLog(false, "%s %.0fs/%.0fs", progressBar(played, target, 24), played, dur)
+	progressView.update("%s %.0fs/%.0fs", progressBar(played, target, 24), played, dur)
 	// 不设固定次数上限：tick 很小时 400 次可能连目标时长都走不完。
 	// step>0 且 played 单调增长到 target 就会 break。
 	for {
@@ -283,7 +283,7 @@ func playOne(c *Client, t Target, v VideoPoint, speed float64, tickSec float64, 
 		}
 		if mark := int(played / target * 10); mark > lastMark {
 			lastMark = mark
-			progressLog(false, "%s %.0fs/%.0fs", progressBar(played, target, 24), played, dur)
+			progressView.update("%s %.0fs/%.0fs", progressBar(played, target, 24), played, dur)
 		}
 		if passed {
 			logOK("已通过 %.1f%% %.0fs/%.0fs", played/target*100, played, dur)

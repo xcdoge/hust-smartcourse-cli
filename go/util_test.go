@@ -46,7 +46,7 @@ func TestLogFileHasNoANSI(t *testing.T) {
 	}
 }
 
-func TestProgressLogSingleLine(t *testing.T) {
+func TestProgressDisplaySingleLine(t *testing.T) {
 	withColor(t)
 	oldDir := stateDir
 	stateDir = t.TempDir()
@@ -61,8 +61,8 @@ func TestProgressLogSingleLine(t *testing.T) {
 		t.Fatal(err)
 	}
 	os.Stderr = w
-	progressLog(false, "%s 1/2", progressBar(1, 2, 10))
-	progressLog(true, "%s 2/2", progressBar(2, 2, 10))
+	progressView.update("%s 1/2", progressBar(1, 2, 10))
+	progressView.finish("%s 2/2", progressBar(2, 2, 10))
 	_ = w.Close()
 	os.Stderr = oldStderr
 	b, err := io.ReadAll(r)
@@ -78,6 +78,38 @@ func TestProgressLogSingleLine(t *testing.T) {
 	}
 	if !strings.Contains(s, "2/2") {
 		t.Errorf("漏掉最终进度：%q", s)
+	}
+}
+
+func TestProgressDisplayLogOverwritesOpenLine(t *testing.T) {
+	withColor(t)
+	oldDir := stateDir
+	stateDir = t.TempDir()
+	t.Cleanup(func() { stateDir = oldDir })
+	if err := os.MkdirAll(filepath.Join(stateDir, "logs"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	progressView.clear()
+	oldStderr := os.Stderr
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	os.Stderr = w
+	progressView.update("%s 1/2", progressBar(1, 2, 10))
+	logWith("", "已通过 50.0%%")
+	_ = w.Close()
+	os.Stderr = oldStderr
+	b, err := io.ReadAll(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(b)
+	if strings.Count(s, "\n") != 1 || !strings.Contains(s, "已通过") {
+		t.Errorf("普通日志应覆盖进度行并只留一行：%q", s)
+	}
+	if !strings.Contains(s, "\r\x1b[K") {
+		t.Errorf("覆盖前应清除当前进度行：%q", s)
 	}
 }
 
