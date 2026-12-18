@@ -212,8 +212,10 @@ Node 版已冻结，以下涉及 `src/` 的说明只作背景参考，改代码�
 本地有可用凭据时默认走账号密码，没有凭据才扫码；`--pw` / `--qr` 可显式指定。
 登录成功（账密、扫码、import）会同步写入 `account.json` 的 `uid` 与 `username`；换号时清空
 账号绑定的课程/测验状态，保留 qbank。扫码换号不会更新 `cred.enc.json`；自动重登和默认登录
-用 `account.json` 的 `username`（旧状态退回 cookie 的 `uname`）对比凭据账号，不一致时不会用
-旧账号凭据（需扫码或 `hsc cred save` 更新凭据）。
+用 `account.json` 的 `uid`/`username` 对比凭据账号，不一致时不会用旧账号凭据；账密登录
+成功会给 `cred.enc.json` 写入 `uid` 绑定，有绑定时以 UID 为准（旧文件退回用户名比对，
+需扫码或 `hsc cred save` 更新凭据）。`loadSession` 每次载入会话都按 cookie 的 `_uid`
+对账 `account.json`，不一致就清理账号绑定状态（兜底所有登录/导入入口）。
 
 **加一个命令**：`go/main.go` 的 `switch` 里加分支 + 写实现文件 + 补 `help.go` 的条目 + 更新 README 命令表。
 

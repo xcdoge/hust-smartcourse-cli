@@ -25,6 +25,7 @@ func loadSession(c *Client) error {
 	if c.Jar.Count() == 0 {
 		return fmt.Errorf("未登录，请先执行 hsc login")
 	}
+	reconcileAccountFromJar(c.Jar)
 	return nil
 }
 

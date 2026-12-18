@@ -30,6 +30,7 @@ type credFile struct {
 	Data    string `json:"data"`
 	SavedAt string `json:"savedAt"`
 	User    string `json:"user"`
+	UID     string `json:"uid,omitempty"`
 }
 
 type Credentials struct {
@@ -199,4 +200,38 @@ func forgetCreds() []string {
 		}
 	}
 	return removed
+}
+
+// bindCredentialAccount 在账密登录成功后，把凭据绑定到平台 UID，之后不再依赖用户名判断。
+func bindCredentialAccount(uid, username string) {
+	if uid == "" {
+		return
+	}
+	var cf credFile
+	if readJSON(statePath(encCredFile), &cf) != nil {
+		return
+	}
+	c, err := loadEncryptedCreds()
+	if err != nil || !sameUsername(c.Username, username) {
+		return
+	}
+	if cf.UID == uid {
+		return
+	}
+	cf.UID = uid
+	_ = writeJSON(statePath(encCredFile), cf)
+}
+
+// credentialConflictsAccount 凭据的账号归属：有 UID 绑定时以 UID 为准，旧文件退回用户名比对。
+func credentialConflictsAccount(c *Credentials) bool {
+	var cf credFile
+	if readJSON(statePath(encCredFile), &cf) == nil && cf.UID != "" {
+		if uid := lastAccountUID(); uid != "" {
+			return cf.UID != uid
+		}
+	}
+	if name := currentAccountUsername(); name != "" {
+		return !sameUsername(name, c.Username)
+	}
+	return false
 }

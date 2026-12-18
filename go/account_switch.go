@@ -52,6 +52,32 @@ func currentAccountUsername() string {
 	return ""
 }
 
+// reconcileAccountFromJar 是账号归属的兜底校验：只要载入了登录态，就确保 account.json
+// 与 cookie 的 _uid 一致；发现是另一个账号时清掉账号绑定的状态，避免任何登录入口漏清。
+func reconcileAccountFromJar(j *Jar) {
+	uid := j.UID()
+	if uid == "" {
+		return
+	}
+	var a accountState
+	_ = readJSON(statePath("account.json"), &a)
+	name := cookieUsername(j)
+	if a.UID != "" && a.UID != uid {
+		clearCourseSelection()
+		_ = writeJSON(statePath("account.json"), accountState{UID: uid, Username: name})
+		return
+	}
+	changed := a.UID != uid
+	a.UID = uid
+	if name != "" && a.Username != name {
+		a.Username = name
+		changed = true
+	}
+	if changed {
+		_ = writeJSON(statePath("account.json"), a)
+	}
+}
+
 func accountChanged(oldUID, newUID string) bool {
 	return oldUID != "" && newUID != "" && oldUID != newUID
 }

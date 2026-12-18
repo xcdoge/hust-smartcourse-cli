@@ -36,7 +36,7 @@ func hasUsableCreds() bool {
 	if err != nil {
 		return false
 	}
-	if name := currentAccountUsername(); name != "" && !sameUsername(name, creds.Username) {
+	if credentialConflictsAccount(creds) {
 		return false
 	}
 	return true

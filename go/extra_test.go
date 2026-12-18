@@ -531,6 +531,60 @@ func TestAnswerFromBankByStemHash(t *testing.T) {
 	}
 }
 
+func TestLoadSessionReconcilesAccountOwnership(t *testing.T) {
+	old := stateDir
+	stateDir = t.TempDir()
+	t.Cleanup(func() { stateDir = old })
+	if err := ensureStateDirs(); err != nil {
+		t.Fatal(err)
+	}
+	if err := writeJSON(statePath("account.json"), accountState{UID: "111", Username: "U202600001"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, n := range []string{"target.json", "courses.json", "quizzes.json", "answers.json", "qbank.json"} {
+		if err := writeJSON(statePath(n), map[string]string{"x": "1"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := writeJSON(statePath("cookies.json"), map[string]map[string]string{
+		"hust.edu.cn": {"_uid": "111", "uname": "U202600001"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	c := newClient(NewJar())
+	if err := loadSession(c); err != nil {
+		t.Fatal(err)
+	}
+	if !fileExists(statePath("target.json")) {
+		t.Error("同一账号载入会话不应清除课程状态")
+	}
+
+	if err := writeJSON(statePath("cookies.json"), map[string]map[string]string{
+		"hust.edu.cn": {"_uid": "222", "uname": "U202600002"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	c2 := newClient(NewJar())
+	if err := loadSession(c2); err != nil {
+		t.Fatal(err)
+	}
+	for _, n := range []string{"target.json", "courses.json", "quizzes.json", "answers.json"} {
+		if fileExists(statePath(n)) {
+			t.Errorf("cookie 变成另一个账号后 %s 应被清除", n)
+		}
+	}
+	if !fileExists(statePath("qbank.json")) {
+		t.Error("qbank 不应被清除")
+	}
+	var a accountState
+	if err := readJSON(statePath("account.json"), &a); err != nil {
+		t.Fatal(err)
+	}
+	if a.UID != "222" || a.Username != "U202600002" {
+		t.Errorf("account.json 未跟随 cookie: %+v", a)
+	}
+}
+
 func TestStemHashIgnoresScore(t *testing.T) {
 	scored := parseQuiz(quizHTMLOneChoice)[0]
 	plain := parseQuiz(strings.Replace(quizHTMLOneChoice, "（2分）", "", 1))[0]
@@ -589,6 +643,9 @@ func TestCredentialMismatchBlocksAutoRelogin(t *testing.T) {
 	if err := saveCreds("202600001", "secret"); err != nil {
 		t.Fatal(err)
 	}
+	if err := writeJSON(statePath("account.json"), accountState{UID: "222", Username: "202600002"}); err != nil {
+		t.Fatal(err)
+	}
 	c := newClient(NewJar())
 	c.Jar.Restore(map[string]map[string]string{"hust.edu.cn": {"uname": "202600002"}})
 	if err := autoRelogin(c); err == nil || !strings.Contains(err.Error(), "另一个账号") {
@@ -607,8 +664,18 @@ func TestCredentialMismatchBlocksAutoRelogin(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
+	if err := writeJSON(statePath("account.json"), accountState{UID: "111", Username: "202600001"}); err != nil {
+		t.Fatal(err)
+	}
 	if !hasUsableCreds() {
 		t.Error("账号匹配时本地凭据应可用")
+	}
+	bindCredentialAccount("111", "202600001")
+	if err := writeJSON(statePath("account.json"), accountState{UID: "333", Username: "202600001"}); err != nil {
+		t.Fatal(err)
+	}
+	if hasUsableCreds() {
+		t.Error("用户名相同但 UID 不一致时不应认为凭据可用")
 	}
 }
 
