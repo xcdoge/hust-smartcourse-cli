@@ -62,6 +62,13 @@ func autoRelogin(c *Client) error {
 	if !fileExists(statePath("cred.enc.json")) {
 		return fmt.Errorf("没有可用的加密凭据，需手动执行 hsc login --pw")
 	}
+	creds, err := loadCreds()
+	if err != nil {
+		return err
+	}
+	if name := cookieUsername(c.Jar); name != "" && !sameUsername(name, creds.Username) {
+		return fmt.Errorf("本地保存的凭据属于另一个账号，不能用于自动重新登录；请手动执行 hsc login --qr 或更新本地凭据")
+	}
 	if err := cmdLoginPw(nil); err != nil {
 		return err
 	}

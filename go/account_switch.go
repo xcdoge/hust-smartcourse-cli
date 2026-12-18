@@ -1,6 +1,10 @@
 package main
 
-import "os"
+import (
+	"net/url"
+	"os"
+	"strings"
+)
 
 type accountState struct {
 	UID string `json:"uid"`
@@ -27,6 +31,25 @@ func rememberAccountUID(uid string) {
 
 func accountChanged(oldUID, newUID string) bool {
 	return oldUID != "" && newUID != "" && oldUID != newUID
+}
+
+// cookieUsername 从平台 cookie 的 uname 读取当前账号名。
+func cookieUsername(j *Jar) string {
+	for _, m := range j.Snapshot() {
+		v := strings.TrimSpace(m["uname"])
+		if v == "" {
+			continue
+		}
+		if u, err := url.QueryUnescape(v); err == nil {
+			v = u
+		}
+		return v
+	}
+	return ""
+}
+
+func sameUsername(a, b string) bool {
+	return strings.EqualFold(strings.TrimSpace(a), strings.TrimSpace(b))
 }
 
 // clearQuizState 清除当前课程的测验题目、答案与可读副本，题库保留。

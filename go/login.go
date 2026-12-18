@@ -32,8 +32,17 @@ func cmdLogin(args []string) error {
 
 // hasUsableCreds 判断本地是否存有可读出的凭据，有则默认不必扫码
 func hasUsableCreds() bool {
-	_, err := loadCreds()
-	return err == nil
+	creds, err := loadCreds()
+	if err != nil {
+		return false
+	}
+	j := NewJar()
+	if j.Load() == nil {
+		if name := cookieUsername(j); name != "" && !sameUsername(name, creds.Username) {
+			return false
+		}
+	}
+	return true
 }
 
 // alreadyLoggedIn 判断现有会话是否还能用，能省掉一次扫码空等

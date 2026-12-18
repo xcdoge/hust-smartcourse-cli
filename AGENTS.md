@@ -210,6 +210,8 @@ Node 版已冻结，以下涉及 `src/` 的说明只作背景参考，改代码�
 
 **登录入口**：对外只有 `hsc login`（Node：`node src/login.mjs`），
 本地有可用凭据时默认走账号密码，没有凭据才扫码；`--pw` / `--qr` 可显式指定。
+扫码换号不会更新 `cred.enc.json`；自动重登和默认登录会拿 cookie 的 `uname` 对比凭据账号，
+不一致时不会用旧账号凭据（需扫码或 `hsc cred save` 更新凭据）。
 
 **加一个命令**：`go/main.go` 的 `switch` 里加分支 + 写实现文件 + 补 `help.go` 的条目 + 更新 README 命令表。
 

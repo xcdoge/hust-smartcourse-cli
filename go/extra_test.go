@@ -576,6 +576,39 @@ func TestSolveUsesBankWithoutLLMConfig(t *testing.T) {
 	}
 }
 
+func TestCredentialMismatchBlocksAutoRelogin(t *testing.T) {
+	old := stateDir
+	stateDir = t.TempDir()
+	t.Cleanup(func() { stateDir = old })
+	if err := ensureStateDirs(); err != nil {
+		t.Fatal(err)
+	}
+	if err := saveCreds("202600001", "secret"); err != nil {
+		t.Fatal(err)
+	}
+	c := newClient(NewJar())
+	c.Jar.Restore(map[string]map[string]string{"hust.edu.cn": {"uname": "202600002"}})
+	if err := autoRelogin(c); err == nil || !strings.Contains(err.Error(), "另一个账号") {
+		t.Fatalf("账号不匹配时不应自动重登: %v", err)
+	}
+	if err := writeJSON(statePath("cookies.json"), map[string]map[string]string{
+		"hust.edu.cn": {"uname": "202600002"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if hasUsableCreds() {
+		t.Error("cookie 是另一个账号时不应认为本地凭据可用")
+	}
+	if err := writeJSON(statePath("cookies.json"), map[string]map[string]string{
+		"hust.edu.cn": {"uname": "202600001"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if !hasUsableCreds() {
+		t.Error("账号匹配时本地凭据应可用")
+	}
+}
+
 func TestLoadTargetAndErrors(t *testing.T) {
 	old := stateDir
 	stateDir = t.TempDir()
