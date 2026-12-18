@@ -161,7 +161,7 @@ func cmdQuizBank(args []string) error {
 
 	b := loadBank()
 	if len(b) == 0 {
-		outln("题库为空，quiz peek 发现已批阅的正确答案后会积累")
+		outln("题库为空，执行 quiz peek 可积累")
 		return nil
 	}
 	count := map[string]int{}

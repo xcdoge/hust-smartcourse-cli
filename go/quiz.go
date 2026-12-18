@@ -284,11 +284,11 @@ func cmdQuizDump(only int) error {
 		}
 		// 平台对不同状态返回不同标题：查看作业=已提交，500=服务端异常
 		if strings.Contains(title, "已批阅") {
-			logDim("跳过（已批阅，可用 quiz peek 查看） %s", truncate(r.Title, 24))
+			logDim("跳过（已批阅） %s", truncate(r.Title, 24))
 			continue
 		}
 		if strings.Contains(title, "查看作业") {
-			logDim("跳过（已提交，尚未批阅） %s", truncate(r.Title, 24))
+			logDim("跳过（已提交） %s", truncate(r.Title, 24))
 			continue
 		}
 		if strings.TrimSpace(title) == "500" || len(html) < 3000 {

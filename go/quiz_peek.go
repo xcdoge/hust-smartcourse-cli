@@ -151,7 +151,7 @@ func cmdQuizPeek(only int) error {
 		if terr != nil {
 			return fmt.Errorf("没有可查看的测验，先执行 hsc quiz dump")
 		}
-		logf("没有未完成测验快照，重新检查已提交的测验")
+		logf("检查已提交的测验")
 		return peekGradedFromScan(c, t, only)
 	}
 	bank := loadBank()
@@ -177,7 +177,7 @@ func cmdQuizPeek(only int) error {
 		fmt.Printf("[%d] %s | %s | %d 字节\n", q.Index, q.Title, title, len(body))
 	}
 	if only >= 0 && !found {
-		return fmt.Errorf("没有编号为 %d 的测验（共 %d 份），先执行 hsc quiz dump 查看列表", only, len(quizzes))
+		return fmt.Errorf("没有编号为 %d 的测验（共 %d 份）", only, len(quizzes))
 	}
 	return savePeekBank(bank, updated)
 }
@@ -189,7 +189,7 @@ func savePeekBank(bank Bank, updated int) error {
 		}
 		logf("已从批阅页写入题库 %d 题", updated)
 	} else {
-		logf("本次批阅页没有可用的正确答案，题库未更新")
+		logf("未发现正确答案，题库未更新")
 	}
 	return nil
 }
@@ -242,7 +242,7 @@ func peekGradedFromScan(c *Client, t Target, only int) error {
 			continue
 		}
 		if strings.Contains(title, "查看作业") {
-			logDim("跳过（已提交，尚未批阅） %s", truncate(r.Title, 24))
+			logDim("跳过（已提交） %s", truncate(r.Title, 24))
 			continue
 		}
 		if strings.TrimSpace(title) == "500" || len(body) < 3000 {
@@ -252,10 +252,10 @@ func peekGradedFromScan(c *Client, t Target, only int) error {
 		logDim("跳过（未提交） %s", truncate(r.Title, 24))
 	}
 	if only >= 0 && !found {
-		return fmt.Errorf("没有编号为 %d 的已批阅测验（共 %d 份），去掉 --only 重新执行 hsc quiz peek 查看", only, graded)
+		return fmt.Errorf("没有编号为 %d 的已批阅测验（共 %d 份）", only, graded)
 	}
 	if graded == 0 {
-		logf("没有已批阅的测验，待平台批阅后再执行 hsc quiz peek")
+		logf("没有已批阅的测验")
 		return nil
 	}
 	return savePeekBank(bank, updated)
