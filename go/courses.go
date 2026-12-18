@@ -111,14 +111,8 @@ func parseCourseList(html string) ([]CourseItem, error) {
 	return out, nil
 }
 
-// loadCourseList 优先使用缓存，--refresh 时重新获取
-func loadCourseList(c *Client, refresh bool) ([]CourseItem, error) {
-	if !refresh {
-		var cached []CourseItem
-		if err := readJSON(statePath("courses.json"), &cached); err == nil && len(cached) > 0 {
-			return cached, nil
-		}
-	}
+// loadCourseList 实时获取课程列表，并写入 state/courses.json 供刷新失败时回退。
+func loadCourseList(c *Client) ([]CourseItem, error) {
 	list, err := fetchCourseList(c)
 	if err != nil {
 		return nil, err
@@ -135,7 +129,7 @@ func switchCourse(c *Client, id int) (Target, error) {
 func switchCourseOpt(c *Client, id int) (Target, error) {
 	// 序号是按「用户刚看到的列表」算的，缓存可能是旧的（课程增减会改变顺序），
 	// 所以切课前先刷新一次；刷新失败才退回缓存。
-	list, err := loadCourseList(c, true)
+	list, err := loadCourseList(c)
 	if err != nil {
 		var cached []CourseItem
 		if e := readJSON(statePath("courses.json"), &cached); e != nil || len(cached) == 0 {

@@ -140,7 +140,6 @@ var commandHelp = map[string]string{
   课程链接      从链接中解析 courseid / clazzid / cpi
 
 选项:
-  --refresh       强制重新获取课程列表
   --help      显示本帮助
 
 示例:

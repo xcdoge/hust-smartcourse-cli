@@ -58,6 +58,9 @@ func TestValidateFlags(t *testing.T) {
 	if err := validateFlags("play", []string{"--speeed=3"}); err == nil || !strings.Contains(err.Error(), "未知选项") {
 		t.Errorf("未知选项应报错，实际: %v", err)
 	}
+	if err := validateFlags("init", []string{"--refresh"}); err == nil || !strings.Contains(err.Error(), "未知选项") {
+		t.Errorf("已删除的 init --refresh 应报未知选项，实际: %v", err)
+	}
 	if err := validateFlags("不存在的命令", []string{"--whatever"}); err != nil {
 		t.Errorf("未知命令不应在这里报错: %v", err)
 	}

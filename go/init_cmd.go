@@ -12,15 +12,9 @@ import (
 //	hsc init             列出账号下所有课程
 //	hsc init <序号>       选第 N 门课（自动抓结构）
 //	hsc init "<课程链接>"  从 URL 解析参数
-//	hsc init --refresh   强制重新获取课程列表
 func cmdInit(args []string) error {
-	refresh := false
 	var positional []string
 	for _, a := range args {
-		if a == "--refresh" {
-			refresh = true
-			continue
-		}
 		positional = append(positional, trimQuotes(a))
 	}
 	if len(positional) > 1 {
@@ -71,11 +65,10 @@ func cmdInit(args []string) error {
 	}
 	// 列表必须实时获取：缓存中的顺序可能已经变化（退课/加课），
 	// 而紧接着的 `init <序号>` 会刷新，两边不一致就会切错课
-	list, err := loadCourseList(c, true)
+	list, err := loadCourseList(c)
 	if err != nil {
 		return err
 	}
-	_ = refresh
 	cur, _ := loadTargetIfExists()
 	study, serr := fetchStudyInfos(c)
 	if serr != nil {
@@ -85,7 +78,7 @@ func cmdInit(args []string) error {
 	fmt.Println()
 	printCourseList(list, cur, study)
 	fmt.Println()
-	outln("选课: hsc init <序号>    重新获取课程列表: hsc init --refresh")
+	outln("选课: hsc init <序号>")
 	return nil
 }
 

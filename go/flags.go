@@ -15,7 +15,7 @@ var perCommandFlags = map[string][]string{
 	"cred":         {"--save", "--types"},
 	"import":       {"--check"},
 	"config":       {},
-	"init":         {"--refresh"},
+	"init":         {},
 	"refresh":      {"--retry-empty"},
 	"play":         {"--all", "--id", "--speed", "--tick", "--fast", "--wait", "--limit", "--objectid", "--dry", "--debug"},
 	"doc":          {"--all", "--id", "--limit"},

@@ -158,7 +158,7 @@ hsc init "https://smartcourse.hust.edu.cn/...?courseid=...&clazzid=..."
 ```
 
 选课结果写入 `state/course/target.json`，并自动刷新课程快照（等价于 `hsc refresh`）。
-课程列表发生增删时加 `--refresh` 重新获取。
+课程列表每次都实时获取，无需额外参数。
 
 列表同时显示学习空间的学分、课时与学习进度。这三项取自「学习空间 → 我学的课」，
 会额外请求数次接口，未获取到时该列显示 `-`，不影响选课。
@@ -223,7 +223,7 @@ hsc quiz bank      # 查看题库缓存
 | `hsc cred save\|show\|status\|forget` | 加密凭据管理 |
 | `hsc import [文件] [--check]` | 从浏览器导入 cookie（备用登录） |
 | `hsc config [show\|init]` | 查看或重新生成 `state/config.toml` |
-| `hsc init [序号\|链接] [--refresh]` | 列出课程并按序号选课 |
+| `hsc init [序号\|链接]` | 列出课程并按序号选课 |
 | `hsc refresh [--retry-empty]` | 刷新课程快照（结构与全部任务点） |
 | `hsc play [--all] [--speed=N] [--tick=N] [--fast] [--wait=N] [--limit=N] [--objectid=X] [--dry] [--debug]` | 视频进度上报 |
 | `hsc doc [--all] [--limit=N] [--id=N]` | 文档与图片任务点 |
