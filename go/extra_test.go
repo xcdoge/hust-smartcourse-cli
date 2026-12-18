@@ -299,9 +299,9 @@ func TestParseHidden(t *testing.T) {
 	}
 }
 
-func TestQuizBankRequiresSubmittedSource(t *testing.T) {
+func TestQuizBankRequiresGradedSource(t *testing.T) {
 	q := Question{
-		QID: "q3", Stem: "提交后才写题库",
+		QID: "q3", TypeLabel: "单选题", Stem: "批阅确认后才写题库",
 		Options: []Option{{Value: "A", Text: "甲"}, {Value: "B", Text: "乙"}},
 	}
 	legacy := Bank{q.QID: BankEntry{Kind: "choice", Stem: stemFingerprint(q.Stem), Texts: []string{"乙"}}}
@@ -309,15 +309,68 @@ func TestQuizBankRequiresSubmittedSource(t *testing.T) {
 		t.Error("缺少 source 的旧缓存不应命中")
 	}
 	b := Bank{}
-	if n := storeSubmittedAnswers(b, Quiz{Questions: []Question{q}},
-		map[string]Answer{q.QID: json.RawMessage(`"B"`)}); n != 1 {
-		t.Fatalf("storeSubmittedAnswers = %d, want 1", n)
+	q.Correct = "B"
+	if n := storeGradedAnswers(b, []Question{q}); n != 1 {
+		t.Fatalf("storeGradedAnswers = %d, want 1", n)
 	}
 	if got, ok := answerFromBank(b, q, "choice"); !ok || got != "B" {
-		t.Errorf("提交成功后的缓存应命中: %v, %v", got, ok)
+		t.Errorf("批阅确认后的缓存应命中: %v, %v", got, ok)
 	}
-	if b[q.QID].Source != "submit" {
-		t.Errorf("source = %q, want submit", b[q.QID].Source)
+	if b[q.QID].Source != "graded" {
+		t.Errorf("source = %q, want graded", b[q.QID].Source)
+	}
+	old := b[q.QID]
+	old.Source = "submit"
+	b[q.QID] = old
+	if _, ok := answerFromBank(b, q, "choice"); ok {
+		t.Error("submit 来源的条目不应命中")
+	}
+}
+
+func TestGradedAnswerConversions(t *testing.T) {
+	if v, ok := gradedAnswerValue(Question{TypeLabel: "多选题"}, "C、A"); !ok || v != "AC" {
+		t.Errorf("多选正确答案 = %v, %v", v, ok)
+	}
+	if v, ok := gradedAnswerValue(Question{TypeLabel: "判断题"}, "对"); !ok || v != "true" {
+		t.Errorf("判断正确答案 = %v, %v", v, ok)
+	}
+	v, ok := gradedAnswerValue(Question{TypeLabel: "填空题"}, "第一空： 政治安全 第二空： 经济安全")
+	if !ok || !reflect.DeepEqual(v, []string{"政治安全", "经济安全"}) {
+		t.Errorf("填空正确答案 = %v, %v", v, ok)
+	}
+	if _, ok := gradedAnswerValue(Question{TypeLabel: "简答题"}, "略"); ok {
+		t.Error("简答题不应写入题库")
+	}
+}
+
+func TestParseQuizGradedPage(t *testing.T) {
+	html := `<div class="TiMu" data="676236" id="question676236">
+<div class="Zy_TItle"><span class="newZy_TItle">【单选题】</span>Which ch sounds different?（2.5分）</div>
+<ul class="Zy_ulTop">
+<li><span name="answer1" data="A">A</span><a>interchange</a></li>
+<li><span name="answer1" data="B">B</span><a>scheme</a></li>
+</ul>
+<div class="myAnswer"><div class="answerCon">A</div></div>
+<div class="correctAnswer"><div class="answerCon">A</div></div>
+<div class="newAnswerScore"><span class="scoreNum">2.5</span></div>
+</div>`
+	qs := parseQuiz(html)
+	if len(qs) != 1 {
+		t.Fatalf("parseQuiz = %d 题", len(qs))
+	}
+	q := qs[0]
+	if q.QID != "676236" || q.MyAnswer != "A" || q.Correct != "A" || q.GotScore != "2.5" {
+		t.Errorf("批阅字段解析不对: %+v", q)
+	}
+	b := Bank{}
+	if _, ok := answerFromBank(b, q, "choice"); ok {
+		t.Error("空题库不应命中")
+	}
+	if n := storeGradedAnswers(b, qs); n != 1 {
+		t.Fatalf("storeGradedAnswers = %d, want 1", n)
+	}
+	if got, ok := answerFromBank(b, q, "choice"); !ok || got != "A" {
+		t.Errorf("批阅页答案写入后应命中: %v, %v", got, ok)
 	}
 }
 

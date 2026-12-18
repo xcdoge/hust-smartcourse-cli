@@ -25,6 +25,9 @@ type Question struct {
 	Score      string   `json:"score"`
 	Options    []Option `json:"options"`
 	BlankCount int      `json:"blankCount"`
+	MyAnswer   string   `json:"myAnswer,omitempty"`
+	Correct    string   `json:"correctAnswer,omitempty"`
+	GotScore   string   `json:"gotScore,omitempty"`
 }
 
 type Quiz struct {
@@ -40,26 +43,30 @@ type Quiz struct {
 // ---------------- HTML 工具 ----------------
 
 var (
-	reTag       = regexp.MustCompile(`<[^>]+>`)
-	reSpace     = regexp.MustCompile(`\s+`)
-	reQBlocks   = regexp.MustCompile(`<div[^>]*class="singleQuesId"[^>]*id="question(\d+)"`)
-	reTiMu      = regexp.MustCompile(`<div[^>]*class="[^"]*TiMu[^"]*"`)
-	reTitle     = regexp.MustCompile(`(?s)<div[^>]*class="newZy_TItle"[^>]*>(.*?)</div>`)
-	reTypeTag   = regexp.MustCompile(`【([^】]+)】`)
-	reScore     = regexp.MustCompile(`（\s*([\d.]+)\s*分\s*）`)
-	reOption    = regexp.MustCompile(`(?s)<span[^>]*name="answer(check)?(\d+)"[^>]*data="([^"]*)"[^>]*>.*?</span>.*?<a[^>]*>(.*?)</a>`)
-	reQID1      = regexp.MustCompile(`<li[^>]*qid="(\d+)"`)
-	reQID2      = regexp.MustCompile(`name="answer(\d+)"`)
-	reQID3      = regexp.MustCompile(`id="answer(\d+)"`)
-	reQType     = regexp.MustCompile(`qtype="(\d+)"`)
-	reBlank     = regexp.MustCompile(`<input[^>]*name="answer(\d+)"[^>]*>`)
-	reHidden    = regexp.MustCompile(`(?s)<input[^>]*type="hidden"[^>]*>`)
-	reName      = regexp.MustCompile(`name="([^"]+)"`)
-	reValue     = regexp.MustCompile(`value="([^"]*)"`)
-	reAction    = regexp.MustCompile(`(?s)<form[^>]*(?:id|name)="form1"[^>]*>`)
-	reActVal    = regexp.MustCompile(`action="([^"]+)"`)
-	reUTEnc     = regexp.MustCompile(`utEnc\s*=\s*"([0-9a-f]{32})"`)
-	reTitlePage = regexp.MustCompile(`<title>([^<]*)</title>`)
+	reTag        = regexp.MustCompile(`<[^>]+>`)
+	reSpace      = regexp.MustCompile(`\s+`)
+	reQBlocks    = regexp.MustCompile(`<div[^>]*class="singleQuesId"[^>]*id="question(\d+)"`)
+	reTiMu       = regexp.MustCompile(`<div[^>]*class="[^"]*TiMu[^"]*"`)
+	reTitle      = regexp.MustCompile(`(?s)<div[^>]*class="newZy_TItle"[^>]*>(.*?)</div>`)
+	reTypeTag    = regexp.MustCompile(`【([^】]+)】`)
+	reScore      = regexp.MustCompile(`（\s*([\d.]+)\s*分\s*）`)
+	reOption     = regexp.MustCompile(`(?s)<span[^>]*name="answer(check)?(\d+)"[^>]*data="([^"]*)"[^>]*>.*?</span>.*?<a[^>]*>(.*?)</a>`)
+	reQID1       = regexp.MustCompile(`<li[^>]*qid="(\d+)"`)
+	reQID2       = regexp.MustCompile(`name="answer(\d+)"`)
+	reQID3       = regexp.MustCompile(`id="answer(\d+)"`)
+	reQType      = regexp.MustCompile(`qtype="(\d+)"`)
+	reBlank      = regexp.MustCompile(`<input[^>]*name="answer(\d+)"[^>]*>`)
+	reHidden     = regexp.MustCompile(`(?s)<input[^>]*type="hidden"[^>]*>`)
+	reName       = regexp.MustCompile(`name="([^"]+)"`)
+	reValue      = regexp.MustCompile(`value="([^"]*)"`)
+	reAction     = regexp.MustCompile(`(?s)<form[^>]*(?:id|name)="form1"[^>]*>`)
+	reActVal     = regexp.MustCompile(`action="([^"]+)"`)
+	reUTEnc      = regexp.MustCompile(`utEnc\s*=\s*"([0-9a-f]{32})"`)
+	reTitlePage  = regexp.MustCompile(`<title>([^<]*)</title>`)
+	reGradeMy    = regexp.MustCompile(`(?s)<div[^>]*class="[^"]*\bmyAnswer\b[^"]*"[^>]*>(.*?)</div>`)
+	reGradeRight = regexp.MustCompile(`(?s)<div[^>]*class="[^"]*\bcorrectAnswer\b[^"]*"[^>]*>(.*?)</div>`)
+	reGradeScore = regexp.MustCompile(`(?s)<span[^>]*class="[^"]*\bscoreNum\b[^"]*"[^>]*>(.*?)</span>`)
+	reQuestionID = regexp.MustCompile(`\bid="question(\d+)"`)
 )
 
 func stripTags(s string) string {
@@ -125,7 +132,7 @@ func parseQuiz(html string) []Question {
 
 		qid := b.qid
 		if qid == "" {
-			for _, re := range []*regexp.Regexp{reQID1, reQID2, reQID3} {
+			for _, re := range []*regexp.Regexp{reQuestionID, reQID1, reQID2, reQID3} {
 				if m := re.FindStringSubmatch(h); m != nil {
 					qid = m[1]
 					break
@@ -152,6 +159,9 @@ func parseQuiz(html string) []Question {
 		out = append(out, Question{
 			QID: qid, QType: qtype, TypeLabel: typeLabel,
 			Stem: stem, Score: score, Options: opts, BlankCount: blanks,
+			MyAnswer: gradeAnswerText(h, reGradeMy),
+			Correct:  gradeAnswerText(h, reGradeRight),
+			GotScore: gradeAnswerText(h, reGradeScore),
 		})
 	}
 	return out
@@ -491,10 +501,7 @@ func cmdQuizSubmit(only int, dry bool) error {
 	if _, _, err := verifySite(c0Client(), t); err != nil {
 		return err
 	}
-	bank := loadBank()
-
 	okCount, skipCount, failCount := 0, 0, 0
-	recorded := 0
 	dryCount, dryQ, dryBlank := 0, 0, 0
 	relogins := 0
 	reloginFailed := false
@@ -611,20 +618,12 @@ func cmdQuizSubmit(only int, dry bool) error {
 		ok := strings.Contains(msg, `"status":true`) || strings.Contains(msg, "success")
 		if ok {
 			okCount++
-			recorded += storeSubmittedAnswers(bank, q, ans)
 			logOK("[%d] %d/%d 题  已提交", q.Index, filled, len(q.Questions))
 		} else {
 			failCount++
 			logErr("[%d] 提交失败：%s", q.Index, submitReason(msg))
 		}
 		sleepSec(0.3)
-	}
-	if recorded > 0 {
-		if err := saveBank(bank); err != nil {
-			logWarn("题库保存失败：%v", err)
-		} else {
-			logf("已记录 %d 题到题库", recorded)
-		}
 	}
 	if dry {
 		if dryCount == 0 {

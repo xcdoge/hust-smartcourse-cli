@@ -197,7 +197,7 @@ hsc quiz dump      # 抓取题目，写入 state/quiz/quizzes.json
 hsc quiz solve     # 调用配置的接口自动作答
 hsc quiz submit    # 按 answers.json 提交，仅处理未完成的测验
 hsc quiz submit --dry   # 只列出将要提交的答案，确认无误后再去掉 --dry
-hsc quiz peek      # 查看已有批阅结果
+hsc quiz peek      # 查看已有批阅结果，并把批阅页的正确答案写入题库
 hsc quiz bank      # 查看题库缓存
 ```
 
@@ -301,9 +301,10 @@ retries = 2
 将 `enabled` 改为 `true` 并填写 `base_url` 与 `api_key` 后，`hsc quiz solve` 才会调用接口，
 兼容 OpenAI 格式的服务均可使用。`hsc config` 查看当前值，`api_key` 以 * 代替。
 
-`quiz solve` 只把答案写入 `state/quiz/answers.json`，不会写题库。`quiz submit` 成功后，
-已提交的答案才会写入 `state/quiz/qbank.json`；再次执行 `quiz solve` 时可复用它们，减少接口调用。
-这只表示平台接受了提交，不代表答案一定正确。选项类题目保存的是选项文本而不是字母，
+`quiz solve` 只把答案写入 `state/quiz/answers.json`，`quiz submit` 也不会写题库。平台批阅后，
+执行 `quiz peek`；若批阅页给出了正确答案，这些答案才会写入 `state/quiz/qbank.json`
+（来源标记 `graded`），再次执行 `quiz solve` 时可复用它们，减少接口调用。
+批阅页不显示正确答案的题不会更新题库。选项类题目保存的是选项文本而不是字母，
 因此后台调整选项顺序也不会匹配错误。加 `--no-cache` 可跳过缓存重新提问，
 `hsc quiz bank --clear` 清空题库。
 

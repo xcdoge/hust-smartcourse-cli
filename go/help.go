@@ -207,8 +207,9 @@ var commandHelp = map[string]string{
 
 说明:
   章节测验与练习题的五步流程：抓取、作答、提交、查分、复用题库。
-  交卷成功后，答案才会写入 state/quiz/qbank.json，再次作答同一门课时可复用，无需调用接口；
-  solve 阶段不写题库，旧的未标注 source 的缓存条目也不会复用。
+  平台批阅后执行 quiz peek，若批阅页给出了正确答案，才会写入 state/quiz/qbank.json，
+  再次作答同一门课时可复用，无需调用接口；solve、submit 阶段都不写题库。
+  旧的未标注 source 或 source 不是 graded 的缓存条目不会复用。
   选项类题目保存的是选项文本，复用时会按文本反查当前选项，选项顺序变化也不会匹配错误。
   自动答题需要在 state/config.toml 的 [llm] 段配置接口，执行 hsc config 查看当前值与字段说明。
   不带子命令时显示本帮助。
@@ -217,7 +218,7 @@ var commandHelp = map[string]string{
   dump      抓取题目，写入 state/quiz/quizzes.json 与 state/quiz/quiz-readable.txt
   solve     调用 [llm] 配置的接口自动作答，写入 state/quiz/answers.json
   submit    按 answers.json 提交，仅处理未完成的测验
-  peek      查看已有批阅结果
+  peek      查看已有批阅结果，并把批阅页的正确答案写入题库
   bank      查看或清空题库缓存
 
 选项:
