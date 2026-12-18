@@ -22,6 +22,7 @@ func newLoggedClient() *Client {
 
 // finishLogin 换票 + 保存 cookie（有课程配置时顺带验证章节页）
 func finishLogin(c *Client, t Target) error {
+	oldUID := lastAccountUID()
 	_, err := exchangeTicket(c)
 	if err != nil {
 		return err
@@ -29,6 +30,13 @@ func finishLogin(c *Client, t Target) error {
 	if err := c.Jar.Save(); err != nil {
 		return err
 	}
+	newUID := c.Jar.UID()
+	if accountChanged(oldUID, newUID) {
+		clearCourseSelection()
+		t = Target{}
+		outln("已切换账号，课程选择已清除；请重新执行 hsc init")
+	}
+	rememberAccountUID(newUID)
 	outf("登录成功，cookie 已写入 %s", statePath("cookies.json"))
 
 	// 没有课程配置时，登录到此为止（选课是下一步的事）

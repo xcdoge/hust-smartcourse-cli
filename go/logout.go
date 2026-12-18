@@ -14,6 +14,7 @@ func cmdLogout(args []string) error {
 	// ① 有会话的话，顺带通知 CAS 注销（失败不影响本地清理）
 	jar := NewJar()
 	if err := jar.Load(); err == nil && jar.Count() > 0 {
+		rememberAccountUID(jar.UID())
 		c := newClient(jar)
 		if resp, _, _, err := c.Follow(casURL+"/logout", nil); err == nil {
 			outf("已注销 CAS 会话（HTTP %d）", resp.StatusCode)

@@ -48,6 +48,7 @@ func initPaths() error {
 // state/ 下按用途分子目录，避免十几个文件平铺在一起
 var stateLayout = map[string]string{
 	"cookies.json":           "auth",
+	"account.json":           "auth",
 	"cred.enc.json":          "auth",
 	"cred.txt":               "auth",
 	"visitor.json":           "auth",

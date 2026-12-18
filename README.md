@@ -326,12 +326,14 @@ retries = 2
 | 内容 | 位置 | 说明 |
 | --- | --- | --- |
 | 登录态 | `state/auth/cookies.json` | 与浏览器 cookie 等价，用于访问课程平台 |
+| 上次登录 UID | `state/auth/account.json` | 用于识别是否换了账号 |
 | 加密凭据 | `state/auth/cred.enc.json` | AES-256-GCM，密码不以明文落盘 |
 | 课程与题目 | `state/course/`、`state/quiz/` | 抓取结果与作答缓存 |
 | 运行日志 | `state/logs/` | `gcli.log` 记录每次执行；超过 2 MB 自动轮转为 `gcli.log.1` |
 
 `state/` 已在 `.gitignore` 中排除，不会被提交，也不会打入发布包。
 `state/` 下的 JSON 文件均为原子写入（先写临时文件，再改名覆盖），POSIX 权限为 0600。
+换号登录时会清除当前课程选择和课程/测验快照，保留题库；需要重新执行 `hsc init`。
 
 凭据的加密密钥由主机名与当前用户名经 scrypt 派生，不保存在磁盘上。
 换机器或重装系统后需要重新执行 `hsc cred save`；反之，凭据文件复制到其他机器后也无法解密。

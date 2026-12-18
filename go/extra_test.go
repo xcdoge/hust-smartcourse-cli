@@ -472,6 +472,44 @@ func TestBankStoreByCourse(t *testing.T) {
 	}
 }
 
+func TestAccountSwitchClearsCourseSelection(t *testing.T) {
+	old := stateDir
+	stateDir = t.TempDir()
+	t.Cleanup(func() { stateDir = old })
+	if err := ensureStateDirs(); err != nil {
+		t.Fatal(err)
+	}
+	if err := writeJSON(statePath("cookies.json"), map[string]map[string]string{
+		"smartcourse.hust.edu.cn": {"_uid": "111"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if got := lastAccountUID(); got != "111" {
+		t.Fatalf("lastAccountUID = %q", got)
+	}
+	if !accountChanged("111", "222") || accountChanged("111", "111") {
+		t.Error("accountChanged 判断不对")
+	}
+	for _, n := range []string{"target.json", "courses.json", "course.json", "scan.json", "quizzes.json", "answers.json", "quiz-readable.txt", "qbank.json"} {
+		if err := writeJSON(statePath(n), map[string]string{"x": "1"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	clearCourseSelection()
+	for _, n := range []string{"target.json", "courses.json", "course.json", "scan.json", "quizzes.json", "answers.json", "quiz-readable.txt"} {
+		if fileExists(statePath(n)) {
+			t.Errorf("%s 应被清除", n)
+		}
+	}
+	if !fileExists(statePath("qbank.json")) {
+		t.Error("qbank 不应被清除")
+	}
+	rememberAccountUID("222")
+	if got := lastAccountUID(); got != "222" {
+		t.Errorf("rememberAccountUID 后 = %q", got)
+	}
+}
+
 func TestLoadTargetAndErrors(t *testing.T) {
 	old := stateDir
 	stateDir = t.TempDir()

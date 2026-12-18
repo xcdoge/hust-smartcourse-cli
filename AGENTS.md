@@ -186,6 +186,7 @@ for p in ('docs/PROTOCOL.md','docs/FAQ.md'):
 | --- | --- |
 | `config.toml` | LLM 配置，程序自动生成（留在顶层）|
 | `auth/cookies.json` | 登录态 |
+| `auth/account.json` | 上次登录的平台 UID，用于识别换号 |
 | `auth/cred.enc.json` | 加密凭据（AES-256-GCM + scrypt，密钥绑机器）|
 | `course/target.json` | 课程参数，`hsc init` 生成 |
 | `course/course.json` / `course/scan.json` | 结构与扫描快照（带 courseId，用于校验）|
@@ -195,6 +196,8 @@ for p in ('docs/PROTOCOL.md','docs/FAQ.md'):
 路径统一走 `statePath(name)`（Go）/ `stateFile(name)`（Node），**不要在别处手工拼接 `state/xxx`**。
 新增文件时先往这两张布局表里加一行，迁移逻辑会自动搬运旧文件。
 JSON 统一经 `writeJSON` 原子写入（临时文件 → fsync → rename），权限 0600；不要绕过它直接 `os.WriteFile`。
+登录、扫码、import 成功时若平台 UID 与上次不同，会清除 `target.json`、课程快照和题目/答案；
+`qbank.json` 与凭据保留。`logout` 会先记下当前 UID 再删 cookie，供下次登录比对。
 
 **任何情况下都不要把这些文件提交进仓库，也不要打进发布包。**
 打 `dist/*.zip` 时排除 `state/`、`dist/`、`.git/`、`*.exe`、`*.log`。

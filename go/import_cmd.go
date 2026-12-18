@@ -67,9 +67,15 @@ func cmdImport(args []string) error {
 	merged := mergeCookieMaps(old, data)
 	jar := NewJar()
 	jar.Restore(merged)
+	oldUID := lastAccountUID()
 	if err := jar.SaveAs("cookies.json"); err != nil {
 		return fmt.Errorf("写入 state/auth/cookies.json 失败：%w", err)
 	}
+	if accountChanged(oldUID, jar.UID()) {
+		clearCourseSelection()
+		outln("已切换账号，课程选择已清除；请重新执行 hsc init")
+	}
+	rememberAccountUID(jar.UID())
 	total := 0
 	var hosts []string
 	for host, kv := range data {
