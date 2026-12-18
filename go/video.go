@@ -488,12 +488,15 @@ func cmdPlay(args []string) error {
 	for i, v := range todo {
 		logf("[%d/%d] %s", i+1, len(todo), truncate(v.Title, 28))
 		handle(v)
+		if reloginFailed {
+			break
+		}
 	}
 
 	// 转码中的视频排到队尾：待其余视频全部处理完成后再重试。
 	// 平台转码通常需要数分钟，间隔从 opts.Wait 起逐轮翻倍，共 notReadyRounds 轮。
 	wait := opts.Wait
-	for round := 1; round <= notReadyRounds && len(deferred) > 0 && wait > 0; round++ {
+	for round := 1; round <= notReadyRounds && len(deferred) > 0 && wait > 0 && !reloginFailed; round++ {
 		logf("%d 个视频尚未就绪，等待 %.0f 秒后重试（%d/%d）", len(deferred), wait, round, notReadyRounds)
 		sleepSec(wait)
 		batch := deferred
@@ -501,14 +504,22 @@ func cmdPlay(args []string) error {
 		for i, v := range batch {
 			logf("[重试 %d/%d] %s", i+1, len(batch), truncate(v.Title, 28))
 			handle(v)
+			if reloginFailed {
+				break
+			}
+		}
+		if reloginFailed {
+			break
 		}
 		wait *= 2
 	}
-	for _, v := range deferred {
-		msg := "视频转码中，等待后仍未就绪，稍后重新执行 hsc play"
-		logErr("失败：%s", msg)
-		fails = append(fails, fmt.Sprintf("%s  %s  %s", v.ObjectID, truncate(v.Title, 24), msg))
-		fail++
+	if !reloginFailed {
+		for _, v := range deferred {
+			msg := "视频转码中，等待后仍未就绪，稍后重新执行 hsc play"
+			logErr("失败：%s", msg)
+			fails = append(fails, fmt.Sprintf("%s  %s  %s", v.ObjectID, truncate(v.Title, 24), msg))
+			fail++
+		}
 	}
 	switch {
 	case opts.Dry:

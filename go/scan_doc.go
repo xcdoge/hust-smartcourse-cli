@@ -347,6 +347,7 @@ func cmdDoc(args []string) error {
 				logDim("本次运行不再尝试自动登录，请手动执行 hsc login 后重新运行")
 				relogins = maxRelogins
 				reloginFailed = true
+				break
 			} else {
 				relogins++
 				logOK("已重新登录，继续处理")
