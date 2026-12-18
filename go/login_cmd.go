@@ -34,7 +34,6 @@ func finishLogin(c *Client, t Target) error {
 	if accountChanged(oldUID, newUID) {
 		clearCourseSelection()
 		t = Target{}
-		outln("已切换账号，课程选择已清除；请重新执行 hsc init")
 	}
 	rememberAccountUID(newUID)
 	outf("登录成功，cookie 已写入 %s", statePath("cookies.json"))

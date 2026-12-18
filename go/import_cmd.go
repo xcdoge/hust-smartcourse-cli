@@ -73,7 +73,6 @@ func cmdImport(args []string) error {
 	}
 	if accountChanged(oldUID, jar.UID()) {
 		clearCourseSelection()
-		outln("已切换账号，课程选择已清除；请重新执行 hsc init")
 	}
 	rememberAccountUID(jar.UID())
 	total := 0
