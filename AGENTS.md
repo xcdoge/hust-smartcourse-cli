@@ -250,7 +250,8 @@ Node 版已冻结，以下涉及 `src/` 的说明只作背景参考，改代码�
 `playTime` 是毫秒；普通 `isdrag=0` 逐点心跳仍按 tick 间隔推进，同一 dtoken 连续大跳会被限流；
 `duration - 2` 只是当前逐点逻辑的目标，不是服务端硬阈值。2026-12-19 实测：先发起点心跳，
 再用 `isdrag=4` 直接报 `duration` 即可通过；前置上报和完成状态回读的注意事项见 `docs/PROTOCOL.md`。
-`play` 默认先走这条快路径，失败会回退逐点上报；`--speed`/`--tick` 只在回退后的逐点模式生效。
+`play` 默认先走这条快路径，失败会回退逐点上报；`--slow` 可跳过快路径，`--speed`/`--tick`
+只在逐点模式生效。快路径的普通请求错误也会回退逐点；会话失效和非重试型错误仍直接返回。
 视频失败的分类用类型：`errVideoNotPassed` 表示到点仍判未通过，`nonRetryablePlayError` 标记
 时长异常/reportUrl 缺失/objectId 找不到等重试无效的错误；不要在 `shouldRelogin` 或
 `playErrRetryable` 里新加错误文本匹配。

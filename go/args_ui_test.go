@@ -47,6 +47,7 @@ func TestTrimQuotes(t *testing.T) {
 func TestValidateFlags(t *testing.T) {
 	ok := [][]string{
 		{"--all", "--speed=5", "--limit", "3", "positional", "--help", "-"},
+		{"--slow"},
 		{},
 	}
 	for _, args := range ok {

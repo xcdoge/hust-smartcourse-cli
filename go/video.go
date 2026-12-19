@@ -234,7 +234,7 @@ func playTimeSeconds(v VideoPoint) float64 {
 }
 
 // playOne 把一个视频刷到通过
-func playOne(c *Client, t Target, v VideoPoint, speed float64, tickSec float64, dry bool, debug bool) error {
+func playOne(c *Client, t Target, v VideoPoint, speed float64, tickSec float64, dry bool, debug bool, slow bool) error {
 	// dry 只是预演，不需刷新参数或查询状态，否则每个视频会发出两次无效请求
 	if dry {
 		logf("(dry-run，不实际上报)")
@@ -275,14 +275,21 @@ func playOne(c *Client, t Target, v VideoPoint, speed float64, tickSec float64, 
 	}
 	logf("%s  %s  rt=%.2f  %s", bold(truncate(v.Title, 40)), dim(fmt.Sprintf("%.0fs", dur)), rt, tag)
 
-	passed, err := tryFastPass(c, t, v, st, dur, target, rt, debug)
-	if err != nil {
-		return err
+	if !slow {
+		passed, err := tryFastPass(c, t, v, st, dur, target, rt, debug)
+		switch {
+		case err != nil:
+			var nr *nonRetryablePlayError
+			if isSessionLost(err) || errors.As(err, &nr) {
+				return err
+			}
+			logWarn("快速上报异常：%v；回退逐点上报", err)
+		case passed:
+			return nil
+		default:
+			logWarn("快速上报未通过，回退逐点上报")
+		}
 	}
-	if passed {
-		return nil
-	}
-	logWarn("快速上报未通过，回退逐点上报")
 
 	// 限速课程无法使用倍速，直接按 1 倍速播放，避免用户无效等待
 	if speedLimited(v.OtherInfo) && speed > 1 {
@@ -379,6 +386,7 @@ type playOpts struct {
 	ObjectID string
 	Dry      bool
 	Debug    bool
+	Slow     bool
 	ID       int
 }
 
@@ -388,6 +396,7 @@ func cmdPlay(args []string) error {
 	opts := playOpts{All: true, Tick: 10}
 	opts.Dry = hasFlag(args, "--dry")
 	opts.Debug = hasFlag(args, "--debug")
+	opts.Slow = hasFlag(args, "--slow")
 	debugReport = opts.Debug
 	opts.ID = intFlag(args, "--id", 0)
 	opts.Speed = floatFlag(args, "--speed", 0)
@@ -445,7 +454,11 @@ func cmdPlay(args []string) error {
 		totalMin += v.AttDuration
 	}
 	logf("待处理 %d 个，合计 %.2f 小时", len(todo), float64(totalMin)/3600)
-	logOK("模式：快速（起点心跳 + 结束事件）")
+	if opts.Slow {
+		logOK("模式：逐点（--slow）")
+	} else {
+		logOK("模式：快速（起点心跳 + 结束事件）")
+	}
 
 	ok, fail, retried := 0, 0, 0
 	var relogin reloginState
@@ -459,7 +472,7 @@ func cmdPlay(args []string) error {
 	}
 
 	handle := func(v VideoPoint) {
-		err := playOne(c, snap.Target, v, opts.Speed, opts.Tick, opts.Dry, opts.Debug)
+		err := playOne(c, snap.Target, v, opts.Speed, opts.Tick, opts.Dry, opts.Debug, opts.Slow)
 		if err != nil && !opts.Dry {
 			var nre *notReadyError
 			if errors.As(err, &nre) {
@@ -472,14 +485,14 @@ func cmdPlay(args []string) error {
 				// 用本地凭据重新登录一次后重试，避免整晚运行全部失败。
 				warn := fmt.Sprintf("处理未通过（%s），尝试自动重新登录后重试", truncate(err.Error(), 60))
 				if relogin.attempt(c, warn, "已重新登录，继续处理") {
-					err = playOne(c, snap.Target, v, opts.Speed, opts.Tick, opts.Dry, opts.Debug)
+					err = playOne(c, snap.Target, v, opts.Speed, opts.Tick, opts.Dry, opts.Debug, opts.Slow)
 				}
 			case playErrRetryable(err):
 				// 可能是瞬时抖动或 dtoken 失效，等待两秒后重试一次再决定是否记为失败
 				logWarn("失败：%v；两秒后重试一次", err)
 				sleepSec(2)
 				retried++
-				err = playOne(c, snap.Target, v, opts.Speed, opts.Tick, opts.Dry, opts.Debug)
+				err = playOne(c, snap.Target, v, opts.Speed, opts.Tick, opts.Dry, opts.Debug, opts.Slow)
 			}
 			// 重试或续登之后才遇到转码状态，同样排到队尾
 			if errors.As(err, &nre) {
