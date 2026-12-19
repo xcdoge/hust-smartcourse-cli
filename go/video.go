@@ -407,6 +407,9 @@ func cmdPlay(args []string) error {
 	}
 	opts.Limit = intFlag(args, "--limit", 0)
 	opts.ObjectID = strFlag(args, "--objectid", "")
+	if err := validateSlowOnlyFlags(args, opts.Slow); err != nil {
+		return err
+	}
 
 	// 未指定就用默认最高倍速；超过上限按上限处理
 	if opts.Speed <= 0 {
@@ -559,6 +562,20 @@ func cmdPlay(args []string) error {
 	if len(fails) > 0 {
 		logFailList("失败明细", fails, 10)
 		logDim("可按 objectId 单独复查：hsc play --objectid=<id> --debug")
+	}
+	return nil
+}
+
+// validateSlowOnlyFlags 把 --speed / --tick 限定在显式的 --slow 逐点模式里；
+// 默认快速模式以及它的自动回退改用内置默认值。
+func validateSlowOnlyFlags(args []string, slow bool) error {
+	if slow {
+		return nil
+	}
+	for _, name := range []string{"--speed", "--tick"} {
+		if hasFlag(args, name) || hasPrefixFlag(args, name+"=") {
+			return fmt.Errorf("%s 仅在 --slow 逐点模式下生效；请加 --slow 或去掉该选项", name)
+		}
 	}
 	return nil
 }

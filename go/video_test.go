@@ -88,3 +88,15 @@ func TestTryFastPassSendsStartAndEnd(t *testing.T) {
 		t.Errorf("两次都应为 isdrag=4，isdrag=%v", drags)
 	}
 }
+
+func TestValidateSlowOnlyFlags(t *testing.T) {
+	if err := validateSlowOnlyFlags([]string{"--speed=5", "--tick=10"}, false); err == nil {
+		t.Fatal("未指定 --slow 时 --speed/--tick 应报错")
+	}
+	if err := validateSlowOnlyFlags([]string{"--speed=5", "--tick=10", "--slow"}, true); err != nil {
+		t.Errorf("与 --slow 同用应允许：%v", err)
+	}
+	if err := validateSlowOnlyFlags([]string{"--limit=1"}, false); err != nil {
+		t.Errorf("无关选项不应报错：%v", err)
+	}
+}

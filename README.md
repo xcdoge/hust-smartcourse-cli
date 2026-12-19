@@ -182,7 +182,7 @@ hsc refresh   # 逐章扫描全部 tab，更新 state/course/course.json 与 sta
 
 ```bash
 hsc play --all                 # 播放全部未通过的视频
-hsc play --all --speed=5       # 下调至 5 倍
+hsc play --slow --speed=5      # 跳过快速上报，逐点模式下调到 5 倍
 hsc play --limit=1 --debug     # 只处理一个，打印上报详情与服务端原始返回
 hsc doc --all                  # 文档与图片任务点
 ```
@@ -256,7 +256,7 @@ hsc help play
 的任务点不受限制；标记 `rt_1` 的任务点由服务端校验进度与真实流逝时间，只能按 1 倍速。
 逐点模式中，支持倍速的任务点默认按 10 倍推进，`--speed` 只能下调，超过 10 会被限制为 10；
 限速任务点会自动降到 1 倍，`--speed` 无效。实测说明见 [docs/PROTOCOL.md](docs/PROTOCOL.md) 的“结束上报”。
-`--slow` 可跳过快速上报，直接走逐点模式。
+`--slow` 可跳过快速上报，直接走逐点模式；`--speed` 和 `--tick` 只能与 `--slow` 同用。
 
 `refresh` 会直接标出倍速结论，例如「全部支持倍速」「3 个限 1 倍速」。
 

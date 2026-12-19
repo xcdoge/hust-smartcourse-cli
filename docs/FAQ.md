@@ -157,7 +157,8 @@ Get-ChildItem Cert:\CurrentUser\Root | Where-Object { $_.Subject -like '*xcdoge*
 ### 为什么倍速上限是 10 倍
 
 10 倍是实测可用的上限，更高的倍速未经验证，可能触发平台的进度校验。
-默认按 10 倍推进，`--speed` 只能下调。
+逐点模式（`--slow`，或快速上报失败后自动回退）按 10 倍推进，`--speed` 只能下调，
+并且 `--speed` / `--tick` 必须与 `--slow` 同用。
 
 限速课程（`rt_1`）会自动降到 1 倍，此时输出不会显示默认倍速值。
 
