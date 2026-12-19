@@ -47,7 +47,6 @@ func TestTrimQuotes(t *testing.T) {
 func TestValidateFlags(t *testing.T) {
 	ok := [][]string{
 		{"--all", "--speed=5", "--limit", "3", "positional", "--help", "-"},
-		{"--fast"},
 		{},
 	}
 	for _, args := range ok {
@@ -60,6 +59,9 @@ func TestValidateFlags(t *testing.T) {
 	}
 	if err := validateFlags("init", []string{"--refresh"}); err == nil || !strings.Contains(err.Error(), "未知选项") {
 		t.Errorf("已删除的 init --refresh 应报未知选项，实际: %v", err)
+	}
+	if err := validateFlags("play", []string{"--fast"}); err == nil || !strings.Contains(err.Error(), "未知选项") {
+		t.Errorf("已转为默认行为的 --fast 应报未知选项，实际: %v", err)
 	}
 	if err := validateFlags("不存在的命令", []string{"--whatever"}); err != nil {
 		t.Errorf("未知命令不应在这里报错: %v", err)

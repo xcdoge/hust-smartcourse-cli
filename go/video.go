@@ -234,7 +234,7 @@ func playTimeSeconds(v VideoPoint) float64 {
 }
 
 // playOne 把一个视频刷到通过
-func playOne(c *Client, t Target, v VideoPoint, speed float64, tickSec float64, dry bool, debug bool, fast bool) error {
+func playOne(c *Client, t Target, v VideoPoint, speed float64, tickSec float64, dry bool, debug bool) error {
 	// dry 只是预演，不需刷新参数或查询状态，否则每个视频会发出两次无效请求
 	if dry {
 		logf("(dry-run，不实际上报)")
@@ -275,16 +275,14 @@ func playOne(c *Client, t Target, v VideoPoint, speed float64, tickSec float64, 
 	}
 	logf("%s  %s  rt=%.2f  %s", bold(truncate(v.Title, 40)), dim(fmt.Sprintf("%.0fs", dur)), rt, tag)
 
-	if fast {
-		passed, err := tryFastPass(c, t, v, st, dur, target, rt, debug)
-		if err != nil {
-			return err
-		}
-		if passed {
-			return nil
-		}
-		logWarn("快速上报未通过，回退逐点上报")
+	passed, err := tryFastPass(c, t, v, st, dur, target, rt, debug)
+	if err != nil {
+		return err
 	}
+	if passed {
+		return nil
+	}
+	logWarn("快速上报未通过，回退逐点上报")
 
 	// 限速课程无法使用倍速，直接按 1 倍速播放，避免用户无效等待
 	if speedLimited(v.OtherInfo) && speed > 1 {
@@ -375,14 +373,12 @@ func playOne(c *Client, t Target, v VideoPoint, speed float64, tickSec float64, 
 type playOpts struct {
 	All      bool
 	Speed    float64
-	SpeedSet bool // 用户是否显式传了 --speed，用于区分「默认最高倍速」与「自己指定」
 	Tick     float64
 	Wait     float64 // 转码中视频的首次等待秒数，逐轮翻倍
 	Limit    int
 	ObjectID string
 	Dry      bool
 	Debug    bool
-	Fast     bool
 	ID       int
 }
 
@@ -392,11 +388,9 @@ func cmdPlay(args []string) error {
 	opts := playOpts{All: true, Tick: 10}
 	opts.Dry = hasFlag(args, "--dry")
 	opts.Debug = hasFlag(args, "--debug")
-	opts.Fast = hasFlag(args, "--fast")
 	debugReport = opts.Debug
 	opts.ID = intFlag(args, "--id", 0)
 	opts.Speed = floatFlag(args, "--speed", 0)
-	opts.SpeedSet = hasPrefixFlag(args, "--speed=")
 	opts.Tick = floatFlag(args, "--tick", 10)
 	opts.Wait = floatFlag(args, "--wait", 60)
 	if opts.Wait < 0 {
@@ -450,32 +444,8 @@ func cmdPlay(args []string) error {
 	for _, v := range todo {
 		totalMin += v.AttDuration
 	}
-	limitedTodo := 0
-	for _, v := range todo {
-		if speedLimited(v.OtherInfo) {
-			limitedTodo++
-		}
-	}
 	logf("待处理 %d 个，合计 %.2f 小时", len(todo), float64(totalMin)/3600)
-	if opts.Fast {
-		logOK("模式：快速（起点心跳 + 结束事件）")
-	} else {
-		switch {
-		case limitedTodo == 0:
-			// 未指定 --speed 时说「按 N 倍推进」，不暗示用户传过参数
-			logOK("倍速：按 %g 倍推进", opts.Speed)
-		case limitedTodo == len(todo):
-			// 全部限速时不要提默认倍速，那组数字对这门课没有意义
-			if opts.SpeedSet {
-				logWarn("倍速：该课程限 1 倍速，--speed=%g 不生效", opts.Speed)
-			} else {
-				logWarn("倍速：该课程限 1 倍速")
-			}
-		default:
-			logWarn("倍速：%d 个限 1 倍速，%d 个按 %g 倍推进", limitedTodo, len(todo)-limitedTodo, opts.Speed)
-		}
-	}
-	// 混合场景已在上一行说明各有多少个，不再补充 --speed 的适用范围
+	logOK("模式：快速（起点心跳 + 结束事件）")
 
 	ok, fail, retried := 0, 0, 0
 	var relogin reloginState
@@ -489,7 +459,7 @@ func cmdPlay(args []string) error {
 	}
 
 	handle := func(v VideoPoint) {
-		err := playOne(c, snap.Target, v, opts.Speed, opts.Tick, opts.Dry, opts.Debug, opts.Fast)
+		err := playOne(c, snap.Target, v, opts.Speed, opts.Tick, opts.Dry, opts.Debug)
 		if err != nil && !opts.Dry {
 			var nre *notReadyError
 			if errors.As(err, &nre) {
@@ -502,14 +472,14 @@ func cmdPlay(args []string) error {
 				// 用本地凭据重新登录一次后重试，避免整晚运行全部失败。
 				warn := fmt.Sprintf("处理未通过（%s），尝试自动重新登录后重试", truncate(err.Error(), 60))
 				if relogin.attempt(c, warn, "已重新登录，继续处理") {
-					err = playOne(c, snap.Target, v, opts.Speed, opts.Tick, opts.Dry, opts.Debug, opts.Fast)
+					err = playOne(c, snap.Target, v, opts.Speed, opts.Tick, opts.Dry, opts.Debug)
 				}
 			case playErrRetryable(err):
 				// 可能是瞬时抖动或 dtoken 失效，等待两秒后重试一次再决定是否记为失败
 				logWarn("失败：%v；两秒后重试一次", err)
 				sleepSec(2)
 				retried++
-				err = playOne(c, snap.Target, v, opts.Speed, opts.Tick, opts.Dry, opts.Debug, opts.Fast)
+				err = playOne(c, snap.Target, v, opts.Speed, opts.Tick, opts.Dry, opts.Debug)
 			}
 			// 重试或续登之后才遇到转码状态，同样排到队尾
 			if errors.As(err, &nre) {

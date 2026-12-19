@@ -225,7 +225,7 @@ hsc quiz bank      # 查看题库缓存
 | `hsc config [show\|init]` | 查看或重新生成 `state/config.toml` |
 | `hsc init [序号\|链接]` | 列出课程并按序号选课 |
 | `hsc refresh [--retry-empty]` | 刷新课程快照（结构与全部任务点） |
-| `hsc play [--all] [--speed=N] [--tick=N] [--fast] [--wait=N] [--limit=N] [--objectid=X] [--dry] [--debug]` | 视频进度上报 |
+| `hsc play [--all] [--speed=N] [--tick=N] [--wait=N] [--limit=N] [--objectid=X] [--dry] [--debug]` | 视频进度上报 |
 | `hsc doc [--all] [--limit=N] [--id=N]` | 文档与图片任务点 |
 | `hsc quiz dump\|solve\|submit\|peek\|bank [--only=N] [--dry] [--no-cache] [--clear]` | 测验五步流程 |
 | `hsc captcha-test` | 验证码识别自测 |
@@ -251,16 +251,13 @@ hsc help play
 
 ## 视频倍速
 
-课程是否允许倍速取决于 `otherInfo` 字段。标记 `rt_0.9` 与 `rt_d` 的任务点不受限制；
-标记 `rt_1` 的任务点由服务端校验进度与真实流逝时间，只能按 1 倍速。
+`play` 默认使用结束事件：先发一次起点心跳，再用 `isdrag=4` 直接上报 `duration`，不等待 `tick`；
+未通过时回退逐点模式。回退后，课程是否允许倍速取决于 `otherInfo` 字段：标记 `rt_0.9` 与 `rt_d`
+的任务点不受限制；标记 `rt_1` 的任务点由服务端校验进度与真实流逝时间，只能按 1 倍速。
+逐点模式中，支持倍速的任务点默认按 10 倍推进，`--speed` 只能下调，超过 10 会被限制为 10；
+限速任务点会自动降到 1 倍，`--speed` 无效。实测说明见 [docs/PROTOCOL.md](docs/PROTOCOL.md) 的“结束上报”。
 
-支持倍速的任务点默认按 10 倍推进，`--speed` 只能下调，超过 10 会被限制为 10（实测最高为 10 倍速，不保证更高倍速无异常，故设此上限）。
-限速任务点会自动降到 1 倍， `--speed` 无效。
-
-`--fast` 使用结束事件：先发一次起点心跳，再用 `isdrag=4` 直接上报 `duration`，不等待 `tick`；
-未通过时回退逐点模式。实测说明见 [docs/PROTOCOL.md](docs/PROTOCOL.md) 的“结束上报”。
-
-`refresh` 与 `play` 会直接标出结论，例如「全部支持倍速」「3 个限 1 倍速」。
+`refresh` 会直接标出倍速结论，例如「全部支持倍速」「3 个限 1 倍速」。
 
 ## 长时间运行
 
