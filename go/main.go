@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-const version = "1.6.0"
+const version = "1.6.1"
 
 func usage() {
 	kw := func(w, desc string) string {
