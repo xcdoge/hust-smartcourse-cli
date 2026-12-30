@@ -387,7 +387,9 @@ retries = 2
 ## 鸣谢
 
 感谢 [智慧树自动化学习 cli](https://github.com/pjm314159/zhs) 与
-[hust-cli](https://gitcode.com/BingyanStudio/hust-cli) 提供的灵感。
+[hust-cli](https://gitcode.com/BingyanStudio/hust-cli) 提供的灵感；
+也感谢隔壁项目 [hust-course-hack](https://github.com/flyingpig233-cpu/hust-course-hack)
+公开的播放实现与 answer-bank 题库。
 
 ## 版本变化
 
